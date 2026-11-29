@@ -951,12 +951,22 @@ function startLoop(){
   const step=(ts)=>{
     if(G.screen!=="battle") return;
     const dt=Math.min(0.05,(ts-G.lastTs)/1000); G.lastTs=ts;
-    if(!G.paused && !G.over) update(dt*G.speed);
-    render();
+    /* a bad frame must never kill the battle: report once, skip it, keep going */
+    try{
+      if(!G.paused && !G.over) update(dt*G.speed);
+      render();
+    }catch(err){
+      if(!G.errShown){ G.errShown=true; toast("Engine hiccup: "+(err&&err.message?err.message:err)); }
+      if(window.console) console.error(err);
+    }
     G.raf=requestAnimationFrame(step);
   };
   G.raf=requestAnimationFrame(step);
 }
+/* watchdog: if the frame chain ever dies (throttled tab, device quirk), revive it */
+setInterval(()=>{
+  if(G.screen==="battle" && !G.over && performance.now()-G.lastTs>1500) startLoop();
+},1000);
 function stopLoop(){ cancelAnimationFrame(G.raf); }
 
 /* ---------- Waves ---------- */
@@ -1518,7 +1528,8 @@ function canvasPos(ev){
   const cx=(ev.touches?ev.touches[0].clientX:ev.clientX), cy=(ev.touches?ev.touches[0].clientY:ev.clientY);
   return {x:(cx-r.left)/r.width*960, y:(cy-r.top)/r.height*640};
 }
-canvas.addEventListener("click",ev=>{
+function onFieldTap(ev){
+  if(ev.cancelable) ev.preventDefault();
   const p=canvasPos(ev);
   if(G.targeting?.type==="rain"){ castRain(p.x,p.y); G.targeting=null; hint("Click a pad to build"); return; }
   if(G.targeting?.type==="rally"){ G.targeting.tower.rally={x:p.x,y:p.y}; G.targeting=null; toast("Rally point set!"); return; }
@@ -1529,8 +1540,10 @@ canvas.addEventListener("click",ev=>{
   const pad=padAt(p.x,p.y);
   if(pad){ openRadial(pad); G.selectedUnit=null; return; }
   closeRadial(); G.selectedUnit=null; showInfo(null);
-});
-canvas.addEventListener("touchstart",ev=>{ ev.preventDefault(); canvas.dispatchEvent(new MouseEvent("click",{clientX:ev.touches[0].clientX,clientY:ev.touches[0].clientY})); },{passive:false});
+}
+/* pointer events cover mouse, touch and pen with one path — no synthetic clicks */
+if (window.PointerEvent) canvas.addEventListener("pointerdown", onFieldTap);
+else canvas.addEventListener("click", onFieldTap);
 window.addEventListener("keydown",e=>{
   if(G.screen!=="battle") return;
   if(e.key==="Escape"){ closeRadial(); G.targeting=null; G.moveMode=false; }

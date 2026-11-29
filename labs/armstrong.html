@@ -461,6 +461,13 @@ for (const id of TOWER_IDS){ IMG.towerSheets[id]=ASSET+`images/towers/${id}_shee
 const PROJ_IDS = ["arrow","poison_arrow","crossbow_bolt","sniper_bullet","starlight_arrow","dark_arrow","throwing_axe","lightning_spear","mage_bolt","arcane_orb","curse_skull","necro_bolt","bomb_shell","bertha_shell","dragonbreath_missile","wasp_rocket","meteor","fireball"];
 for (const id of PROJ_IDS) IMG.projectiles[id]=ASSET+`images/projectiles/${id}.png`;
 IMG.impacts = { explosion: ASSET+"images/projectiles/explosion_sheet.png", magic_burst: ASSET+"images/projectiles/magic_burst_sheet.png", poison_burst: ASSET+"images/projectiles/poison_burst_sheet.png" };
+/* hand-painted Kingdom Rush-style unit art — preferred over the procedural
+   sheets wherever it exists; anything missing falls back automatically */
+IMG.painted = {};
+for (const id of ["lord_armstrong","lady_astra","ignis_dragon","seraphina_valkyrie",
+  "goblin","orc_warrior","worg_rider","ogre","gargoyle","wyvern_rider",
+  "shaman","shadow_archer_foe","spider_matriarch","demon_hound","dark_knight",
+  "juggernaut_boss","harpy_queen","rocketeer","dragon_boss"]) IMG.painted[id]=ASSET+`images/units/${id}.png`;
 
 /* ---------- standalone mode: embedded assets ----------
    The single-file build (labs/armstrong-standalone.html) injects window.__EMBEDDED__
@@ -649,7 +656,7 @@ const STAGES = [
    map:"linirea_outskirts", startGold:260, lives:20, waves:12,
    lanes:[[[0,620],[140,540],[260,500],[310,420],[300,340],[340,290],[420,300],[470,330],[560,380],[660,410],[700,340],[710,260],[760,190],[820,130],[850,90]]],
    airLane:[[0,620],[850,90]],
-   pads:[[320,275],[685,225],[735,425],[255,595],[385,555],[625,555]],
+   pads:[[285,197],[680,155],[787,255],[210,420],[485,410],[710,430],[350,510]],
    airSpawn:[0,620], groundSpawn:[0,620], exit:[850,90],
    desc:"Goblin raiders pour down the old king's road. Learn the ropes here." },
  { id:"hammerhold_dunes", name:"Hammerhold Dunes", flag:[515,420], diff:"Normal",
@@ -1059,7 +1066,7 @@ function showOverlay(html){ const o=$("#battleOverlay"); $("#overlayBox").innerH
 function hideOverlay(){ $("#battleOverlay").style.display="none"; }
 
 /* ---------- Towers / Pads ---------- */
-function padAt(x,y){ for(const p of G.stage.pads){ if(Math.hypot(p[0]-x,p[1]-y)<34) return p; } return null; }
+function padAt(x,y){ for(const p of G.stage.pads){ if(Math.hypot(p[0]-x,p[1]-y)<48) return p; } return null; }
 function towerOnPad(p){ return G.towers.find(t=>t.pad===p)||null; }
 function buildTower(pad,id){
   const def=TOWERS[id];
@@ -1575,11 +1582,11 @@ function showInfo(u){
     img.src=IMG.portraits[def.portrait]; nm.textContent=`${def.name} Lv${u.level}`;
     st.innerHTML=`<span>HP <b>${Math.ceil(u.hp)}/${u.maxHp}</b></span><span>DMG <b>${s.dmg[0]}–${s.dmg[1]}</b></span><span>Armor <b>${s.armor}</b></span><span>${def.walk?"🚶 Ground":"🕊️ Flying"}</span><span>Skill <b>${def.skill.name}</b> ${u.skillCd>0?u.skillCd.toFixed(0)+"s":"READY"}</span>`;
   } else if(u.kind==="troop"){
-    img.src=IMG.sheets[u.type]||IMG.ui.crest; nm.textContent=u.type.replace(/_/g," ");
+    img.src=IMG.painted[u.type]||IMG.sheets[u.type]||IMG.ui.crest; nm.textContent=u.type.replace(/_/g," ");
     st.innerHTML=`<span>HP <b>${Math.ceil(u.hp)}/${u.maxHp}</b></span><span>DMG <b>${u.dmg[0]}–${u.dmg[1]}</b></span><span>Armor <b>${u.armor}</b></span><span>${u.flying?"🕊️ Flying":"🚶 Ground"}</span>`;
   } else if(u.kind==="enemy"){
     const m=MONSTERS[u.type];
-    img.src=IMG.sheets[m.sheet]||IMG.ui.crest; nm.textContent=m.name+(m.boss?" 👑":"");
+    img.src=IMG.painted[m.sheet]||IMG.sheets[m.sheet]||IMG.ui.crest; nm.textContent=m.name+(m.boss?" 👑":"");
     st.innerHTML=`<span>HP <b>${Math.ceil(u.hp)}/${u.maxHp}</b></span><span>Armor <b>${u.armor}</b></span><span>MagicRes <b>${u.mr}</b></span><span>${m.flying?"🕊️ Flying":"🚶 Ground"}</span><span>Bounty <b>${u.bounty}g</b></span><span>Lives <b>${u.lives}</b></span>`;
   }
 }
@@ -1602,6 +1609,18 @@ function updateHUD(){
 }
 
 /* ---------- Render ---------- */
+/* painted single-sprite units: walk bob / fly hover, flip by facing */
+function drawUnit(id,x,y,w,h,anim,face,flying){
+  const p=IMG.painted[id]?loadImg(IMG.painted[id]):null;
+  if(!p||!p.naturalWidth) return false;
+  const bob=flying? Math.sin(anim*5)*4 : -Math.abs(Math.sin(anim*7))*3;
+  ctx.save();
+  ctx.shadowColor="rgba(0,0,0,.5)"; ctx.shadowBlur=8; ctx.shadowOffsetY=3;
+  ctx.translate(x,y+bob); if(face<0) ctx.scale(-1,1);
+  ctx.drawImage(p,-w/2,-h/2,w,h);
+  ctx.restore();
+  return true;
+}
 function drawSheet(img,dx,dy,dw,dh,frame,frames,fw,fh,flip){
   if(!img||!img.naturalWidth) return;
   const sx=frame*fw;
@@ -1658,7 +1677,8 @@ function render(){
     const img=loadImg(IMG.sheets[tr.type]);
     const frame=Math.floor(tr.anim*8)%4;
     if(tr.flying){ ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(tr.x,tr.y+16,16,5,0,0,TAU); ctx.fill(); }
-    drawSheet(img,tr.x,tr.y-(tr.flying?18:12),44,44,frame,8,72,72,tr.face<0);
+    if(!drawUnit(tr.type,tr.x,tr.y-(tr.flying?20:14),46,46,tr.anim,tr.face,tr.flying))
+      drawSheet(img,tr.x,tr.y-(tr.flying?18:12),44,44,frame,8,72,72,tr.face<0);
     hpBar(tr.x,tr.y-(tr.flying?36:30),30,tr.hp/tr.maxHp);
   }
   // hero
@@ -1668,7 +1688,8 @@ function render(){
       const img=loadImg(IMG.sheets[HEROES[h.id].sheet]);
       const frame=Math.floor(h.anim*8)%4;
       if(h.flying){ ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(h.x,h.y+22,22,7,0,0,TAU); ctx.fill(); }
-      drawSheet(img,h.x,h.y-(h.flying?22:16),64,64,frame,8,96,96,h.face<0);
+      if(!drawUnit(h.id,h.x,h.y-(h.flying?26:18),68,68,h.anim,h.face,h.flying))
+        drawSheet(img,h.x,h.y-(h.flying?22:16),64,64,frame,8,96,96,h.face<0);
       hpBar(h.x,h.y-(h.flying?48:42),44,h.hp/h.maxHp);
       // move marker
       if(Math.hypot(h.tx-h.x,h.ty-h.y)>8){ ctx.strokeStyle="rgba(74,222,128,.8)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(h.tx,h.ty,8+Math.sin(G.time*6)*2,0,TAU); ctx.stroke(); }
@@ -1684,7 +1705,8 @@ function render(){
     const sz=48*e.size;
     if(e.flying){ ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(e.x,e.y+18,18*e.size,6,0,0,TAU); ctx.fill(); }
     const efw=img&&img.naturalWidth?img.width/8:80, efh=img&&img.naturalWidth?img.height:80;
-    drawSheet(img,e.x,e.y-(e.flying?20:14),sz,sz,frame,8,efw,efh,e.face<0);
+    if(!drawUnit(e.type,e.x,e.y-(e.flying?22:15),sz*1.15,sz*1.15,e.anim,e.face,e.flying))
+      drawSheet(img,e.x,e.y-(e.flying?20:14),sz,sz,frame,8,efw,efh,e.face<0);
     hpBar(e.x,e.y-(e.flying?40:34),36*e.size,e.hp/e.maxHp);
     if(e.stun>0){ ctx.fillStyle="#fde68a"; ctx.font="bold 12px monospace"; ctx.textAlign="center"; ctx.fillText("✦",e.x,e.y-34); }
     if(e.slow>0){ ctx.fillStyle="rgba(56,189,248,.7)"; ctx.beginPath(); ctx.arc(e.x,e.y-10,14*e.size,0,TAU); ctx.fill(); }

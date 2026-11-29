@@ -4,3 +4,6 @@ htdocs*.zip
 
 # web reference images pulled while designing — never shipped
 image-search/
+
+# generation masters (regenerable, not runtime assets)
+armstrong/images/units/raw/

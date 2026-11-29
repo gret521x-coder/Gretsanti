@@ -16,7 +16,8 @@ def main():
     html = open(SRC, encoding="utf-8").read()
     embedded = {}
     count = 0
-    for dirpath, _, files in os.walk(IMG_DIR):
+    for dirpath, dirnames, files in os.walk(IMG_DIR):
+        dirnames[:] = [d for d in dirnames if d != "raw"]  # skip generation masters
         for f in sorted(files):
             if not f.lower().endswith(".png"):
                 continue

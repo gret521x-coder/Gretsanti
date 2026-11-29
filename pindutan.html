@@ -192,7 +192,7 @@
     <div class="mark">Alpha</div>
     <div class="sub">the game hub · pick a game</div>
     <button class="strip" id="strip" title="Tap to look for a newer hub">
-      <span id="deckBuild">hub m15</span> · <span id="deckState">checking…</span> · arena <b id="arenaBuild">—</b>
+      <span id="deckBuild">hub m16</span> · <span id="deckState">checking…</span> · arena <b id="arenaBuild">—</b>
     </button>
 
     <div class="bar"><i id="bar"></i></div>
@@ -274,8 +274,36 @@
       <span class="go" id="fortressGo">▶ Play</span>
     </button>
 
+    <button class="tile live" id="tile-armstrong">
+      <span class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <rect class="b1" x="5"  y="10" width="14" height="10" rx="1" />
+          <rect class="b1" x="5"  y="5"  width="4"  height="5" />
+          <rect class="b1" x="10" y="5"  width="4"  height="5" />
+          <rect class="b1" x="15" y="5"  width="4"  height="5" />
+          <rect class="b2" x="10.5" y="14" width="3" height="6" />
+          <circle cx="12" cy="8" r="1.6" fill="#fbbf24" />
+        </svg>
+      </span>
+      <span class="body">
+        <span class="name">Armstrong</span>
+        <span class="desc">Kingdom Rush-style tower defence — 28 towers, 4 heroes that walk and fly,
+            15 monsters, five campaign maps, and the whole 7-game tower codex</span>
+        <span class="meta"><span>28 TOWERS</span><span>4 HEROES</span><span>5 MAPS</span></span>
+      </span>
+      <span class="go" id="armstrongGo">▶ Play</span>
+    </button>
+
     <section class="panelbox">
       <h2>What changed</h2>
+      <h3><span class="day">NOV 29</span></h3>
+      <ul>
+        <li><b>The fifth chair opened: Armstrong.</b> A Kingdom Rush-style tower defence built from the
+            franchise wiki's own tower list — <b>28 towers</b> across four classes with level-4
+            specialisations, <b>4 heroes</b> (two that walk, two that fly), <b>15 monsters</b> including
+            flyers and two bosses, five campaign maps and the whole seven-game tower codex. It ships as
+            <b>one file with every picture embedded</b>, so it runs online with nothing else to download.</li>
+      </ul>
       <h3><span class="day">NOV 30</span></h3>
       <ul>
         <li><b>The fourth chair opened: Fortress.</b> A pixel-orc tower defence sits beside the other three —
@@ -408,11 +436,13 @@
       <p>If there is no signal, nothing breaks: the strip turns amber, the chairs still answer, and the chair
          that is built still opens the copy it already knows about.</p>
       <div class="rule"></div>
-      <p style="margin-top:10px;">One thing worth saying plainly: all four chairs are games now, in one file
+      <p style="margin-top:10px;">One thing worth saying plainly: all five chairs are games now, in one file
          each — <b>labs/pindutan-v21.html</b> for the arena, <b>labs/chess.html</b> for chess,
-         <b>labs/zuma.html</b> for Zumang and <b>labs/fortress.html</b> for Fortress. Each one carries its
-         own tag (<b>v29</b>, <b>c6</b>, <b>m3</b>, <b>f3</b>), and the file above is the only place those
-         tags are compared. Rename a chair here and you rename it everywhere.</p>
+         <b>labs/zuma.html</b> for Zumang, <b>labs/fortress.html</b> for Fortress and
+         <b>labs/armstrong-standalone.html</b> for Armstrong (all images embedded, so it runs online with
+         no extra files). Each one carries its own tag (<b>v29</b>, <b>c6</b>, <b>m3</b>, <b>f3</b>,
+         <b>a2</b>), and the file above is the only place those tags are compared. Rename a chair here and
+         you rename it everywhere.</p>
     </section>
 
     <p class="tiny">
@@ -432,9 +462,10 @@
   var CHESS = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html";
   var ZUMANG = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/zuma.html";
   var FORT = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/fortress.html";
+  var ARMSTRONG = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/armstrong-standalone.html";
   var HUB = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
   var MIN_BYTES = 20000;
-  var DECK = "m15";                /* this copy of the hub */
+  var DECK = "m16";                /* this copy of the hub */
   var DECK_APPLIED = "pindutan_deck_applied";   /* a hub that was just swapped in must not swap again */
   var MIN_DECK_BYTES = 3000;
 
@@ -452,6 +483,8 @@
   var threeGo = document.getElementById("threeGo");
   var fortTile = document.getElementById("tile-fortress");
   var fortGo = document.getElementById("fortressGo");
+  var armTile = document.getElementById("tile-armstrong");
+  var armGo = document.getElementById("armstrongGo");
 
   /* ---------- the way in: the password moved here from the game ----------
      crypto.subtle only exists on https:// and localhost — over a plain-http LAN
@@ -607,11 +640,16 @@
     openGame({ tile: fortTile, go: fortGo, label: "fortress", buildField: "fortressBuild", urlField: "fortress",
       fallback: FORT, marker: "FORTRESS-APP" });
   }
+  function openArmstrong() {
+    openGame({ tile: armTile, go: armGo, label: "armstrong", buildField: "armstrongBuild", urlField: "armstrong",
+      fallback: ARMSTRONG, marker: "ARMSTRONG-APP" });
+  }
 
   tile.addEventListener("click", openArena);
   chessTile.addEventListener("click", openChess);
   threeTile.addEventListener("click", openThree);
   fortTile.addEventListener("click", openFort);
+  armTile.addEventListener("click", openArmstrong);
 
   /* any chair still waiting for its game */
   Array.prototype.forEach.call(document.querySelectorAll(".tile.tbd"), function (el) {

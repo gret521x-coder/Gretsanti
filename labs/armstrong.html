@@ -1,0 +1,1706 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Armstrong — Defenders of the Realm</title>
+<!-- ARMSTRONG-APP build a2 -->
+<style>
+:root{
+  --bg:#1a1207; --panel:#2a1d0e; --panel2:#3a2812; --line:rgba(251,191,36,.35);
+  --ink:#f5e6c4; --mut:#c9b896; --cyan:#7dd3fc; --gold:#fbbf24; --lime:#4ade80;
+  --red:#fb7185; --violet:#c084fc; --orange:#fb923c; --parch:#f5e6c4;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
+  font:500 13px/1.5 Georgia,'Times New Roman',serif;overflow-x:hidden}
+body{background:radial-gradient(110% 60% at 50% 0%,rgba(251,191,36,.14),transparent 65%),
+  radial-gradient(80% 50% at 85% 100%,rgba(120,72,20,.25),transparent 65%),
+  linear-gradient(180deg,#241809,#120b03)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:2px solid #8a6d2b;border-radius:10px;
+  background:linear-gradient(180deg,#5a3d14,#3a2810);padding:6px 12px;color:#f5e6c4;
+  box-shadow:inset 0 1px 0 rgba(255,235,180,.25),0 3px 8px rgba(0,0,0,.5);
+  transition:border-color .15s,background .15s,transform .08s}
+button:hover:not(:disabled){border-color:#fbbf24;filter:brightness(1.12)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.44;cursor:not-allowed}
+button.primary{background:linear-gradient(180deg,#fde68a,#d97706);color:#1c1202;border-color:#fef3c7;font-weight:800}
+button.cyan{background:linear-gradient(180deg,#7c5a1e,#4a3410);border-color:#fbbf24;color:#fef3c7;font-weight:700}
+button.danger{background:linear-gradient(180deg,#7f1d1d,#450a0a);border-color:#fca5a5;color:#fee2e2}
+.boot{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(circle at 50% 25%,#112240,#04070f 72%)}
+.boot.done{display:none}
+.boot-card{width:min(560px,100%);padding:20px;border-radius:16px;text-align:center;
+  background:linear-gradient(180deg,rgba(14,25,45,.96),rgba(6,11,22,.98));
+  border:1px solid rgba(251,191,36,.34);box-shadow:0 24px 60px rgba(0,0,0,.72)}
+.boot-cover{width:100%;aspect-ratio:1200/630;object-fit:cover;border-radius:11px;border:1px solid rgba(255,255,255,.14);background:#091224;display:block}
+.boot-title{margin:14px 0 4px;font-size:1.35rem;font-weight:900;letter-spacing:.22em;color:var(--gold);text-shadow:0 0 18px rgba(251,191,36,.38)}
+.boot-sub{font-size:.72rem;color:var(--mut);letter-spacing:.08em}
+.boot-bar{margin:14px 0 8px;height:8px;border-radius:99px;overflow:hidden;background:rgba(148,184,232,.14);border:1px solid rgba(148,184,232,.18)}
+.boot-bar>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#fbbf24);transition:width .2s}
+.boot-msg{font-size:.72rem;color:var(--mut);min-height:1.2em}
+.boot-btn{margin-top:12px}
+.app{max-width:1080px;margin:0 auto;padding:10px 12px 26px}
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:34px;height:34px;border-radius:8px;border:1px solid rgba(251,191,36,.4);object-fit:cover}
+.brand h1{margin:0;font-size:1.05rem;letter-spacing:.18em;color:var(--gold)}
+.brand small{display:block;font-size:.62rem;letter-spacing:.14em;color:var(--mut);font-weight:600}
+.topbar .spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;
+  padding:4px 10px;background:rgba(11,19,34,.8);font-size:.72rem;font-weight:700}
+.pill b{color:var(--gold)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.nav button.on{border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px rgba(251,191,36,.25)}
+.screen{display:none}
+.screen.on{display:block}
+.panel{background:linear-gradient(180deg,#3a2812,#241809);
+  border:2px solid #8a6d2b;border-radius:14px;padding:14px;
+  box-shadow:inset 0 0 0 1px rgba(251,191,36,.2),0 10px 30px rgba(0,0,0,.5)}
+.panel h2{margin:0 0 8px;font-size:1rem;letter-spacing:.1em;color:var(--gold);text-shadow:0 2px 4px rgba(0,0,0,.6)}
+.panel h3{margin:10px 0 6px;font-size:.85rem;letter-spacing:.08em;color:#fde68a}
+.mut{color:var(--mut)} .small{font-size:.72rem} .gold{color:var(--gold)} .lime{color:var(--lime)} .red{color:var(--red)}
+/* World map */
+.map-wrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(251,191,36,.35);
+  box-shadow:0 18px 50px rgba(0,0,0,.6);background:#2a1f0e}
+.map-wrap img.map{width:100%;display:block;aspect-ratio:960/640;object-fit:cover}
+.flag{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;
+  background:none;border:none;padding:0;cursor:pointer;z-index:3}
+.flag .pole{width:3px;height:34px;background:linear-gradient(180deg,#fef3c7,#92400e);border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.flag .banner{min-width:52px;padding:3px 8px;border-radius:7px;font-weight:900;font-size:.68rem;letter-spacing:.06em;
+  background:linear-gradient(180deg,#facc15,#b45309);color:#1c1202;border:1px solid #fef08a;
+  box-shadow:0 4px 12px rgba(0,0,0,.55);text-align:center;white-space:nowrap}
+.flag .stars{margin-top:3px;font-size:.72rem;color:#fde68a;text-shadow:0 1px 3px #000;letter-spacing:.1em}
+.flag:hover .banner{filter:brightness(1.15)}
+.flag.locked .banner{background:linear-gradient(180deg,#475569,#1e293b);color:#cbd5e1;border-color:#64748b}
+.map-hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;z-index:4}
+.map-hud .pill{background:rgba(5,8,17,.82)}
+.map-btns{position:absolute;bottom:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;z-index:4;justify-content:center}
+/* Cards */
+.grid{display:grid;gap:10px}
+.grid.c4{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.grid.c3{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px;background:rgba(8,14,26,.7)}
+.card img.thumb{width:64px;height:64px;object-fit:contain;border-radius:8px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08)}
+.card .row{display:flex;gap:10px;align-items:center}
+.card h4{margin:0 0 3px;font-size:.82rem;color:var(--ink)}
+.card .stats{font-size:.7rem;color:var(--mut);margin-top:5px}
+.card .skills{font-size:.68rem;color:#a5b4fc;margin-top:4px}
+.tag{display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.08em;padding:1px 7px;border-radius:99px;
+  border:1px solid var(--line);background:rgba(56,189,248,.12);color:#bae6fd}
+.tag.melee{background:rgba(251,113,133,.12);color:#fecdd3}
+.tag.magic{background:rgba(192,132,252,.14);color:#e9d5ff}
+.tag.artillery{background:rgba(251,146,60,.14);color:#fed7aa}
+.tag.ranged{background:rgba(56,189,248,.12);color:#bae6fd}
+.tag.hybrid{background:rgba(74,222,128,.12);color:#bbf7d0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tabs button.on{border-color:var(--gold);color:var(--gold)}
+/* Battle */
+.battle-shell{position:relative}
+.stage-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.stage-head h2{margin:0}
+.stage-head .spacer{flex:1}
+.canvas-wrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(251,191,36,.35);
+  box-shadow:0 18px 50px rgba(0,0,0,.6);background:#0a0f1a}
+canvas.game{width:100%;display:block;aspect-ratio:960/640;cursor:crosshair;touch-action:none}
+.hud{position:absolute;pointer-events:none;z-index:5}
+.hud>*{pointer-events:auto}
+.hud-tl{top:8px;left:8px;display:flex;gap:6px;flex-wrap:wrap}
+.hud-bl{bottom:8px;left:8px;display:flex;gap:8px;align-items:flex-end}
+.hud-br{bottom:8px;right:8px;display:flex;gap:8px;align-items:flex-end}
+.hud-bc{bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:60%}
+.plaque{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:10px;
+  background:linear-gradient(180deg,rgba(20,32,54,.92),rgba(7,12,22,.92));
+  border:1px solid rgba(251,191,36,.35);font-weight:800;font-size:.78rem;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.plaque .ico{font-size:.9rem}
+.plaque small{display:block;font-size:.58rem;color:var(--mut);font-weight:700;letter-spacing:.1em}
+.hero-medal{width:64px;height:64px;border-radius:50%;border:3px solid var(--gold);overflow:hidden;position:relative;
+  background:#0b1322;box-shadow:0 6px 16px rgba(0,0,0,.6);cursor:pointer;padding:0}
+.hero-medal img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-medal .hpbar{position:absolute;left:4px;right:4px;bottom:4px;height:7px;border-radius:99px;background:rgba(0,0,0,.6);overflow:hidden;border:1px solid rgba(255,255,255,.25)}
+.hero-medal .hpbar>i{display:block;height:100%;background:linear-gradient(90deg,#4ade80,#22c55e)}
+.hero-medal .lvl{position:absolute;top:-2px;right:-2px;background:var(--gold);color:#161102;font-size:.6rem;font-weight:900;
+  border-radius:99px;padding:1px 6px;border:1px solid #fef08a}
+.hero-medal.dead{filter:grayscale(1);opacity:.6}
+.spell-stone{width:56px;height:56px;border-radius:50%;border:2px solid rgba(251,191,36,.6);position:relative;overflow:hidden;
+  background:radial-gradient(circle at 35% 30%,#3b2f0b,#120d02);cursor:pointer;padding:0;box-shadow:0 6px 16px rgba(0,0,0,.6)}
+.spell-stone img{width:100%;height:100%;object-fit:cover;display:block}
+.spell-stone .cd{position:absolute;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:.8rem;color:#fde68a}
+.spell-stone .cost{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-size:.58rem;font-weight:900;color:#fde68a;
+  background:rgba(0,0,0,.7);padding:0 6px;border-radius:99px}
+.skill-btn{width:56px;height:56px;border-radius:50%;border:2px solid var(--cyan);position:relative;overflow:hidden;
+  background:radial-gradient(circle at 35% 30%,#0c4a6e,#082f49);cursor:pointer;padding:0;box-shadow:0 6px 16px rgba(0,0,0,.6)}
+.skill-btn img{width:100%;height:100%;object-fit:cover;display:block}
+.skill-btn .cd{position:absolute;inset:0;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;font-weight:900;color:#bae6fd}
+.info-strip{display:flex;gap:10px;align-items:center;padding:6px 10px;border-radius:10px;
+  background:linear-gradient(180deg,rgba(20,32,54,.92),rgba(7,12,22,.92));border:1px solid var(--line);
+  font-size:.7rem;min-width:280px;max-width:460px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.info-strip img{width:44px;height:44px;object-fit:contain;border-radius:8px;background:rgba(0,0,0,.4)}
+.info-strip .nm{font-weight:900;font-size:.78rem}
+.info-strip .st{display:flex;gap:8px;flex-wrap:wrap;color:var(--mut);font-size:.66rem;margin-top:2px}
+.info-strip .st b{color:var(--ink)}
+/* Wave skull */
+.wave-skull{position:absolute;width:52px;height:52px;border-radius:50%;border:2px solid #ef4444;overflow:hidden;
+  background:radial-gradient(circle at 40% 30%,#7f1d1d,#450a0a);cursor:pointer;padding:0;z-index:6;
+  box-shadow:0 0 0 3px rgba(239,68,68,.25),0 6px 16px rgba(0,0,0,.6);animation:skullPulse 1.1s infinite}
+.wave-skull img{width:100%;height:100%;object-fit:cover;display:block}
+.wave-skull .ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent}
+.wave-skull .lbl{position:absolute;bottom:-2px;left:50%;transform:translateX(-50%);font-size:.55rem;font-weight:900;
+  background:#450a0a;color:#fecaca;padding:0 6px;border-radius:99px;white-space:nowrap}
+@keyframes skullPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+/* Radial menu */
+.radial{position:absolute;z-index:20;width:0;height:0;pointer-events:none}
+.radial .center{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;
+  border:2px solid var(--gold);background:rgba(7,12,22,.92);display:flex;align-items:center;justify-content:center;
+  pointer-events:auto;box-shadow:0 8px 20px rgba(0,0,0,.6);cursor:pointer;overflow:hidden}
+.radial .center img{width:100%;height:100%;object-fit:contain}
+.radial .node{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;
+  border:2px solid rgba(251,191,36,.55);background:rgba(7,12,22,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  pointer-events:auto;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.6);padding:2px;text-align:center}
+.radial .node img{width:30px;height:30px;object-fit:contain}
+.radial .node .nm{font-size:.5rem;font-weight:800;line-height:1.1;max-width:52px}
+.radial .node .ct{font-size:.55rem;font-weight:900;color:var(--gold)}
+.radial .node:disabled{opacity:.45;cursor:not-allowed}
+.radial .node.sel{border-color:var(--lime);box-shadow:0 0 0 3px rgba(74,222,128,.3),0 6px 16px rgba(0,0,0,.6)}
+.radial .ring-bg{position:absolute;left:0;top:0;width:190px;height:190px;transform:translate(-50%,-50%);
+  border-radius:50%;border:2px dashed rgba(251,191,36,.35);background:radial-gradient(circle,rgba(251,191,36,.06),rgba(0,0,0,.35));pointer-events:none}
+.radial .title{position:absolute;left:0;top:-118px;transform:translateX(-50%);white-space:nowrap;
+  background:rgba(7,12,22,.92);border:1px solid rgba(251,191,36,.4);border-radius:8px;padding:3px 10px;font-size:.68rem;font-weight:800}
+.radial .sub{position:absolute;left:0;top:118px;transform:translateX(-50%);white-space:nowrap;
+  background:rgba(7,12,22,.9);border:1px solid var(--line);border-radius:8px;padding:3px 10px;font-size:.64rem;color:var(--mut)}
+/* Overlays */
+.overlay{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;
+  background:rgba(3,6,12,.72);backdrop-filter:blur(3px)}
+.overlay .box{width:min(480px,92%);border-radius:16px;padding:18px;text-align:center;
+  background:linear-gradient(180deg,#15233c,#070d1a);border:1px solid rgba(251,191,36,.4);box-shadow:0 24px 60px rgba(0,0,0,.7)}
+.overlay h2{margin:0 0 6px;color:var(--gold);letter-spacing:.14em}
+.overlay .stars-big{font-size:1.6rem;color:#fde68a;letter-spacing:.2em;margin:6px 0}
+.gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.gal{border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center;background:rgba(8,14,26,.7)}
+.gal canvas{width:100%;image-rendering:pixelated;border-radius:6px;background:rgba(0,0,0,.3)}
+.gal .nm{font-size:.6rem;font-weight:800;margin-top:3px}
+.gal .tp{font-size:.55rem;color:var(--mut)}
+.upg-row{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);
+  border-radius:10px;padding:8px 10px;margin-bottom:8px;background:rgba(8,14,26,.7)}
+.upg-row .ic{font-size:1.3rem}
+.toast{position:absolute;top:54px;left:50%;transform:translateX(-50%);z-index:25;background:rgba(7,12,22,.92);
+  border:1px solid var(--gold);border-radius:10px;padding:6px 14px;font-weight:800;font-size:.78rem;pointer-events:none;
+  opacity:0;transition:opacity .25s}
+.toast.show{opacity:1}
+.banner{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);z-index:25;text-align:center;pointer-events:none}
+.banner .big{font-size:2.2rem;font-weight:900;letter-spacing:.2em;color:#fde68a;text-shadow:0 4px 20px rgba(0,0,0,.8)}
+.banner .sub{font-size:.85rem;color:#e2e8f0;text-shadow:0 2px 8px #000;font-weight:700}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;
+  font-size:.65rem;background:#0b1322;color:#bae6fd;font-weight:800}
+@media (max-width:760px){
+  .hud-bc{display:none}
+  .info-strip{min-width:0;max-width:52vw}
+  .hero-medal{width:52px;height:52px}
+  .spell-stone,.skill-btn{width:46px;height:46px}
+  .radial .node{width:48px;height:48px}
+  .radial .ring-bg{width:160px;height:160px}
+}
+</style>
+</head>
+<body>
+<div class="boot" id="boot">
+  <div class="boot-card">
+    <img class="boot-cover" src="../armstrong/images/maps/world_map.png" alt="Armstrong campaign map" />
+    <div class="boot-title">ARMSTRONG</div>
+    <div class="boot-sub">DEFENDERS OF THE REALM &nbsp;•&nbsp; BUILD a2 &nbsp;•&nbsp; KINGDOM RUSH-STYLE TD</div>
+    <div class="boot-bar"><i id="bootFill"></i></div>
+    <div class="boot-msg" id="bootMsg">Loading sprites…</div>
+    <button class="primary boot-btn" id="bootBtn" disabled>Enter the Realm</button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <img src="../armstrong/images/ui/crest.png" alt="crest" />
+      <div><h1>ARMSTRONG</h1><small>DEFENDERS OF THE REALM • BUILD a2</small></div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill">★ <b id="totalStars">0</b> / 15</span>
+    <span class="pill">Hero <b id="topHero">Lord Armstrong</b></span>
+    <span class="pill">Gold <b id="topGold">0</b></span>
+  </div>
+  <div class="nav" id="nav">
+    <button data-screen="map" class="on">🗺️ Campaign Map</button>
+    <button data-screen="heroes">⚔️ Hero Room</button>
+    <button data-screen="upgrades">★ Star Upgrades</button>
+    <button data-screen="codex">📖 Encyclopedia</button>
+    <button data-screen="battle" id="navBattle">🏰 Battle</button>
+  </div>
+
+  <!-- CAMPAIGN MAP -->
+  <section class="screen on" id="screen-map">
+    <div class="map-wrap">
+      <img class="map" src="../armstrong/images/maps/world_map.png" alt="World map" />
+      <div class="map-hud">
+        <span class="pill">🗺️ <b>Kingdom of Armstrong</b></span>
+        <span class="pill">★ <b id="mapStars">0</b> stars earned</span>
+        <span class="pill">🏆 <b id="mapDone">0/5</b> regions cleared</span>
+      </div>
+      <div id="flags"></div>
+      <div class="map-btns">
+        <button class="cyan" id="btnHeroRoom">⚔️ Hero Room</button>
+        <button class="cyan" id="btnUpgrades">★ Star Upgrades</button>
+        <button class="cyan" id="btnCodex">📖 Encyclopedia</button>
+        <button id="btnReset">↺ Reset Progress</button>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:10px">
+      <h2>HOW TO PLAY — KINGDOM RUSH STYLE</h2>
+      <div class="small mut">
+        Click a <b class="gold">flag</b> to march into battle. On the battlefield, click a <b class="gold">Strategic Pad</b> (stone ring) to open the
+        <b class="gold">radial build ring</b>: build Archer / Barracks / Mage / Artillery, upgrade to Lv3, then choose one of
+        <b class="gold">four Lv4 Specializations</b> per class and buy its <b class="gold">special skills</b> right on the ring.
+        Use the <b class="gold">Rally Flag</b> to steer barracks troops, <b class="gold">Sell</b> to refund, and the flashing
+        <b class="red">skull</b> to call the next wave early for bonus gold. Move your hero with <span class="kbd">M</span> + click (or click the medallion),
+        fire his skill with <span class="kbd">Space</span>, and cast <b class="gold">Rain of Fire</b> / <b class="gold">Reinforcements</b> from the spell stones.
+      </div>
+    </div>
+  </section>
+
+  <!-- HERO ROOM -->
+  <section class="screen" id="screen-heroes">
+    <div class="panel">
+      <h2>⚔️ HERO ROOM — CHOOSE YOUR CHAMPION</h2>
+      <div class="small mut" style="margin-bottom:10px">Two walk the earth, two rule the skies. Heroes gain XP in battle, level up to 10, and respawn at the castle after falling. Flying heroes ignore ground blocking and can strike air &amp; ground.</div>
+      <div class="grid c4" id="heroCards"></div>
+    </div>
+  </section>
+
+  <!-- STAR UPGRADES -->
+  <section class="screen" id="screen-upgrades">
+    <div class="panel">
+      <h2>★ STAR UPGRADES — SPEND EARNED STARS</h2>
+      <div class="small mut" style="margin-bottom:10px">Earn stars by clearing stages (1–3 stars each). Upgrades apply everywhere, forever.</div>
+      <div id="upgList"></div>
+    </div>
+  </section>
+
+  <!-- ENCYCLOPEDIA -->
+  <section class="screen" id="screen-codex">
+    <div class="panel">
+      <h2>📖 ENCYCLOPEDIA — KINGDOM RUSH TOWER CODEX</h2>
+      <div class="small mut">Complete 7-game Wiki dataset fetched from <b>kingdomrushtd.fandom.com</b> (Kingdom Rush, Frontiers, Origins, Vengeance, Alliance, Battles, Genesis). Plus the live animated gallery of every Armstrong sprite.</div>
+      <div class="tabs" id="codexTabs"></div>
+      <div class="tabs" id="codexClassTabs">
+        <button data-cls="All" class="on">All Classes</button>
+        <button data-cls="Ranged">🏹 Ranged</button>
+        <button data-cls="Melee">⚔️ Melee</button>
+        <button data-cls="Magic">🔮 Magic</button>
+        <button data-cls="Artillery">💣 Artillery</button>
+        <button data-cls="Hybrid">🌀 Hybrid</button>
+        <button data-cls="Special">✨ Special</button>
+      </div>
+      <input id="codexSearch" placeholder="Search towers… (e.g. Bertha, Tesla, Ranger)" style="width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:#0b1322;margin-bottom:8px" />
+      <div class="grid c3" id="codexGrid"></div>
+      <h3 style="margin-top:16px">🎬 ANIMATED GALLERY — LIVE SPRITES</h3>
+      <div class="tabs" id="galTabs">
+        <button data-gal="heroes" class="on">Heroes</button>
+        <button data-gal="troops">Troops</button>
+        <button data-gal="monsters">Monsters</button>
+        <button data-gal="towers">Towers</button>
+        <button data-gal="projectiles">Projectiles</button>
+      </div>
+      <div class="gallery-grid" id="galGrid"></div>
+    </div>
+  </section>
+
+  <!-- BATTLE -->
+  <section class="screen" id="screen-battle">
+    <div class="stage-head">
+      <h2 id="stageTitle">🏰 Battle</h2>
+      <span class="pill" id="stageDiff">Normal</span>
+      <span class="pill" id="stageInfo">—</span>
+      <div class="spacer"></div>
+      <button id="btnSpeed">▶ 1×</button>
+      <button id="btnPause">⏸ Pause</button>
+      <button id="btnRetreat">🗺️ Retreat</button>
+    </div>
+    <div class="battle-shell">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas class="game" id="game" width="960" height="640"></canvas>
+        <div class="hud hud-tl">
+          <div class="plaque"><span class="ico">❤️</span><span><small>LIVES</small><span id="hudLives">20</span></span></div>
+          <div class="plaque"><span class="ico">🪙</span><span><small>GOLD</small><span id="hudGold">0</span></span></div>
+          <div class="plaque"><span class="ico">🌊</span><span><small>WAVE</small><span id="hudWave">0/12</span></span></div>
+          <div class="plaque" id="hudTimerPlaque"><span class="ico">⏱️</span><span><small>NEXT WAVE</small><span id="hudTimer">—</span></span></div>
+        </div>
+        <div class="hud hud-bl">
+          <button class="hero-medal" id="heroMedal" title="Hero — click to move (M)">
+            <img id="heroMedalImg" src="../armstrong/images/heroes/lord_armstrong_portrait.png" alt="hero" />
+            <span class="lvl" id="heroLvl">Lv1</span>
+            <span class="hpbar"><i id="heroHpFill" style="width:100%"></i></span>
+          </button>
+          <button class="skill-btn" id="skillBtn" title="Hero skill (Space)">
+            <img src="../armstrong/images/ui/skill_hammerfall.png" alt="skill" />
+            <span class="cd" id="skillCd" style="display:none">0</span>
+          </button>
+          <div class="info-strip" id="infoStrip">
+            <img id="infoImg" src="../armstrong/images/ui/crest.png" alt="info" />
+            <div>
+              <div class="nm" id="infoName">Select a tower, hero, or enemy</div>
+              <div class="st" id="infoStats"><span>Click a pad to build • Click a unit to inspect</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="hud hud-br">
+          <button class="spell-stone" id="spellRain" title="Rain of Fire — click then click battlefield (R)">
+            <img src="../armstrong/images/ui/spell_rain_of_fire.png" alt="Rain of Fire" />
+            <span class="cd" id="spellRainCd" style="display:none">0</span>
+            <span class="cost">250g</span>
+          </button>
+          <button class="spell-stone" id="spellReinf" title="Reinforcements (F)">
+            <img src="../armstrong/images/ui/spell_reinforcements.png" alt="Reinforcements" />
+            <span class="cost">150g</span>
+          </button>
+        </div>
+        <div class="hud hud-bc">
+          <span class="pill small" id="hintBar">Click a glowing Strategic Pad to build</span>
+        </div>
+        <div class="toast" id="toast"></div>
+        <div class="banner" id="banner" style="display:none"><div class="big" id="bannerBig">WAVE 1</div><div class="sub" id="bannerSub"></div></div>
+        <div id="waveSkulls"></div>
+        <div id="radialHost"></div>
+        <div class="overlay" id="battleOverlay" style="display:none"><div class="box" id="overlayBox"></div></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:10px">
+      <h3>CONTROLS</h3>
+      <div class="small mut">
+        <span class="kbd">Click pad</span> build ring &nbsp;•&nbsp; <span class="kbd">Rally</span> on ring steers troops &nbsp;•&nbsp;
+        <span class="kbd">M</span> + click move hero &nbsp;•&nbsp; <span class="kbd">Space</span> hero skill &nbsp;•&nbsp;
+        <span class="kbd">R</span> Rain of Fire targeting &nbsp;•&nbsp; <span class="kbd">F</span> Reinforcements &nbsp;•&nbsp;
+        <span class="kbd">1/2/3</span> game speed &nbsp;•&nbsp; <span class="kbd">Esc</span> close ring / cancel
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   ARMSTRONG — build a2 — Kingdom Rush-style TD
+   ============================================================ */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const rand = (a,b)=>a+Math.random()*(b-a);
+const randi = (a,b)=>Math.floor(rand(a,b+1));
+const dist = (a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const lerp = (a,b,t)=>a+(b-a)*t;
+const TAU = Math.PI*2;
+
+const ASSET = "../armstrong/";
+const IMG = {
+  maps: { world: ASSET+"images/maps/world_map.png",
+    linirea_outskirts: ASSET+"images/maps/linirea_outskirts.png",
+    hammerhold_dunes: ASSET+"images/maps/hammerhold_dunes.png",
+    elven_arbor: ASSET+"images/maps/elven_arbor.png",
+    darkforge_citadel: ASSET+"images/maps/darkforge_citadel.png",
+    stormcloud_summit: ASSET+"images/maps/stormcloud_summit.png" },
+  portraits: { lord_armstrong: ASSET+"images/heroes/lord_armstrong_portrait.png",
+    lady_astra: ASSET+"images/heroes/lady_astra_portrait.png",
+    ignis_dragon: ASSET+"images/heroes/ignis_dragon_portrait.png",
+    seraphina_valkyrie: ASSET+"images/heroes/seraphina_valkyrie_portrait.png" },
+  sheets: {
+    lord_armstrong: ASSET+"images/heroes/lord_armstrong_sheet.png",
+    lady_astra: ASSET+"images/heroes/lady_astra_sheet.png",
+    ignis_dragon: ASSET+"images/heroes/ignis_dragon_sheet.png",
+    seraphina_valkyrie: ASSET+"images/heroes/seraphina_valkyrie_sheet.png",
+    militia: ASSET+"images/troops/militia_sheet.png",
+    footman: ASSET+"images/troops/footman_sheet.png",
+    knight: ASSET+"images/troops/knight_sheet.png",
+    paladin: ASSET+"images/troops/paladin_sheet.png",
+    barbarian: ASSET+"images/troops/barbarian_sheet.png",
+    assassin: ASSET+"images/troops/assassin_sheet.png",
+    skeleton: ASSET+"images/troops/skeleton_sheet.png",
+    earth_elemental: ASSET+"images/troops/earth_elemental_sheet.png",
+    owl_rider_unit: ASSET+"images/troops/owl_rider_unit_sheet.png",
+    goblin: ASSET+"images/monsters/goblin_sheet.png",
+    orc_warrior: ASSET+"images/monsters/orc_warrior_sheet.png",
+    worg_rider: ASSET+"images/monsters/worg_rider_sheet.png",
+    shaman: ASSET+"images/monsters/shaman_sheet.png",
+    shadow_archer_foe: ASSET+"images/monsters/shadow_archer_foe_sheet.png",
+    spider_matriarch: ASSET+"images/monsters/spider_matriarch_sheet.png",
+    demon_hound: ASSET+"images/monsters/demon_hound_sheet.png",
+    dark_knight: ASSET+"images/monsters/dark_knight_sheet.png",
+    ogre: ASSET+"images/monsters/ogre_sheet.png",
+    juggernaut_boss: ASSET+"images/monsters/juggernaut_boss_sheet.png",
+    gargoyle: ASSET+"images/monsters/gargoyle_sheet.png",
+    harpy_queen: ASSET+"images/monsters/harpy_queen_sheet.png",
+    rocketeer: ASSET+"images/monsters/rocketeer_sheet.png",
+    wyvern_rider: ASSET+"images/monsters/wyvern_rider_sheet.png",
+    dragon_boss: ASSET+"images/monsters/dragon_boss_sheet.png"
+  },
+  towerSheets: {}, towerIcons: {},
+  projectiles: {}, impacts: {},
+  ui: { crest: ASSET+"images/ui/crest.png", pad_ring: ASSET+"images/ui/pad_ring.png",
+    wave_skull: ASSET+"images/ui/wave_skull.png",
+    spell_rain_of_fire: ASSET+"images/ui/spell_rain_of_fire.png",
+    spell_reinforcements: ASSET+"images/ui/spell_reinforcements.png",
+    skill_hammerfall: ASSET+"images/ui/skill_hammerfall.png",
+    class_ranged: ASSET+"images/ui/class_ranged.png", class_melee: ASSET+"images/ui/class_melee.png",
+    class_magic: ASSET+"images/ui/class_magic.png", class_artillery: ASSET+"images/ui/class_artillery.png",
+    class_hybrid: ASSET+"images/ui/class_hybrid.png" },
+  codex: { ranged: ASSET+"images/codex/ranged_showcase.png", melee: ASSET+"images/codex/melee_showcase.png",
+    magic: ASSET+"images/codex/magic_showcase.png", artillery: ASSET+"images/codex/artillery_showcase.png" }
+};
+const TOWER_IDS = ["archer_1","archer_2","archer_3","rangers_hideout","musketeer_garrison","crossbow_fort","golden_longbows",
+"barracks_1","barracks_2","barracks_3","holy_order","barbarian_hall","assassins_guild","owl_riders",
+"mage_1","mage_2","mage_3","arcane_wizard","sorcerer_mage","necromancer_tower","blazing_gem",
+"artillery_1","artillery_2","artillery_3","big_bertha","tesla_x104","dwaarp","battle_mecha"];
+for (const id of TOWER_IDS){ IMG.towerSheets[id]=ASSET+`images/towers/${id}_sheet.png`; IMG.towerIcons[id]=ASSET+`images/towers/${id}.png`; }
+const PROJ_IDS = ["arrow","poison_arrow","crossbow_bolt","sniper_bullet","starlight_arrow","dark_arrow","throwing_axe","lightning_spear","mage_bolt","arcane_orb","curse_skull","necro_bolt","bomb_shell","bertha_shell","dragonbreath_missile","wasp_rocket","meteor","fireball"];
+for (const id of PROJ_IDS) IMG.projectiles[id]=ASSET+`images/projectiles/${id}.png`;
+IMG.impacts = { explosion: ASSET+"images/projectiles/explosion_sheet.png", magic_burst: ASSET+"images/projectiles/magic_burst_sheet.png", poison_burst: ASSET+"images/projectiles/poison_burst_sheet.png" };
+
+/* ---------- Image cache ---------- */
+const imgCache = new Map();
+function loadImg(src){
+  if (imgCache.has(src)) return imgCache.get(src);
+  const im = new Image(); im.src = src; imgCache.set(src, im); return im;
+}
+function preloadAll(onProgress){
+  const urls = [];
+  Object.values(IMG.maps).forEach(u=>urls.push(u));
+  Object.values(IMG.portraits).forEach(u=>urls.push(u));
+  Object.values(IMG.sheets).forEach(u=>urls.push(u));
+  Object.values(IMG.towerSheets).forEach(u=>urls.push(u));
+  Object.values(IMG.towerIcons).forEach(u=>urls.push(u));
+  Object.values(IMG.projectiles).forEach(u=>urls.push(u));
+  Object.values(IMG.impacts).forEach(u=>urls.push(u));
+  Object.values(IMG.ui).forEach(u=>urls.push(u));
+  Object.values(IMG.codex).forEach(u=>urls.push(u));
+  let done=0;
+  const total = urls.length;
+  return new Promise(res=>{
+    if(!total) return res();
+    for(const u of urls){
+      const im = loadImg(u);
+      const fin = ()=>{ done++; onProgress && onProgress(done/total); if(done>=total) res(); };
+      if(im.complete && im.naturalWidth) fin();
+      else { im.onload=fin; im.onerror=fin; }
+    }
+  });
+}
+
+/* ---------- Save ---------- */
+const SAVE_KEY = "armstrong_save_a2";
+const defaultSave = ()=>({
+  stars: {}, hero: "lord_armstrong",
+  heroLevels: { lord_armstrong:1, lady_astra:1, ignis_dragon:1, seraphina_valkyrie:1 },
+  heroXP: { lord_armstrong:0, lady_astra:0, ignis_dragon:0, seraphina_valkyrie:0 },
+  upgrades: { dmg:0, hp:0, gold:0, regen:0, spells:0, lives:0 },
+  cleared: {}
+});
+let SAVE = defaultSave();
+try{ const raw = localStorage.getItem(SAVE_KEY); if(raw) SAVE = Object.assign(defaultSave(), JSON.parse(raw)); }catch(e){}
+function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); }catch(e){} }
+function totalStars(){ return Object.values(SAVE.stars).reduce((a,b)=>a+(b||0),0); }
+
+/* ---------- Data: Towers ---------- */
+const TOWERS = {
+  archer_1:{name:"Archer Tower",cls:"Ranged",lv:1,cost:70,dmg:[4,6],rate:0.8,range:180,proj:"arrow",impact:"magic_burst",kind:"ranged",next:["archer_2"],desc:"Reliable long-range arrows."},
+  archer_2:{name:"Archer Tower II",cls:"Ranged",lv:2,cost:100,dmg:[9,13],rate:0.7,range:195,proj:"arrow",impact:"magic_burst",kind:"ranged",next:["archer_3"],desc:"Sharper arrows, longer reach."},
+  archer_3:{name:"Archer Tower III",cls:"Ranged",lv:3,cost:150,dmg:[13,18],rate:0.6,range:210,proj:"arrow",impact:"magic_burst",kind:"ranged",next:["rangers_hideout","musketeer_garrison","crossbow_fort","golden_longbows"],desc:"Master archers. Choose a Lv4 path."},
+  rangers_hideout:{name:"Ranger's Hideout",cls:"Ranged",lv:4,cost:230,dmg:[16,26],rate:0.6,range:230,proj:"poison_arrow",impact:"poison_burst",kind:"ranged",poison:3,desc:"Poison arrows rot armor over time.",skills:[
+    {id:"poison",name:"Venom Coating",cost:180,desc:"+100% poison damage",fx:{poisonMul:2}},
+    {id:"thorn",name:"Thorn Trap",cost:200,desc:"Slows hit enemies 40%",fx:{slow:0.4}},
+    {id:"camo",name:"Camo Cloak",cost:160,desc:"+30% damage vs flying",fx:{antiAir:1.3}}]},
+  musketeer_garrison:{name:"Musketeer Garrison",cls:"Ranged",lv:4,cost:240,dmg:[22,34],rate:1.2,range:240,proj:"sniper_bullet",impact:"explosion",kind:"ranged",desc:"Slow, devastating musket fire.",skills:[
+    {id:"deadeye",name:"Deadeye",cost:220,desc:"30% crit ×3 damage",fx:{crit:0.3}},
+    {id:"shrapnel",name:"Shrapnel Shot",cost:240,desc:"Small splash on hit",fx:{splash:45}},
+    {id:"scope",name:"Sniper Scope",cost:180,desc:"+40 range, +20% dmg",fx:{rangeMul:1.2,dmgMul:1.2}}]},
+  crossbow_fort:{name:"Crossbow Fort",cls:"Ranged",lv:4,cost:220,dmg:[12,20],rate:0.35,range:200,proj:"crossbow_bolt",impact:"magic_burst",kind:"ranged",desc:"Rapid-fire crossbow volleys.",skills:[
+    {id:"rapid",name:"Rapid Fire",cost:200,desc:"+50% fire rate",fx:{rateMul:1.5}},
+    {id:"pierce",name:"Piercing Bolts",cost:220,desc:"Bolts pierce 3 enemies",fx:{pierce:3}},
+    {id:"volley",name:"Triple Volley",cost:260,desc:"Fires 3 bolts at once",fx:{multi:3}}]},
+  golden_longbows:{name:"Golden Longbows",cls:"Ranged",lv:4,cost:260,dmg:[18,30],rate:0.5,range:260,proj:"starlight_arrow",impact:"magic_burst",kind:"ranged",desc:"Elven starlight arrows, huge range.",skills:[
+    {id:"starfall",name:"Starfall",cost:260,desc:"Hits explode for AoE",fx:{splash:60}},
+    {id:"golden",name:"Golden Arrows",cost:220,desc:"+40% damage",fx:{dmgMul:1.4}},
+    {id:"blessing",name:"Divine Blessing",cost:200,desc:"Heals nearby troops",fx:{healAura:1}}]},
+  barracks_1:{name:"Barracks",cls:"Melee",lv:1,cost:60,dmg:[5,8],rate:0.9,range:70,troop:"militia",troops:3,kind:"melee",next:["barracks_2"],desc:"Trains militia to block the road."},
+  barracks_2:{name:"Barracks II",cls:"Melee",lv:2,cost:90,dmg:[9,14],rate:0.8,range:75,troop:"footman",troops:3,kind:"melee",next:["barracks_3"],desc:"Sturdy footmen hold the line."},
+  barracks_3:{name:"Barracks III",cls:"Melee",lv:3,cost:140,dmg:[14,22],rate:0.7,range:80,troop:"knight",troops:3,kind:"melee",next:["holy_order","barbarian_hall","assassins_guild","owl_riders"],desc:"Knights in full plate. Choose a Lv4 path."},
+  holy_order:{name:"Holy Order",cls:"Melee",lv:4,cost:220,dmg:[18,28],rate:0.8,range:85,troop:"paladin",troops:3,kind:"melee",healAura:2,desc:"Paladins smite evil and heal allies.",skills:[
+    {id:"smite",name:"Holy Strike",cost:220,desc:"Hits stun briefly",fx:{stun:0.6}},
+    {id:"heal",name:"Healing Light",cost:240,desc:"Strong heal aura",fx:{healMul:2}},
+    {id:"shield",name:"Divine Shield",cost:200,desc:"Troops +50% HP",fx:{troopHp:1.5}}]},
+  barbarian_hall:{name:"Barbarian Hall",cls:"Melee",lv:4,cost:230,dmg:[24,38],rate:1.0,range:80,troop:"barbarian",troops:3,kind:"melee",desc:"Frenzied barbarians hit like ogres.",skills:[
+    {id:"whirl",name:"Whirlwind",cost:240,desc:"Attacks hit all nearby",fx:{splash:55}},
+    {id:"rage",name:"Rage",cost:200,desc:"+60% attack speed",fx:{rateMul:1.6}},
+    {id:"axes",name:"Throwing Axes",cost:220,desc:"Barbarians throw axes (range 140)",fx:{rangeMul:1.75}}]},
+  assassins_guild:{name:"Assassins Guild",cls:"Melee",lv:4,cost:240,dmg:[20,32],rate:0.5,range:90,troop:"assassin",troops:3,kind:"melee",desc:"Shadow assassins strike from nowhere.",skills:[
+    {id:"shadow",name:"Shadow Strike",cost:260,desc:"Assassins teleport to targets",fx:{teleport:1}},
+    {id:"venom",name:"Poison Blade",cost:200,desc:"Poison damage over time",fx:{poison:4}},
+    {id:"smoke",name:"Smoke Bomb",cost:180,desc:"Assassins dodge 40%",fx:{dodge:0.4}}]},
+  owl_riders:{name:"Owl Riders",cls:"Melee",lv:4,cost:250,dmg:[12,20],rate:0.7,range:150,troop:"owl_rider_unit",troops:3,kind:"melee",flying:true,desc:"Flying owl riders strike air & ground.",skills:[
+    {id:"dive",name:"Owl Dive",cost:240,desc:"Dive attacks hit AoE",fx:{splash:50}},
+    {id:"talons",name:"Sky Talons",cost:220,desc:"+50% vs flying",fx:{antiAir:1.5}},
+    {id:"screech",name:"Screech",cost:200,desc:"Stuns on hit",fx:{stun:0.5}}]},
+  mage_1:{name:"Mage Tower",cls:"Magic",lv:1,cost:90,dmg:[6,10],rate:1.0,range:170,proj:"mage_bolt",impact:"magic_burst",kind:"magic",magic:true,next:["mage_2"],desc:"Arcane bolts ignore armor."},
+  mage_2:{name:"Mage Tower II",cls:"Magic",lv:2,cost:130,dmg:[11,17],rate:0.9,range:185,proj:"mage_bolt",impact:"magic_burst",kind:"magic",magic:true,next:["mage_3"],desc:"Stronger arcane bolts."},
+  mage_3:{name:"Mage Tower III",cls:"Magic",lv:3,cost:180,dmg:[16,24],rate:0.8,range:200,proj:"mage_bolt",impact:"magic_burst",kind:"magic",magic:true,next:["arcane_wizard","sorcerer_mage","necromancer_tower","blazing_gem"],desc:"Master mage. Choose a Lv4 path."},
+  arcane_wizard:{name:"Arcane Wizard",cls:"Magic",lv:4,cost:270,dmg:[24,38],rate:0.8,range:220,proj:"arcane_orb",impact:"magic_burst",kind:"magic",magic:true,desc:"Arcane orbs chain between foes.",skills:[
+    {id:"storm",name:"Arcane Storm",cost:260,desc:"Orbs chain to 3 targets",fx:{chain:3}},
+    {id:"teleport",name:"Phase Slow",cost:220,desc:"Slows hit enemies 50%",fx:{slow:0.5}},
+    {id:"poly",name:"Polymorph",cost:240,desc:"Chance to stun",fx:{stun:0.8}}]},
+  sorcerer_mage:{name:"Sorcerer Mage",cls:"Magic",lv:4,cost:260,dmg:[18,30],rate:0.6,range:210,proj:"curse_skull",impact:"magic_burst",kind:"magic",magic:true,desc:"Cursed skulls wither armor & speed.",skills:[
+    {id:"curse",name:"Withering Curse",cost:220,desc:"Reduces armor 50%",fx:{armorShred:0.5}},
+    {id:"hex",name:"Slow Hex",cost:200,desc:"Slows 45%",fx:{slow:0.45}},
+    {id:"drain",name:"Soul Drain",cost:240,desc:"Heals tower troops on kill",fx:{healAura:1}}]},
+  necromancer_tower:{name:"Necromancer Tower",cls:"Magic",lv:4,cost:280,dmg:[20,34],rate:0.9,range:215,proj:"necro_bolt",impact:"poison_burst",kind:"magic",magic:true,desc:"Raises skeletons to fight.",skills:[
+    {id:"raise",name:"Raise Dead",cost:240,desc:"Spawns extra skeletons",fx:{extraTroop:1}},
+    {id:"coil",name:"Death Coil",cost:220,desc:"Stuns + damage",fx:{stun:0.7}},
+    {id:"plague",name:"Plague",cost:260,desc:"Poison cloud AoE",fx:{splash:60,poison:4}}]},
+  blazing_gem:{name:"Blazing Gem",cls:"Magic",lv:4,cost:290,dmg:[28,44],rate:1.1,range:225,proj:"fireball",impact:"explosion",kind:"magic",magic:true,desc:"Fireballs burn everything.",skills:[
+    {id:"inferno",name:"Inferno",cost:260,desc:"Burning AoE",fx:{splash:65,poison:5}},
+    {id:"meteor",name:"Meteor Strike",cost:300,desc:"Huge splash",fx:{splash:90,dmgMul:1.3}},
+    {id:"shield",name:"Fire Shield",cost:200,desc:"Burns attackers",fx:{healAura:1}}]},
+  artillery_1:{name:"Artillery",cls:"Artillery",lv:1,cost:110,dmg:[10,18],rate:2.0,range:190,proj:"bomb_shell",impact:"explosion",kind:"artillery",splash:55,next:["artillery_2"],desc:"Lobs explosive shells in an arc."},
+  artillery_2:{name:"Artillery II",cls:"Artillery",lv:2,cost:160,dmg:[16,26],rate:1.9,range:205,proj:"bomb_shell",impact:"explosion",kind:"artillery",splash:60,next:["artillery_3"],desc:"Bigger shells, bigger booms."},
+  artillery_3:{name:"Artillery III",cls:"Artillery",lv:3,cost:220,dmg:[24,38],rate:1.8,range:220,proj:"bomb_shell",impact:"explosion",kind:"artillery",splash:65,next:["big_bertha","tesla_x104","dwaarp","battle_mecha"],desc:"Siege artillery. Choose a Lv4 path."},
+  big_bertha:{name:"Big Bertha",cls:"Artillery",lv:4,cost:320,dmg:[40,64],rate:2.4,range:240,proj:"bertha_shell",impact:"explosion",kind:"artillery",splash:85,desc:"The legendary siege cannon.",skills:[
+    {id:"cluster",name:"Cluster Bombs",cost:280,desc:"Shells split into 3",fx:{multi:3}},
+    {id:"buster",name:"Bunker Buster",cost:260,desc:"+50% damage",fx:{dmgMul:1.5}},
+    {id:"shock",name:"Shockwave",cost:240,desc:"Stuns in splash",fx:{stun:0.6}}]},
+  tesla_x104:{name:"Tesla x104",cls:"Artillery",lv:4,cost:300,dmg:[14,22],rate:1.0,range:200,proj:"lightning_spear",impact:"magic_burst",kind:"artillery",chain:3,desc:"Chain lightning arcs between foes.",skills:[
+    {id:"overcharge",name:"Overcharge",cost:260,desc:"Chains to 5 targets",fx:{chain:5}},
+    {id:"static",name:"Static Field",cost:220,desc:"Slows 40%",fx:{slow:0.4}},
+    {id:"emp",name:"EMP Pulse",cost:240,desc:"Stuns",fx:{stun:0.7}}]},
+  dwaarp:{name:"D.W.A.A.R.P.",cls:"Artillery",lv:4,cost:310,dmg:[18,30],rate:0.9,range:210,proj:"wasp_rocket",impact:"explosion",kind:"artillery",splash:50,desc:"Dwarven rocket launcher.",skills:[
+    {id:"swarm",name:"Rocket Swarm",cost:280,desc:"Fires 4 rockets",fx:{multi:4}},
+    {id:"homing",name:"Homing Missiles",cost:240,desc:"Rockets always hit",fx:{dmgMul:1.25}},
+    {id:"napalm",name:"Napalm",cost:260,desc:"Burning splash",fx:{splash:75,poison:5}}]},
+  battle_mecha:{name:"Battle Mecha",cls:"Artillery",lv:4,cost:330,dmg:[30,48],rate:1.6,range:230,proj:"meteor",impact:"explosion",kind:"artillery",splash:70,desc:"Walking war machine of doom.",skills:[
+    {id:"barrage",name:"Missile Barrage",cost:300,desc:"Fires 5 meteors",fx:{multi:5}},
+    {id:"flame",name:"Flamethrower",cost:260,desc:"Burns in cone",fx:{splash:80,poison:5}},
+    {id:"shield",name:"Energy Shield",cost:240,desc:"Troops +40% HP",fx:{troopHp:1.4}}]}
+};
+const TOWER_ORDER = Object.keys(TOWERS);
+const LV1 = ["archer_1","barracks_1","mage_1","artillery_1"];
+const LV4_BY_CLASS = { Ranged:["rangers_hideout","musketeer_garrison","crossbow_fort","golden_longbows"],
+  Melee:["holy_order","barbarian_hall","assassins_guild","owl_riders"],
+  Magic:["arcane_wizard","sorcerer_mage","necromancer_tower","blazing_gem"],
+  Artillery:["big_bertha","tesla_x104","dwaarp","battle_mecha"] };
+
+/* ---------- Data: Heroes ---------- */
+const HEROES = {
+  lord_armstrong:{name:"Lord Armstrong",title:"The Oathbound Knight",walk:true,sheet:"lord_armstrong",portrait:"lord_armstrong",
+    hp:1200,dmg:[28,42],rate:0.9,range:75,armor:3,speed:95,skill:{name:"Hammerfall",cd:18,desc:"Slam the earth: 180 dmg + stun in 90px"},
+    desc:"A walking wall of steel. Blocks the road and smashes anything that comes close."},
+  lady_astra:{name:"Lady Astra",title:"The Starlit Ranger",walk:true,sheet:"lady_astra",portrait:"lady_astra",
+    hp:850,dmg:[22,36],rate:0.5,range:200,armor:1,speed:105,skill:{name:"Arrow Storm",cd:16,desc:"Volley of 12 arrows around her"},
+    desc:"A swift ranger whose arrows never miss. Kites enemies from afar."},
+  ignis_dragon:{name:"Ignis Ashwing",title:"The Cinder Dragon",walk:false,sheet:"ignis_dragon",portrait:"ignis_dragon",
+    hp:1500,dmg:[30,48],rate:1.1,range:170,armor:2,speed:115,skill:{name:"Dragon Breath",cd:20,desc:"Cone of fire: 220 dmg + burn"},
+    desc:"A flying dragon. Ignores blocking, burns air and ground alike."},
+  seraphina_valkyrie:{name:"Seraphina Stormwing",title:"The Sky Valkyrie",walk:false,sheet:"seraphina_valkyrie",portrait:"seraphina_valkyrie",
+    hp:1000,dmg:[26,40],rate:0.7,range:160,armor:2,speed:125,skill:{name:"Storm Spear",cd:14,desc:"Chain lightning: 160 dmg ×5"},
+    desc:"A flying valkyrie. Lightning spears chain through whole packs."}
+};
+const HERO_ORDER = Object.keys(HEROES);
+
+/* ---------- Data: Monsters ---------- */
+const MONSTERS = {
+  goblin:{name:"Goblin",sheet:"goblin",hp:55,speed:52,armor:0,mr:0,bounty:6,lives:1,flying:false,size:0.9},
+  orc_warrior:{name:"Orc Warrior",sheet:"orc_warrior",hp:95,speed:46,armor:1,mr:0,bounty:8,lives:1,flying:false,size:1.0},
+  worg_rider:{name:"Worg Rider",sheet:"worg_rider",hp:80,speed:78,armor:0,mr:0,bounty:9,lives:1,flying:false,size:1.0},
+  shaman:{name:"Orc Shaman",sheet:"shaman",hp:70,speed:44,armor:0,mr:2,bounty:10,lives:1,flying:false,size:0.95,healer:true},
+  shadow_archer_foe:{name:"Shadow Archer",sheet:"shadow_archer_foe",hp:75,speed:50,armor:0,mr:1,bounty:11,lives:1,flying:false,size:0.95,ranged:true},
+  spider_matriarch:{name:"Spider Matriarch",sheet:"spider_matriarch",hp:150,speed:58,armor:1,mr:1,bounty:14,lives:1,flying:false,size:1.1},
+  demon_hound:{name:"Demon Hound",sheet:"demon_hound",hp:120,speed:88,armor:1,mr:0,bounty:12,lives:1,flying:false,size:1.0},
+  dark_knight:{name:"Dark Knight",sheet:"dark_knight",hp:260,speed:42,armor:3,mr:1,bounty:18,lives:1,flying:false,size:1.1},
+  ogre:{name:"Ogre",sheet:"ogre",hp:420,speed:36,armor:2,mr:0,bounty:22,lives:2,flying:false,size:1.3},
+  juggernaut_boss:{name:"Juggernaut",sheet:"juggernaut_boss",hp:1600,speed:34,armor:4,mr:2,bounty:120,lives:5,flying:false,size:1.5,boss:true},
+  gargoyle:{name:"Gargoyle",sheet:"gargoyle",hp:90,speed:60,armor:1,mr:1,bounty:10,lives:1,flying:true,size:1.0},
+  harpy_queen:{name:"Harpy Queen",sheet:"harpy_queen",hp:140,speed:72,armor:0,mr:2,bounty:14,lives:1,flying:true,size:1.05},
+  rocketeer:{name:"Goblin Rocketeer",sheet:"rocketeer",hp:85,speed:66,armor:0,mr:0,bounty:11,lives:1,flying:true,size:0.95,ranged:true},
+  wyvern_rider:{name:"Wyvern Rider",sheet:"wyvern_rider",hp:180,speed:70,armor:2,mr:1,bounty:16,lives:1,flying:true,size:1.15},
+  dragon_boss:{name:"Ancient Dragon",sheet:"dragon_boss",hp:2200,speed:52,armor:3,mr:3,bounty:150,lives:5,flying:true,size:1.5,boss:true}
+};
+
+/* ---------- Data: Stages ---------- */
+const STAGES = [
+ { id:"linirea_outskirts", name:"Linirea Outskirts", flag:[190,395], diff:"Normal",
+   map:"linirea_outskirts", startGold:260, lives:20, waves:12,
+   lanes:[[[0,620],[140,540],[260,500],[310,420],[300,340],[340,290],[420,300],[470,330],[560,380],[660,410],[700,340],[710,260],[760,190],[820,130],[850,90]]],
+   airLane:[[0,620],[850,90]],
+   pads:[[320,275],[685,225],[735,425],[255,595],[385,555],[625,555]],
+   airSpawn:[0,620], groundSpawn:[0,620], exit:[850,90],
+   desc:"Goblin raiders pour down the old king's road. Learn the ropes here." },
+ { id:"hammerhold_dunes", name:"Hammerhold Dunes", flag:[515,420], diff:"Normal",
+   map:"hammerhold_dunes", startGold:280, lives:20, waves:12,
+   lanes:[[[55,620],[160,525],[260,455],[355,442],[445,472],[535,492],[615,470],[635,415],[608,360],[520,315],[420,268],[392,222],[435,180],[515,172],[600,198],[678,225],[750,205],[838,152]]],
+   airLane:[[55,620],[838,152]],
+   pads:[[326,510],[532,422],[486,232],[672,174],[754,256],[220,545],[680,385],[342,315],[575,260]],
+   airSpawn:[55,620], groundSpawn:[55,620], exit:[838,152],
+   desc:"Orc warbands and fast worg riders cross the burning sands." },
+ { id:"elven_arbor", name:"Elven Arbor", flag:[785,310], diff:"Hard",
+   map:"elven_arbor", startGold:300, lives:20, waves:14,
+   lanes:[[[186,145],[250,192],[272,240],[210,305],[174,365],[215,428],[282,475],[248,518],[182,575]],
+          [[186,145],[275,196],[375,205],[485,178],[585,205],[670,268],[728,338],[762,402],[790,456],[735,498],[625,500],[505,495],[385,485],[282,475],[248,518],[182,575]]],
+   airLane:[[186,145],[182,575]],
+   pads:[[340,170],[222,232],[476,218],[640,174],[262,340],[788,336],[355,412],[224,452],[474,456],[702,448],[356,518],[596,518]],
+   airSpawn:[186,145], groundSpawn:[186,145], exit:[182,575],
+   desc:"Twin elven roads. Gargoyles circle above the crystal canopy." },
+ { id:"darkforge_citadel", name:"Darkforge Citadel", flag:[365,215], diff:"Hard",
+   map:"darkforge_citadel", startGold:320, lives:20, waves:14,
+   lanes:[[[102,495],[190,525],[268,482],[322,422],[352,355],[308,295],[345,235],[435,206],[525,222],[585,205],[665,195],[755,175],[802,142]],
+          [[892,502],[815,525],[710,492],[625,418],[678,365],[705,305],[668,245],[685,195],[755,175],[802,142]]],
+   airLane:[[102,495],[802,142]],
+   pads:[[268,538],[348,502],[258,418],[404,462],[414,405],[356,336],[232,238],[368,275],[375,178],[448,245],[600,272],[646,185],[732,258],[742,462]],
+   airSpawn:[102,495], groundSpawn:[102,495], exit:[802,142],
+   desc:"Dark knights march from the forge. Shamans mend their wounds." },
+ { id:"stormcloud_summit", name:"Stormcloud Summit", flag:[535,115], diff:"Epic",
+   map:"stormcloud_summit", startGold:340, lives:20, waves:16,
+   lanes:[[[125,615],[235,535],[345,485],[465,478],[595,482],[705,455],[730,395],[685,335],[575,305],[445,325],[335,342],[278,302],[285,248],[365,222],[478,225],[555,202],[582,162]]],
+   airLane:[[125,615],[582,162]],
+   pads:[[400,512],[294,430],[780,330],[692,278],[608,240],[478,195],[418,382],[525,422],[215,278],[615,368]],
+   airSpawn:[125,615], groundSpawn:[125,615], exit:[582,162],
+   desc:"The Ancient Dragon stirs. Bring everything you have." }
+];
+const STAGE_WAVES = {
+  linirea_outskirts: [
+    ["goblin",8],["goblin",10],["goblin",12],["orc_warrior",8],["goblin",14],["orc_warrior",10],["worg_rider",8],["goblin",16],["orc_warrior",12],["worg_rider",10],["orc_warrior",14],["goblin",20]],
+  hammerhold_dunes: [
+    ["orc_warrior",10],["worg_rider",10],["goblin",18],["orc_warrior",12],["worg_rider",12],["shaman",6],["orc_warrior",14],["worg_rider",14],["shaman",8],["orc_warrior",16],["worg_rider",16],["spider_matriarch",8]],
+  elven_arbor: [
+    ["goblin",14],["gargoyle",8],["orc_warrior",12],["gargoyle",10],["worg_rider",12],["harpy_queen",8],["orc_warrior",14],["gargoyle",12],["shaman",8],["harpy_queen",10],["worg_rider",14],["gargoyle",14],["orc_warrior",16],["harpy_queen",12]],
+  darkforge_citadel: [
+    ["dark_knight",6],["orc_warrior",16],["shaman",10],["dark_knight",8],["demon_hound",12],["shadow_archer_foe",10],["dark_knight",10],["demon_hound",14],["shaman",12],["dark_knight",12],["ogre",6],["shadow_archer_foe",12],["dark_knight",14],["ogre",8]],
+  stormcloud_summit: [
+    ["gargoyle",14],["wyvern_rider",8],["harpy_queen",12],["wyvern_rider",10],["rocketeer",12],["dark_knight",12],["wyvern_rider",12],["ogre",8],["rocketeer",14],["harpy_queen",14],["wyvern_rider",14],["dark_knight",14],["ogre",10],["wyvern_rider",16],["dragon_boss",1],["dragon_boss",1]]
+};
+
+/* ---------- Star Upgrades ---------- */
+const UPGRADES = [
+ {id:"dmg",icon:"⚔️",name:"Sharpened Blades",desc:"+8% tower & hero damage per level",max:5,cost:l=>2+l},
+ {id:"hp",icon:"🛡️",name:"Reinforced Armor",desc:"+10% troop & hero HP per level",max:5,cost:l=>2+l},
+ {id:"gold",icon:"🪙",name:"War Bonds",desc:"+6% gold from kills per level",max:5,cost:l=>2+l},
+ {id:"regen",icon:"❤️",name:"Field Medic",desc:"Hero respawns 15% faster per level",max:4,cost:l=>2+l},
+ {id:"spells",icon:"🔮",name:"Arcane Focus",desc:"Spells deal +12% damage per level",max:4,cost:l=>2+l},
+ {id:"lives",icon:"🏰",name:"King's Blessing",desc:"+2 starting lives per level",max:3,cost:l=>3+l}
+];
+
+/* ---------- Game State ---------- */
+const G = {
+  screen:"map", stage:null, stageIdx:0,
+  gold:0, lives:20, wave:0, waveState:"idle", // idle|countdown|spawning|fighting|done
+  countdown:0, spawnQueue:[], spawnTimer:0,
+  towers:[], troops:[], enemies:[], projectiles:[], impacts:[], floaters:[],
+  hero:null, selectedPad:null, selectedUnit:null,
+  speed:1, paused:false, time:0,
+  spellRainCd:0, spellReinfCd:0, targeting:null, moveMode:false,
+  rally:{x:480,y:320}, lastTs:0, raf:0, over:false, won:false,
+  shake:0, slowmo:1
+};
+const canvas = $("#game"), ctx = canvas.getContext("2d");
+const wrap = $("#canvasWrap");
+let mapImg = null;
+
+function upgMul(id){ return 1 + (SAVE.upgrades[id]||0) * (id==="dmg"?0.08:id==="hp"?0.10:id==="gold"?0.06:id==="spells"?0.12:0); }
+function heroLevel(id){ return SAVE.heroLevels[id]||1; }
+function heroStats(id){
+  const b = HEROES[id], lv = heroLevel(id);
+  const hpMul = 1 + (lv-1)*0.18, dmgMul = 1 + (lv-1)*0.12;
+  return { hp: Math.round(b.hp*hpMul*upgMul("hp")), dmg:[Math.round(b.dmg[0]*dmgMul*upgMul("dmg")), Math.round(b.dmg[1]*dmgMul*upgMul("dmg"))],
+    rate:b.rate, range:b.range, armor:b.armor, speed:b.speed, skillCd: Math.max(8, b.skill.cd - (lv-1)*0.6) };
+}
+
+/* ---------- Toast / Banner / Hint ---------- */
+let toastTimer=null;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2200); }
+function banner(big,sub){ const b=$("#banner"); $("#bannerBig").textContent=big; $("#bannerSub").textContent=sub||""; b.style.display="block";
+  clearTimeout(b._t); b._t=setTimeout(()=>{b.style.display="none";},1800); }
+function hint(msg){ $("#hintBar").textContent=msg; }
+
+/* ---------- Navigation ---------- */
+function showScreen(name){
+  G.screen = name;
+  $$("#nav button").forEach(b=>b.classList.toggle("on", b.dataset.screen===name));
+  $$(".screen").forEach(s=>s.classList.toggle("on", s.id==="screen-"+name));
+  if(name==="battle" && !G.stage) startStage(0);
+  if(name==="battle" && G.stage) requestAnimationFrame(()=>{ positionSkulls(); });
+}
+$("#nav").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-screen]"); if(!b) return;
+  showScreen(b.dataset.screen);
+});
+$("#btnHeroRoom").onclick=()=>showScreen("heroes");
+$("#btnUpgrades").onclick=()=>showScreen("upgrades");
+$("#btnCodex").onclick=()=>showScreen("codex");
+$("#btnReset").onclick=()=>{ if(confirm("Reset all Armstrong progress?")){ SAVE=defaultSave(); persist(); refreshMeta(); toast("Progress reset"); } };
+$("#btnRetreat").onclick=()=>{ stopLoop(); showScreen("map"); };
+
+/* ---------- World Map ---------- */
+function refreshMeta(){
+  $("#totalStars").textContent = totalStars();
+  $("#mapStars").textContent = totalStars();
+  $("#mapDone").textContent = Object.keys(SAVE.cleared).length + "/5";
+  $("#topHero").textContent = HEROES[SAVE.hero].name;
+  $("#topGold").textContent = G.gold;
+  const host = $("#flags"); host.innerHTML="";
+  STAGES.forEach((st,i)=>{
+    const st2 = SAVE.stars[st.id]||0;
+    const locked = i>0 && !SAVE.cleared[STAGES[i-1].id];
+    const btn = document.createElement("button");
+    btn.className = "flag"+(locked?" locked":"");
+    btn.style.left = (st.flag[0]/960*100)+"%"; btn.style.top = (st.flag[1]/640*100)+"%";
+    btn.innerHTML = `<span class="banner">${locked?"🔒 ":""}${st.name}</span><span class="pole"></span><span class="stars">${"★".repeat(st2)}${"☆".repeat(3-st2)}</span>`;
+    btn.title = locked ? "Clear the previous region first" : st.desc;
+    btn.onclick = ()=>{ if(locked){ toast("Clear "+STAGES[i-1].name+" first!"); return; } startStage(i); showScreen("battle"); };
+    host.appendChild(btn);
+  });
+  renderHeroCards(); renderUpgrades();
+}
+
+/* ---------- Hero Room ---------- */
+function renderHeroCards(){
+  const host = $("#heroCards"); host.innerHTML="";
+  for(const id of HERO_ORDER){
+    const h = HEROES[id], st = heroStats(id), lv = heroLevel(id);
+    const card = document.createElement("div"); card.className="card";
+    const sel = SAVE.hero===id;
+    card.style.borderColor = sel ? "var(--gold)" : "";
+    card.innerHTML = `
+      <div class="row"><img class="thumb" src="${IMG.portraits[h.portrait]}" alt="${h.name}" />
+        <div><h4>${h.name} ${sel?'<span class="tag">ACTIVE</span>':""}</h4>
+        <div class="small mut">${h.title} • ${h.walk?"🚶 Walking":"🕊️ Flying"}</div>
+        <div class="small">Lv <b class="gold">${lv}</b> • XP <b>${SAVE.heroXP[id]||0}</b></div></div></div>
+      <div class="stats">HP <b>${st.hp}</b> • DMG <b>${st.dmg[0]}–${st.dmg[1]}</b> • Rate <b>${st.rate}s</b> • Range <b>${st.range}</b> • Armor <b>${st.armor}</b></div>
+      <div class="stats">Skill: <b>${h.skill.name}</b> — ${h.skill.desc} (CD ${st.skillCd.toFixed(0)}s)</div>
+      <div class="small mut" style="margin-top:4px">${h.desc}</div>
+      <div style="margin-top:8px;display:flex;gap:6px">
+        <button class="${sel?"":"primary"}" data-pick="${id}" ${sel?"disabled":""}>${sel?"Selected":"Select Hero"}</button>
+      </div>`;
+    host.appendChild(card);
+  }
+  host.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{ SAVE.hero=b.dataset.pick; persist(); refreshMeta(); toast(HEROES[SAVE.hero].name+" is ready!"); });
+}
+
+/* ---------- Star Upgrades ---------- */
+function renderUpgrades(){
+  const host = $("#upgList"); host.innerHTML="";
+  const stars = totalStars();
+  const spent = UPGRADES.reduce((a,u)=>a+(SAVE.upgrades[u.id]||0),0);
+  const unspent = stars - UPGRADES.reduce((a,u)=>{ let s=0; for(let l=0;l<(SAVE.upgrades[u.id]||0);l++) s+=u.cost(l); return a+s; },0);
+  const head = document.createElement("div"); head.className="small mut"; head.style.marginBottom="8px";
+  head.innerHTML = `★ <b class="gold">${stars}</b> stars earned • <b class="gold">${Math.max(0,unspent)}</b> unspent`;
+  host.appendChild(head);
+  for(const u of UPGRADES){
+    const lv = SAVE.upgrades[u.id]||0, maxed = lv>=u.max, cost = maxed?0:u.cost(lv);
+    const row = document.createElement("div"); row.className="upg-row";
+    row.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><span class="ic">${u.icon}</span>
+      <div><div><b>${u.name}</b> <span class="mut small">Lv ${lv}/${u.max}</span></div><div class="small mut">${u.desc}</div></div></div>
+      <button class="primary" ${maxed||unspent<cost?"disabled":""}>${maxed?"MAX":"Buy ★"+cost}</button>`;
+    row.querySelector("button").onclick=()=>{ SAVE.upgrades[u.id]=lv+1; persist(); refreshMeta(); toast(u.name+" upgraded!"); };
+    host.appendChild(row);
+  }
+}
+
+/* ---------- Encyclopedia ---------- */
+let codexGame="kr1", codexCls="All", codexQ="";
+let KRDATA=null;
+async function loadCodex(){
+  if (window.__KR_TOWERS__) { KRDATA = window.__KR_TOWERS__; }
+  else {
+    try{ const r = await fetch("../armstrong/resources/kingdom-rush-towers.json"); KRDATA = await r.json(); }
+    catch(e){ try{ const r2 = await fetch(ASSET+"resources/kingdom-rush-towers.json"); KRDATA = await r2.json(); }catch(e2){ KRDATA=null; } }
+  }
+  renderCodexTabs(); renderCodex();
+}
+function renderCodexTabs(){
+  const host = $("#codexTabs"); host.innerHTML="";
+  if(!KRDATA){ host.innerHTML='<span class="small mut">Codex data unavailable offline.</span>'; return; }
+  for(const g of KRDATA.meta.gamesCovered){
+    const b=document.createElement("button"); b.textContent=`${g.name} (${g.year})`; b.className = g.id===codexGame?"on":"";
+    b.onclick=()=>{ codexGame=g.id; renderCodexTabs(); renderCodex(); };
+    host.appendChild(b);
+  }
+}
+$("#codexClassTabs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-cls]"); if(!b) return;
+  codexCls=b.dataset.cls; $$("#codexClassTabs button").forEach(x=>x.classList.toggle("on",x===b)); renderCodex();
+});
+$("#codexSearch").addEventListener("input",e=>{ codexQ=e.target.value.toLowerCase(); renderCodex(); });
+function codexTowers(){
+  if(!KRDATA) return [];
+  const g = KRDATA.games[codexGame]; if(!g) return [];
+  let list = [];
+  if(g.towers) list = list.concat(g.towers.map(t=>({...t,game:g.name})));
+  if(g.specialTowers) list = list.concat(g.specialTowers.map(t=>({...t,game:g.name,class:t.class||"Special"})));
+  if(g.rarities){ for(const [rar,arr] of Object.entries(g.rarities)) for(const t of arr) list.push({...t,game:g.name,rarity:rar}); }
+  if(codexCls!=="All") list = list.filter(t=>(t.class||"")===codexCls);
+  if(codexQ) list = list.filter(t=>(t.name||"").toLowerCase().includes(codexQ));
+  return list;
+}
+function renderCodex(){
+  const grid = $("#codexGrid"); grid.innerHTML="";
+  const list = codexTowers();
+  if(!list.length){ grid.innerHTML='<div class="small mut">No towers match.</div>'; return; }
+  for(const t of list.slice(0,120)){
+    const card=document.createElement("div"); card.className="card";
+    const cls=(t.class||"Special").toLowerCase();
+    const dmg = t.dmg||t.lv4Dmg||(t.stages?t.stages.join(" → "):"—");
+    const range = t.scope||t.range||"—";
+    const cost = t.cost||t.totalCost||"—";
+    const skills = (t.skills||[]).slice(0,3).join(" • ");
+    card.innerHTML = `<h4>${t.name} <span class="tag ${cls}">${t.class||"Special"}</span>${t.rarity?` <span class="tag">${t.rarity}</span>`:""}</h4>
+      <div class="stats">DMG <b>${dmg}</b> • Range <b>${range}</b> • Cost <b>${cost}</b>${t.rate?` • Rate <b>${t.rate}</b>`:""}</div>
+      ${skills?`<div class="skills">✦ ${skills}</div>`:""}
+      ${t.desc?`<div class="small mut" style="margin-top:4px">${t.desc}</div>`:""}`;
+    grid.appendChild(card);
+  }
+  const more=document.createElement("div"); more.className="small mut";
+  more.textContent = `Showing ${Math.min(120,list.length)} of ${list.length} towers in ${KRDATA?.games[codexGame]?.name||""}.`;
+  grid.appendChild(more);
+}
+/* Gallery */
+let galMode="heroes";
+$("#galTabs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-gal]"); if(!b) return;
+  galMode=b.dataset.gal; $$("#galTabs button").forEach(x=>x.classList.toggle("on",x===b)); renderGallery();
+});
+function renderGallery(){
+  const grid=$("#galGrid"); grid.innerHTML="";
+  const items=[];
+  if(galMode==="heroes") for(const id of HERO_ORDER) items.push({name:HEROES[id].name,sheet:HEROES[id].sheet,type:HEROES[id].walk?"Walking":"Flying",frames:8,fw:96,fh:96});
+  else if(galMode==="troops") for(const id of ["militia","footman","knight","paladin","barbarian","assassin","skeleton","earth_elemental","owl_rider_unit"]) items.push({name:id.replace(/_/g," "),sheet:id,type:id==="owl_rider_unit"?"Flying":"Walking",frames:8,fw:72,fh:72});
+  else if(galMode==="monsters") for(const [id,m] of Object.entries(MONSTERS)) items.push({name:m.name,sheet:m.sheet,type:m.flying?"Flying":"Walking",frames:8,fw:80,fh:80});
+  else if(galMode==="towers") for(const id of TOWER_IDS) items.push({name:TOWERS[id].name,sheet:null,tower:id,type:TOWERS[id].cls+" Lv"+TOWERS[id].lv,frames:4,fw:128,fh:128});
+  else for(const id of PROJ_IDS) items.push({name:id.replace(/_/g," "),proj:id,type:"Projectile",frames:1,fw:64,fh:64});
+  for(const it of items){
+    const d=document.createElement("div"); d.className="gal";
+    const c=document.createElement("canvas"); c.width=it.fw*2; c.height=it.fh*2; c.style.aspectRatio=it.fw+"/"+it.fh;
+    const g2=c.getContext("2d"); g2.imageSmoothingEnabled=false;
+    const src = it.tower? IMG.towerSheets[it.tower] : it.proj? IMG.projectiles[it.proj] : IMG.sheets[it.sheet];
+    const im=loadImg(src);
+    const draw=()=>{ g2.clearRect(0,0,c.width,c.height); g2.drawImage(im,0,0,im.width,im.height,0,0,c.width,c.height); };
+    if(im.complete&&im.naturalWidth) draw(); else { im.onload=draw; }
+    d.appendChild(c);
+    d.insertAdjacentHTML("beforeend",`<div class="nm">${it.name}</div><div class="tp">${it.type} • ${it.frames} frames</div>`);
+    grid.appendChild(d);
+  }
+}
+
+/* ============================================================
+   BATTLE ENGINE
+   ============================================================ */
+function startStage(idx){
+  G.stageIdx=idx; G.stage=STAGES[idx];
+  G.gold=G.stage.startGold; G.lives=G.stage.lives + (SAVE.upgrades.lives||0)*2;
+  G.wave=0; G.waveState="idle"; G.countdown=8;
+  G.towers=[]; G.troops=[]; G.enemies=[]; G.projectiles=[]; G.impacts=[]; G.floaters=[];
+  G.selectedPad=null; G.selectedUnit=null; G.targeting=null; G.moveMode=false;
+  G.spellRainCd=0; G.spellReinfCd=0; G.time=0; G.over=false; G.won=false; G.paused=false; G.speed=1;
+  G.rally={x:480,y:320};
+  mapImg = loadImg(IMG.maps[G.stage.map]);
+  $("#stageTitle").textContent = `🏰 ${G.stage.name}`;
+  $("#stageDiff").textContent = G.stage.diff;
+  $("#stageInfo").textContent = `${G.stage.waves} waves • ${G.stage.pads.length} pads`;
+  $("#btnSpeed").textContent="▶ 1×";
+  spawnHero();
+  closeRadial();
+  updateHUD();
+  hint("Click a glowing Strategic Pad to build • Press the skull to start Wave 1");
+  positionSkulls();
+  startLoop();
+}
+function spawnHero(){
+  const id=SAVE.hero, h=HEROES[id], st=heroStats(id);
+  const exit=G.stage.exit;
+  G.hero={kind:"hero",id,x:exit[0]-30,y:exit[1]+20,hp:st.hp,maxHp:st.hp,alive:true,respawn:0,
+    tx:exit[0]-30,ty:exit[1]+20,anim:0,attackCd:0,skillCd:0,xp:0,level:heroLevel(id),flying:!h.walk,face:1,hitFlash:0};
+  $("#heroMedalImg").src=IMG.portraits[h.portrait];
+  $("#heroLvl").textContent="Lv"+G.hero.level;
+  updateHeroMedal();
+}
+function updateHeroMedal(){
+  const h=G.hero; if(!h) return;
+  $("#heroHpFill").style.width = h.alive? clamp(h.hp/h.maxHp*100,0,100)+"%" : "0%";
+  $("#heroMedal").classList.toggle("dead",!h.alive);
+  $("#heroLvl").textContent="Lv"+h.level;
+}
+function startLoop(){
+  cancelAnimationFrame(G.raf);
+  G.lastTs=performance.now();
+  const step=(ts)=>{
+    if(G.screen!=="battle") return;
+    const dt=Math.min(0.05,(ts-G.lastTs)/1000); G.lastTs=ts;
+    if(!G.paused && !G.over) update(dt*G.speed);
+    render();
+    G.raf=requestAnimationFrame(step);
+  };
+  G.raf=requestAnimationFrame(step);
+}
+function stopLoop(){ cancelAnimationFrame(G.raf); }
+
+/* ---------- Waves ---------- */
+function waveComp(w){ return STAGE_WAVES[G.stage.id][w-1]||["goblin",5]; }
+function callWave(){
+  if(G.waveState!=="idle"&&G.waveState!=="countdown") return;
+  if(G.wave>=G.stage.waves) return;
+  let bonus=0;
+  if(G.waveState==="countdown"){ bonus=Math.ceil(G.countdown)*2; G.gold+=bonus; }
+  G.wave++; G.waveState="spawning";
+  const [type,count]=waveComp(G.wave);
+  G.spawnQueue=[];
+  for(let i=0;i<count;i++) G.spawnQueue.push(type);
+  G.spawnTimer=0;
+  banner("WAVE "+G.wave, bonus?`Early call bonus +${bonus}g`:`${count}× ${MONSTERS[type].name}`);
+  updateHUD();
+}
+function spawnEnemy(type){
+  const m=MONSTERS[type];
+  const hpMul = 1 + (G.wave-1)*0.09 + G.stageIdx*0.12;
+  const flying=m.flying;
+  const laneIdx = randi(0,G.stage.lanes.length-1);
+  const lane = G.stage.lanes[laneIdx].map(p=>({x:p[0],y:p[1]}));
+  let x,y,path;
+  if(flying){
+    const a=G.stage.airLane[0], b=G.stage.airLane[1];
+    x=a[0]; y=a[1]; path=[{x:a[0],y:a[1]},{x:b[0],y:b[1]}];
+  } else {
+    x=lane[0].x; y=lane[0].y; path=lane;
+  }
+  const hp=Math.round(m.hp*hpMul);
+  G.enemies.push({kind:"enemy",type,x,y,hp,maxHp:hp,speed:m.speed*rand(0.92,1.08),armor:m.armor,mr:m.mr,
+    bounty:m.bounty,lives:m.lives,flying,size:m.size,path,wp:1,anim:rand(0,4),attackCd:0,slow:0,slowT:0,stun:0,poison:0,poisonT:0,
+    blockedBy:null,healer:m.healer,ranged:m.ranged,boss:m.boss,face:1,hitFlash:0,armorShred:0,armorShredT:0,dist:0});
+}
+function updateWaves(dt){
+  if(G.waveState==="idle"){ G.countdown=8; G.waveState="countdown"; }
+  else if(G.waveState==="countdown"){
+    G.countdown-=dt;
+    if(G.countdown<=0) callWave();
+  }
+  else if(G.waveState==="spawning"){
+    G.spawnTimer-=dt;
+    if(G.spawnQueue.length && G.spawnTimer<=0){ spawnEnemy(G.spawnQueue.shift()); G.spawnTimer=0.55; }
+    if(!G.spawnQueue.length) G.waveState="fighting";
+  }
+  else if(G.waveState==="fighting"){
+    if(!G.enemies.length){
+      G.gold+=20+ G.wave*2;
+      if(G.wave>=G.stage.waves){ winStage(); }
+      else { G.waveState="idle"; G.countdown=8; banner("WAVE CLEAR",`+${20+G.wave*2}g bonus`); }
+      updateHUD();
+    }
+  }
+}
+function winStage(){
+  G.over=true; G.won=true;
+  const alive=G.lives, total=G.stage.lives + (SAVE.upgrades.lives||0)*2;
+  let stars=1; if(alive>=Math.ceil(total*0.5)) stars=2; if(alive>=Math.ceil(total*0.85)) stars=3;
+  const prev=SAVE.stars[G.stage.id]||0;
+  if(stars>prev) SAVE.stars[G.stage.id]=stars;
+  SAVE.cleared[G.stage.id]=true;
+  persist(); refreshMeta();
+  showOverlay(`<h2>🏆 VICTORY!</h2>
+    <div class="stars-big">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div>
+    <p class="small mut">${G.stage.name} defended with ${alive} lives remaining.</p>
+    <p class="small">Stars earned: <b class="gold">${stars}</b> (best: ${SAVE.stars[G.stage.id]})</p>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+      <button class="primary" id="ovMap">🗺️ Campaign Map</button>
+      <button id="ovHeroes">⚔️ Hero Room</button>
+      <button id="ovRetry">↺ Replay</button>
+    </div>`);
+  $("#ovMap").onclick=()=>{ hideOverlay(); showScreen("map"); };
+  $("#ovHeroes").onclick=()=>{ hideOverlay(); showScreen("heroes"); };
+  $("#ovRetry").onclick=()=>{ hideOverlay(); startStage(G.stageIdx); };
+}
+function loseStage(){
+  G.over=true;
+  showOverlay(`<h2>💀 DEFEAT</h2>
+    <p class="small mut">The horde overran ${G.stage.name} on wave ${G.wave}.</p>
+    <p class="small">Tip: Barracks + Rally Flag block the road. Artillery loves corners. Flying heroes ignore blocking.</p>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+      <button class="primary" id="ovRetry2">↺ Try Again</button>
+      <button id="ovMap2">🗺️ Campaign Map</button>
+    </div>`);
+  $("#ovRetry2").onclick=()=>{ hideOverlay(); startStage(G.stageIdx); };
+  $("#ovMap2").onclick=()=>{ hideOverlay(); showScreen("map"); };
+}
+function showOverlay(html){ const o=$("#battleOverlay"); $("#overlayBox").innerHTML=html; o.style.display="flex"; }
+function hideOverlay(){ $("#battleOverlay").style.display="none"; }
+
+/* ---------- Towers / Pads ---------- */
+function padAt(x,y){ for(const p of G.stage.pads){ if(Math.hypot(p[0]-x,p[1]-y)<34) return p; } return null; }
+function towerOnPad(p){ return G.towers.find(t=>t.pad===p)||null; }
+function buildTower(pad,id){
+  const def=TOWERS[id];
+  if(G.gold<def.cost){ toast("Not enough gold!"); return; }
+  G.gold-=def.cost;
+  const t={kind:"tower",id,pad,x:pad[0],y:pad[1],cd:0,anim:0,shootT:0,buildT:1.2,skills:{},rally:{x:pad[0]+60,y:pad[1]},troopTimer:0};
+  G.towers.push(t);
+  toast(def.name+" built!");
+  updateHUD(); openRadial(pad);
+}
+function upgradeTower(t){
+  const def=TOWERS[t.id];
+  const nexts=def.next||[];
+  if(nexts.length!==1){ openRadial(t.pad); return; }
+  const nid=nexts[0], ndef=TOWERS[nid];
+  if(G.gold<ndef.cost){ toast("Not enough gold!"); return; }
+  G.gold-=ndef.cost;
+  t.id=nid; t.buildT=1.0; t.skills={};
+  toast(ndef.name+" ready!");
+  updateHUD(); openRadial(t.pad);
+}
+function sellTower(t){
+  const def=TOWERS[t.id];
+  const refund=Math.round(def.cost*0.7);
+  G.gold+=refund;
+  G.towers=G.towers.filter(x=>x!==t);
+  G.troops=G.troops.filter(tr=>tr.tower!==t);
+  toast(`Sold for ${refund}g`);
+  closeRadial(); updateHUD();
+}
+function buySkill(t,sk){
+  if(t.skills[sk.id]) return;
+  if(G.gold<sk.cost){ toast("Not enough gold!"); return; }
+  G.gold-=sk.cost; t.skills[sk.id]=true;
+  toast(sk.name+" learned!");
+  updateHUD(); openRadial(t.pad);
+}
+function towerFx(t){
+  const def=TOWERS[t.id];
+  const fx={dmgMul:1,rateMul:1,rangeMul:1,splash:def.splash||0,chain:def.chain||0,pierce:0,multi:1,slow:0,stun:0,poison:def.poison||0,crit:0,antiAir:1,healMul:1,troopHp:1,extraTroop:0,dodge:0,teleport:false,armorShred:0,healAura:def.healAura||0};
+  for(const sk of (def.skills||[])) if(t.skills[sk.id]) Object.assign(fx,sk.fx);
+  return fx;
+}
+function towerStats(t){
+  const def=TOWERS[t.id], fx=towerFx(t);
+  return { dmg:[Math.round(def.dmg[0]*fx.dmgMul*upgMul("dmg")),Math.round(def.dmg[1]*fx.dmgMul*upgMul("dmg"))],
+    rate:def.rate/fx.rateMul, range:Math.round(def.range*fx.rangeMul), fx, def };
+}
+
+/* ---------- Radial Menu ---------- */
+function openRadial(pad){
+  G.selectedPad=pad;
+  const host=$("#radialHost"); host.innerHTML="";
+  const t=towerOnPad(pad);
+  const el=document.createElement("div"); el.className="radial";
+  el.style.left=pad[0]+"px"; el.style.top=pad[1]+"px";
+  const ring=document.createElement("div"); ring.className="ring-bg"; el.appendChild(ring);
+  const title=document.createElement("div"); title.className="title";
+  const sub=document.createElement("div"); sub.className="sub";
+  if(!t){
+    title.textContent="Strategic Pad — Build";
+    sub.textContent="Choose a tower";
+    const center=document.createElement("div"); center.className="center";
+    center.innerHTML=`<img src="${IMG.ui.pad_ring}" alt="pad" />`;
+    center.onclick=()=>closeRadial(); el.appendChild(center);
+    LV1.forEach((id,i)=>{
+      const def=TOWERS[id];
+      const ang=(-90 + i*90)*Math.PI/180, r=95;
+      const b=document.createElement("button"); b.className="node";
+      b.style.left=Math.cos(ang)*r+"px"; b.style.top=Math.sin(ang)*r+"px";
+      b.innerHTML=`<img src="${IMG.towerIcons[id]}" alt="${def.name}" /><span class="nm">${def.name}</span><span class="ct">${def.cost}g</span>`;
+      b.disabled=G.gold<def.cost;
+      b.title=`${def.name} — DMG ${def.dmg[0]}–${def.dmg[1]} • Range ${def.range} • ${def.desc}`;
+      b.onclick=()=>buildTower(pad,id);
+      el.appendChild(b);
+    });
+  } else {
+    const def=TOWERS[t.id], st=towerStats(t);
+    title.textContent=`${def.name} (Lv${def.lv})`;
+    sub.textContent=`DMG ${st.dmg[0]}–${st.dmg[1]} • Range ${st.range} • ${def.desc}`;
+    const center=document.createElement("div"); center.className="center";
+    center.innerHTML=`<img src="${IMG.towerIcons[t.id]}" alt="${def.name}" />`;
+    center.onclick=()=>closeRadial(); el.appendChild(center);
+    const nodes=[];
+    const nexts=def.next||[];
+    if(nexts.length===1){
+      const nid=nexts[0], ndef=TOWERS[nid];
+      nodes.push({img:IMG.towerIcons[nid],nm:ndef.name,ct:ndef.cost+"g",dis:G.gold<ndef.cost,tip:`Upgrade to ${ndef.name} — DMG ${ndef.dmg[0]}–${ndef.dmg[1]}`,fn:()=>upgradeTower(t)});
+    } else if(nexts.length>1){
+      for(const nid of nexts){
+        const ndef=TOWERS[nid];
+        nodes.push({img:IMG.towerIcons[nid],nm:ndef.name,ct:ndef.cost+"g",dis:G.gold<ndef.cost,tip:`Lv4: ${ndef.name} — DMG ${ndef.dmg[0]}–${ndef.dmg[1]} • ${ndef.desc}`,fn:()=>{ if(G.gold<ndef.cost){toast("Not enough gold!");return;} G.gold-=ndef.cost; t.id=nid; t.buildT=1.0; t.skills={}; toast(ndef.name+" ready!"); updateHUD(); openRadial(pad); }});
+      }
+    }
+    if(def.kind==="melee"){
+      nodes.push({img:IMG.ui.class_melee,nm:"Rally",ct:"🚩",tip:"Click battlefield to set rally point",fn:()=>{ G.targeting={type:"rally",tower:t}; toast("Click to set rally point"); }});
+    }
+    for(const sk of (def.skills||[])){
+      const owned=!!t.skills[sk.id];
+      nodes.push({img:IMG.ui.skill_hammerfall,nm:sk.name,ct:owned?"✓":sk.cost+"g",dis:owned||G.gold<sk.cost,sel:owned,tip:`${sk.name} — ${sk.desc}`,fn:()=>buySkill(t,sk)});
+    }
+    nodes.push({img:IMG.ui.crest,nm:"Sell",ct:Math.round(def.cost*0.7)+"g",tip:"Sell for 70% refund",fn:()=>sellTower(t)});
+    nodes.forEach((n,i)=>{
+      const ang=(-90 + i*(360/nodes.length))*Math.PI/180, r=95;
+      const b=document.createElement("button"); b.className="node"+(n.sel?" sel":"");
+      b.style.left=Math.cos(ang)*r+"px"; b.style.top=Math.sin(ang)*r+"px";
+      b.innerHTML=`<img src="${n.img||IMG.ui.crest}" alt="${n.nm}" /><span class="nm">${n.nm}</span><span class="ct">${n.ct}</span>`;
+      b.disabled=!!n.dis; b.title=n.tip;
+      b.onclick=n.fn;
+      el.appendChild(b);
+    });
+  }
+  el.appendChild(title); el.appendChild(sub);
+  host.appendChild(el);
+}
+function closeRadial(){ $("#radialHost").innerHTML=""; G.selectedPad=null; }
+
+/* ---------- Wave Skulls ---------- */
+function positionSkulls(){
+  const host=$("#waveSkulls"); host.innerHTML="";
+  if(!G.stage) return;
+  const mk=(pos,label)=>{
+    const b=document.createElement("button"); b.className="wave-skull";
+    b.style.left=pos[0]+"px"; b.style.top=pos[1]+"px"; b.style.transform="translate(-50%,-50%)";
+    b.innerHTML=`<img src="${IMG.ui.wave_skull}" alt="call wave" /><span class="ring"></span><span class="lbl">${label}</span>`;
+    b.title="Call next wave early for bonus gold";
+    b.onclick=()=>{ if(G.waveState==="idle"||G.waveState==="countdown") callWave(); else toast("Wave already marching!"); };
+    host.appendChild(b);
+  };
+  mk(G.stage.groundSpawn,"GROUND");
+  if(G.stage.airLane) mk(G.stage.airLane[0],"AIR");
+}
+
+/* ---------- Combat ---------- */
+function dealDamage(target, raw, isMagic, fx){
+  let dmg=raw;
+  const armor = Math.max(0,(target.armor||0) - (fx?.armorShred? fx.armorShred*10:0));
+  if(isMagic) dmg = Math.max(1, dmg - (target.mr||0)*1.5);
+  else dmg = Math.max(1, dmg - armor*2);
+  target.hp-=dmg; target.hitFlash=0.12;
+  if(fx?.slow){ target.slow=fx.slow; target.slowT=2.5; }
+  if(fx?.stun){ target.stun=Math.max(target.stun,fx.stun); }
+  if(fx?.poison){ target.poison=Math.max(target.poison,fx.poison); target.poisonT=3; }
+  if(fx?.armorShred){ target.armorShred=fx.armorShred; target.armorShredT=4; }
+  if(target.hp<=0 && target.kind==="enemy") killEnemy(target);
+  if(target.hp<=0 && target.kind==="hero") heroDown();
+  if(target.hp<=0 && target.kind==="troop") target.hp=0;
+  return dmg;
+}
+function killEnemy(e){
+  if(e.dead) return; e.dead=true;
+  const bounty=Math.round(e.bounty*upgMul("gold"));
+  G.gold+=bounty;
+  addFloater(e.x,e.y-20,"+"+bounty+"g","#fbbf24");
+  if(G.hero&&G.hero.alive){ G.hero.xp+=e.boss?60:8; checkHeroLevel(); }
+  spawnImpact(e.x,e.y,"magic_burst");
+  updateHUD();
+}
+function heroDown(){
+  const h=G.hero; h.alive=false; h.respawn=8/Math.max(0.5,upgMul("regen"));
+  toast(HEROES[h.id].name+" has fallen! Respawning…");
+  updateHeroMedal();
+}
+function checkHeroLevel(){
+  const h=G.hero; if(!h) return;
+  const need=h.level*100;
+  if(h.xp>=need){
+    h.xp-=need; h.level++; SAVE.heroLevels[h.id]=h.level; persist();
+    const st=heroStats(h.id);
+    h.maxHp=st.hp; h.hp=Math.min(st.hp,h.hp+Math.round(st.hp*0.4));
+    toast(`${HEROES[h.id].name} reached Lv${h.level}!`);
+    spawnImpact(h.x,h.y,"magic_burst");
+    updateHeroMedal();
+  }
+}
+function addFloater(x,y,text,color){ G.floaters.push({x,y,text,color,t:1.1}); }
+function spawnImpact(x,y,kind){ G.impacts.push({x,y,kind,t:0,life:0.45}); }
+function fireProjectile(from, target, projKey, impactKey, dmg, fx, opts={}){
+  const isBallistic = opts.ballistic||false;
+  const sx=from.x, sy=from.y-18;
+  G.projectiles.push({x:sx,y:sy,sx,sy,tx:target.x,ty:target.y,target,proj:projKey,impact:impactKey,
+    dmg,fx,speed:opts.speed||420,ballistic:isBallistic,t:0,life:isBallistic?1.2:2.5,angle:0,chainLeft:fx?.chain||0,pierceLeft:fx?.pierce||0,hitSet:new Set()});
+}
+function nearestEnemy(x,y,range,filter){
+  let best=null,bd=1e9;
+  for(const e of G.enemies){ if(e.dead) continue; if(filter&&!filter(e)) continue;
+    const d=Math.hypot(e.x-x,e.y-y); if(d<range&&d<bd){bd=d;best=e;} }
+  return best;
+}
+function updateTowers(dt){
+  for(const t of G.towers){
+    if(t.buildT>0){ t.buildT-=dt; continue; }
+    const def=TOWERS[t.id], st=towerStats(t), fx=st.fx;
+    t.anim+=dt; t.cd-=dt;
+    if(def.kind==="melee"){
+      // spawn troops
+      t.troopTimer-=dt;
+      const alive=G.troops.filter(tr=>tr.tower===t&&tr.hp>0).length;
+      const want=def.troops + (fx.extraTroop||0);
+      if(t.troopTimer<=0 && alive<want){
+        t.troopTimer=1.2;
+        const hp=Math.round((def.troop==="paladin"?260:def.troop==="knight"?220:def.troop==="barbarian"?240:def.troop==="assassin"?150:def.troop==="owl_rider_unit"?180:def.troop==="footman"?160:120)*fx.troopHp*upgMul("hp"));
+        G.troops.push({kind:"troop",type:def.troop,tower:t,x:t.x+rand(-14,14),y:t.y+rand(-6,10),hp,maxHp:hp,
+          dmg:[Math.round(def.dmg[0]*fx.dmgMul*upgMul("dmg")),Math.round(def.dmg[1]*fx.dmgMul*upgMul("dmg"))],
+          rate:def.rate/fx.rateMul,range:def.range,armor:def.troop==="paladin"||def.troop==="knight"?2:def.troop==="barbarian"?1:0,
+          flying:!!def.flying,anim:rand(0,4),attackCd:0,tx:t.rally.x,ty:t.rally.y,face:1,hitFlash:0,fx});
+      }
+      // heal aura
+      if(fx.healAura>0){
+        for(const tr of G.troops){ if(tr.hp>0&&Math.hypot(tr.x-t.x,tr.y-t.y)<90) tr.hp=Math.min(tr.maxHp,tr.hp+12*fx.healMul*dt*4); }
+      }
+      continue;
+    }
+    // ranged/magic/artillery
+    const tgt=nearestEnemy(t.x,t.y,st.range, e=>!e.dead);
+    t.target=tgt;
+    if(tgt&&t.cd<=0){
+      t.cd=st.rate; t.shootT=0.18;
+      const dmg=randi(st.dmg[0],st.dmg[1]);
+      const multi=fx.multi||1;
+      for(let i=0;i<multi;i++){
+        const tt = i===0? tgt : (nearestEnemy(t.x,t.y,st.range,e=>!e.dead&&!G.projectiles.some(p=>p.target===e))||tgt);
+        fireProjectile({x:t.x,y:t.y},tt,def.proj,def.impact,dmg,fx,{ballistic:def.kind==="artillery",speed:def.kind==="artillery"?380:460});
+      }
+    }
+    if(t.shootT>0) t.shootT-=dt;
+  }
+}
+function updateTroops(dt){
+  for(const tr of G.troops){
+    if(tr.hp<=0) continue;
+    tr.anim+=dt; tr.attackCd-=dt; tr.hitFlash=Math.max(0,tr.hitFlash-dt);
+    const t=tr.tower;
+    tr.tx=t.rally.x; tr.ty=t.rally.y;
+    // find target: nearest enemy in range (ground troops can't hit flying unless owl)
+    let tgt=nearestEnemy(tr.x,tr.y,tr.range+10, e=>!e.dead && (tr.flying||!e.flying));
+    if(tgt){
+      const d=Math.hypot(tgt.x-tr.x,tgt.y-tr.y);
+      if(d>tr.range*0.7){ moveToward(tr,tgt.x,tgt.y,dt,70); }
+      else {
+        tr.face=tgt.x>=tr.x?1:-1;
+        if(tr.attackCd<=0){
+          tr.attackCd=tr.rate;
+          const dmg=randi(tr.dmg[0],tr.dmg[1]);
+          const fx=tr.fx||{};
+          if(fx.splash){ for(const e of [...G.enemies]) if(!e.dead&&Math.hypot(e.x-tgt.x,e.y-tgt.y)<fx.splash) dealDamage(e,dmg,false,fx); spawnImpact(tgt.x,tgt.y,"explosion"); }
+          else dealDamage(tgt,dmg,false,fx);
+          if(fx.healAura) for(const o of G.troops) if(o.hp>0&&Math.hypot(o.x-tr.x,o.y-tr.y)<80) o.hp=Math.min(o.maxHp,o.hp+8);
+        }
+      }
+    } else {
+      moveToward(tr,tr.tx,tr.ty,dt,75);
+    }
+  }
+  G.troops=G.troops.filter(tr=>tr.hp>0);
+}
+function moveToward(u,tx,ty,dt,speed){
+  const dx=tx-u.x, dy=ty-u.y, d=Math.hypot(dx,dy);
+  if(d<4) return;
+  u.x+=dx/d*speed*dt; u.y+=dy/d*speed*dt;
+  u.face=dx>=0?1:-1;
+}
+function updateHero(dt){
+  const h=G.hero; if(!h) return;
+  const id=h.id, def=HEROES[id], st=heroStats(id);
+  h.skillCd=Math.max(0,h.skillCd-dt); h.hitFlash=Math.max(0,h.hitFlash-dt);
+  if(!h.alive){
+    h.respawn-=dt;
+    if(h.respawn<=0){ h.alive=true; h.hp=h.maxHp; h.x=G.stage.exit[0]-30; h.y=G.stage.exit[1]+20; h.tx=h.x; h.ty=h.y; toast(def.name+" returns!"); updateHeroMedal(); }
+    return;
+  }
+  h.anim+=dt; h.attackCd-=dt;
+  const tgt=nearestEnemy(h.x,h.y,st.range,e=>!e.dead);
+  const dToTarget=tgt?Math.hypot(tgt.x-h.x,tgt.y-h.y):1e9;
+  const dToDest=Math.hypot(h.tx-h.x,h.ty-h.y);
+  if(tgt&&dToTarget<st.range*0.9&&dToDest<30){
+    h.face=tgt.x>=h.x?1:-1;
+    if(h.attackCd<=0){
+      h.attackCd=st.rate;
+      const dmg=randi(st.dmg[0],st.dmg[1]);
+      if(id==="lord_armstrong"){ dealDamage(tgt,dmg,false,{}); spawnImpact(tgt.x,tgt.y,"explosion"); }
+      else if(id==="lady_astra"){ fireProjectile(h,tgt,"arrow","magic_burst",dmg,{}, {speed:520}); }
+      else if(id==="ignis_dragon"){ fireProjectile(h,tgt,"dragonbreath_missile","explosion",dmg,{}, {speed:400}); }
+      else { fireProjectile(h,tgt,"lightning_spear","magic_burst",dmg,{chain:2}, {speed:560}); }
+    }
+  } else if(dToDest>6){
+    moveToward(h,h.tx,h.ty,dt,st.speed);
+  }
+  // regen
+  h.hp=Math.min(h.maxHp,h.hp+2*dt);
+  updateHeroMedal();
+}
+function useHeroSkill(){
+  const h=G.hero; if(!h||!h.alive) return;
+  if(h.skillCd>0){ toast("Skill recharging…"); return; }
+  const st=heroStats(h.id);
+  h.skillCd=st.skillCd;
+  const dmgMul=upgMul("dmg")*upgMul("spells");
+  if(h.id==="lord_armstrong"){
+    for(const e of [...G.enemies]) if(!e.dead&&Math.hypot(e.x-h.x,e.y-h.y)<95) { dealDamage(e,Math.round(180*dmgMul),false,{stun:1.2}); }
+    spawnImpact(h.x,h.y,"explosion"); G.shake=8;
+  } else if(h.id==="lady_astra"){
+    for(let i=0;i<12;i++){ const t=nearestEnemy(h.x,h.y,260,e=>!e.dead); if(!t) break;
+      fireProjectile(h,t,"starlight_arrow","magic_burst",Math.round(45*dmgMul),{}, {speed:560}); }
+  } else if(h.id==="ignis_dragon"){
+    for(const e of [...G.enemies]) if(!e.dead&&Math.hypot(e.x-h.x,e.y-h.y)<150) { dealDamage(e,Math.round(220*dmgMul),true,{poison:6}); }
+    spawnImpact(h.x,h.y,"explosion"); G.shake=6;
+  } else {
+    let cur=nearestEnemy(h.x,h.y,280,e=>!e.dead);
+    const hit=new Set();
+    for(let i=0;i<5&&cur;i++){ dealDamage(cur,Math.round(160*dmgMul),true,{}); hit.add(cur); spawnImpact(cur.x,cur.y,"magic_burst");
+      cur=nearestEnemy(cur.x,cur.y,110,e=>!e.dead&&!hit.has(e)); }
+  }
+  toast(HEROES[h.id].skill.name+"!");
+}
+function updateEnemies(dt){
+  for(const e of G.enemies){
+    if(e.dead) continue;
+    e.anim+=dt; e.hitFlash=Math.max(0,e.hitFlash-dt);
+    if(e.stun>0){ e.stun-=dt; continue; }
+    if(e.slowT>0) e.slowT-=dt; else e.slow=0;
+    if(e.armorShredT>0) e.armorShredT-=dt; else e.armorShred=0;
+    if(e.poisonT>0){ e.poisonT-=dt; e.hp-=e.poison*dt*3; if(e.hp<=0){ killEnemy(e); continue; } }
+    // healer aura
+    if(e.healer){ for(const o of G.enemies) if(!o.dead&&o!==e&&Math.hypot(o.x-e.x,o.y-e.y)<70) o.hp=Math.min(o.maxHp,o.hp+10*dt); }
+    // blocked?
+    e.blockedBy=null;
+    if(!e.flying){
+      for(const tr of G.troops){ if(tr.hp>0&&!tr.flying&&Math.hypot(tr.x-e.x,tr.y-e.y)<26){ e.blockedBy=tr; break; } }
+      if(!e.blockedBy&&G.hero&&G.hero.alive&&!G.hero.flying&&Math.hypot(G.hero.x-e.x,G.hero.y-e.y)<30) e.blockedBy=G.hero;
+    }
+    if(e.blockedBy){
+      e.attackCd-=dt;
+      if(e.attackCd<=0){
+        e.attackCd=1.0;
+        const dmg=Math.max(1,randi(8,14)- (e.blockedBy.armor||0)*2);
+        e.blockedBy.hp-=dmg; e.blockedBy.hitFlash=0.12;
+        if(e.blockedBy.kind==="hero"&&e.blockedBy.hp<=0) heroDown();
+        if(e.blockedBy.kind==="troop"&&e.blockedBy.hp<=0) e.blockedBy.hp=0;
+      }
+      continue;
+    }
+    // ranged enemies shoot troops/hero
+    if(e.ranged){
+      e.attackCd-=dt;
+      let tgt=null,bd=1e9;
+      for(const tr of G.troops) if(tr.hp>0){ const d=Math.hypot(tr.x-e.x,tr.y-e.y); if(d<150&&d<bd){bd=d;tgt=tr;} }
+      if(G.hero&&G.hero.alive){ const d=Math.hypot(G.hero.x-e.x,G.hero.y-e.y); if(d<150&&d<bd){tgt=G.hero;} }
+      if(tgt&&e.attackCd<=0){ e.attackCd=1.4; tgt.hp-=Math.max(1,randi(6,12)-(tgt.armor||0)*2); tgt.hitFlash=0.12;
+        if(tgt.kind==="hero"&&tgt.hp<=0) heroDown(); }
+    }
+    // move along path
+    const spd=e.speed*(1-e.slow);
+    const wp=e.path[e.wp];
+    if(!wp){ leakEnemy(e); continue; }
+    const dx=wp.x-e.x, dy=wp.y-e.y, d=Math.hypot(dx,dy);
+    if(d<8){ e.wp++; e.dist+=d; }
+    else { e.x+=dx/d*spd*dt; e.y+=dy/d*spd*dt; e.face=dx>=0?1:-1; e.dist+=spd*dt; }
+    if(e.flying) e.y+=Math.sin(e.anim*6)*8*dt;
+  }
+  G.enemies=G.enemies.filter(e=>!e.dead);
+}
+function leakEnemy(e){
+  e.dead=true;
+  G.lives-=e.lives;
+  addFloater(e.x,e.y-24,"-"+e.lives+" ❤️","#fb7185");
+  G.shake=6;
+  updateHUD();
+  if(G.lives<=0){ G.lives=0; loseStage(); }
+}
+function updateProjectiles(dt){
+  for(const p of G.projectiles){
+    p.t+=dt; p.life-=dt;
+    if(p.life<=0){ p.dead=true; continue; }
+    if(!p.target||p.target.dead){ p.dead=true; continue; }
+    const tx=p.target.x, ty=p.target.y-10;
+    const dx=tx-p.x, dy=ty-p.y, d=Math.hypot(dx,dy);
+    p.angle=Math.atan2(dy,dx);
+    const step=p.speed*dt;
+    if(d<step+6){
+      // hit!
+      const fx=p.fx||{};
+      const crit = fx.crit && Math.random()<fx.crit;
+      const dmg = crit? p.dmg*3 : p.dmg;
+      const isMagic = ["mage_bolt","arcane_orb","curse_skull","necro_bolt","fireball","lightning_spear"].includes(p.proj);
+      if(fx.splash){
+        for(const e of [...G.enemies]) if(!e.dead&&Math.hypot(e.x-p.target.x,e.y-p.target.y)<fx.splash) dealDamage(e,dmg,isMagic,fx);
+        spawnImpact(p.target.x,p.target.y,p.impact);
+      } else {
+        dealDamage(p.target,dmg,isMagic,fx);
+        spawnImpact(p.target.x,p.target.y,p.impact);
+      }
+      // chain
+      if(fx.chain>0){
+        let cur=p.target, hit=new Set([cur]);
+        for(let i=0;i<fx.chain;i++){
+          const nxt=nearestEnemy(cur.x,cur.y,110,e=>!e.dead&&!hit.has(e));
+          if(!nxt) break;
+          dealDamage(nxt,Math.round(dmg*0.7),true,fx); hit.add(nxt); spawnImpact(nxt.x,nxt.y,"magic_burst"); cur=nxt;
+        }
+      }
+      p.dead=true;
+    } else {
+      p.x+=dx/d*step; p.y+=dy/d*step;
+      if(p.ballistic) p.y-=Math.sin(p.t*6)*20*dt;
+    }
+  }
+  G.projectiles=G.projectiles.filter(p=>!p.dead);
+}
+function updateFx(dt){
+  for(const im of G.impacts) im.t+=dt;
+  G.impacts=G.impacts.filter(im=>im.t<im.life);
+  for(const f of G.floaters){ f.t-=dt; f.y-=28*dt; }
+  G.floaters=G.floaters.filter(f=>f.t>0);
+  G.spellRainCd=Math.max(0,G.spellRainCd-dt);
+  G.spellReinfCd=Math.max(0,G.spellReinfCd-dt);
+  G.shake=Math.max(0,G.shake-dt*20);
+}
+function update(dt){
+  G.time+=dt;
+  updateWaves(dt);
+  updateTowers(dt);
+  updateTroops(dt);
+  updateHero(dt);
+  updateEnemies(dt);
+  updateProjectiles(dt);
+  updateFx(dt);
+  updateHUD();
+}
+
+/* ---------- Spells ---------- */
+function castRain(x,y){
+  if(G.spellRainCd>0){ toast("Rain of Fire recharging…"); return; }
+  if(G.gold<250){ toast("Need 250g for Rain of Fire!"); return; }
+  G.gold-=250; G.spellRainCd=30;
+  const dmg=120*upgMul("spells");
+  for(const e of [...G.enemies]) if(!e.dead&&Math.hypot(e.x-x,e.y-y)<95) dealDamage(e,dmg,true,{});
+  for(let i=0;i<5;i++) spawnImpact(x+rand(-60,60),y+rand(-40,40),"explosion");
+  G.shake=10;
+  toast("🔥 Rain of Fire!");
+  updateHUD();
+}
+function castReinf(){
+  if(G.spellReinfCd>0){ toast("Reinforcements recharging…"); return; }
+  if(G.gold<150){ toast("Need 150g for Reinforcements!"); return; }
+  G.gold-=150; G.spellReinfCd=20;
+  const exit=G.stage.exit;
+  for(let i=0;i<4;i++){
+    const hp=Math.round(160*upgMul("hp"));
+    G.troops.push({kind:"troop",type:"militia",tower:null,x:exit[0]-20+rand(-20,20),y:exit[1]+rand(-10,20),hp,maxHp:hp,
+      dmg:[9,14],rate:0.9,range:70,armor:1,flying:false,anim:rand(0,4),attackCd:0,tx:G.rally.x,ty:G.rally.y,face:1,hitFlash:0,fx:{},temp:true});
+  }
+  toast("🪖 Reinforcements arrive!");
+  updateHUD();
+}
+$("#spellRain").onclick=()=>{ if(G.spellRainCd>0) return; G.targeting={type:"rain"}; toast("Click battlefield to rain fire!"); hint("Click to cast Rain of Fire (Esc to cancel)"); };
+$("#spellReinf").onclick=()=>castReinf();
+$("#skillBtn").onclick=()=>useHeroSkill();
+$("#heroMedal").onclick=()=>{ G.moveMode=true; toast("Click battlefield to move hero (M)"); hint("Click to move hero"); };
+$("#btnSpeed").onclick=()=>{ G.speed=G.speed>=3?1:G.speed+1; $("#btnSpeed").textContent="▶ "+G.speed+"×"; };
+$("#btnPause").onclick=()=>{ G.paused=!G.paused; $("#btnPause").textContent=G.paused?"▶ Resume":"⏸ Pause"; };
+
+/* ---------- Input ---------- */
+function canvasPos(ev){
+  const r=canvas.getBoundingClientRect();
+  const cx=(ev.touches?ev.touches[0].clientX:ev.clientX), cy=(ev.touches?ev.touches[0].clientY:ev.clientY);
+  return {x:(cx-r.left)/r.width*960, y:(cy-r.top)/r.height*640};
+}
+canvas.addEventListener("click",ev=>{
+  const p=canvasPos(ev);
+  if(G.targeting?.type==="rain"){ castRain(p.x,p.y); G.targeting=null; hint("Click a pad to build"); return; }
+  if(G.targeting?.type==="rally"){ G.targeting.tower.rally={x:p.x,y:p.y}; G.targeting=null; toast("Rally point set!"); return; }
+  if(G.moveMode&&G.hero&&G.hero.alive){ G.hero.tx=p.x; G.hero.ty=p.y; G.moveMode=false; hint("Hero moving — Space for skill"); return; }
+  // select unit?
+  const u=pickUnit(p.x,p.y);
+  if(u){ G.selectedUnit=u; showInfo(u); return; }
+  const pad=padAt(p.x,p.y);
+  if(pad){ openRadial(pad); G.selectedUnit=null; return; }
+  closeRadial(); G.selectedUnit=null; showInfo(null);
+});
+canvas.addEventListener("touchstart",ev=>{ ev.preventDefault(); canvas.dispatchEvent(new MouseEvent("click",{clientX:ev.touches[0].clientX,clientY:ev.touches[0].clientY})); },{passive:false});
+window.addEventListener("keydown",e=>{
+  if(G.screen!=="battle") return;
+  if(e.key==="Escape"){ closeRadial(); G.targeting=null; G.moveMode=false; }
+  else if(e.key===" "){ e.preventDefault(); useHeroSkill(); }
+  else if(e.key.toLowerCase()==="m"){ G.moveMode=true; toast("Click to move hero"); }
+  else if(e.key.toLowerCase()==="r"){ G.targeting={type:"rain"}; toast("Click to rain fire"); }
+  else if(e.key.toLowerCase()==="f"){ castReinf(); }
+  else if(e.key==="1"){ G.speed=1; $("#btnSpeed").textContent="▶ 1×"; }
+  else if(e.key==="2"){ G.speed=2; $("#btnSpeed").textContent="▶ 2×"; }
+  else if(e.key==="3"){ G.speed=3; $("#btnSpeed").textContent="▶ 3×"; }
+});
+function pickUnit(x,y){
+  for(const e of G.enemies) if(!e.dead&&Math.hypot(e.x-x,e.y-y)<26) return e;
+  if(G.hero&&G.hero.alive&&Math.hypot(G.hero.x-x,G.hero.y-y)<30) return G.hero;
+  for(const tr of G.troops) if(tr.hp>0&&Math.hypot(tr.x-x,tr.y-y)<22) return tr;
+  for(const t of G.towers) if(Math.hypot(t.x-x,t.y-y)<34) return t;
+  return null;
+}
+function showInfo(u){
+  const img=$("#infoImg"), nm=$("#infoName"), st=$("#infoStats");
+  if(!u){ nm.textContent="Select a tower, hero, or enemy"; st.innerHTML="<span>Click a pad to build • Click a unit to inspect</span>"; img.src=IMG.ui.crest; return; }
+  if(u.kind==="tower"){
+    const def=TOWERS[u.id], s=towerStats(u);
+    img.src=IMG.towerIcons[u.id]; nm.textContent=def.name;
+    const skills=(def.skills||[]).map(sk=>`${u.skills[sk.id]?"✓":"○"} ${sk.name}`).join(" • ")||"—";
+    st.innerHTML=`<span>DMG <b>${s.dmg[0]}–${s.dmg[1]}</b></span><span>Rate <b>${s.rate.toFixed(1)}s</b></span><span>Range <b>${s.range}</b></span><span>Class <b>${def.cls}</b></span><span>Skills: <b>${skills}</b></span>`;
+  } else if(u.kind==="hero"){
+    const def=HEROES[u.id], s=heroStats(u.id);
+    img.src=IMG.portraits[def.portrait]; nm.textContent=`${def.name} Lv${u.level}`;
+    st.innerHTML=`<span>HP <b>${Math.ceil(u.hp)}/${u.maxHp}</b></span><span>DMG <b>${s.dmg[0]}–${s.dmg[1]}</b></span><span>Armor <b>${s.armor}</b></span><span>${def.walk?"🚶 Ground":"🕊️ Flying"}</span><span>Skill <b>${def.skill.name}</b> ${u.skillCd>0?u.skillCd.toFixed(0)+"s":"READY"}</span>`;
+  } else if(u.kind==="troop"){
+    img.src=IMG.sheets[u.type]||IMG.ui.crest; nm.textContent=u.type.replace(/_/g," ");
+    st.innerHTML=`<span>HP <b>${Math.ceil(u.hp)}/${u.maxHp}</b></span><span>DMG <b>${u.dmg[0]}–${u.dmg[1]}</b></span><span>Armor <b>${u.armor}</b></span><span>${u.flying?"🕊️ Flying":"🚶 Ground"}</span>`;
+  } else if(u.kind==="enemy"){
+    const m=MONSTERS[u.type];
+    img.src=IMG.sheets[m.sheet]||IMG.ui.crest; nm.textContent=m.name+(m.boss?" 👑":"");
+    st.innerHTML=`<span>HP <b>${Math.ceil(u.hp)}/${u.maxHp}</b></span><span>Armor <b>${u.armor}</b></span><span>MagicRes <b>${u.mr}</b></span><span>${m.flying?"🕊️ Flying":"🚶 Ground"}</span><span>Bounty <b>${u.bounty}g</b></span><span>Lives <b>${u.lives}</b></span>`;
+  }
+}
+
+/* ---------- HUD ---------- */
+function updateHUD(){
+  $("#hudLives").textContent=G.lives;
+  $("#hudGold").textContent=G.gold;
+  $("#hudWave").textContent=G.wave+"/"+(G.stage?G.stage.waves:12);
+  const t=$("#hudTimer");
+  if(G.waveState==="countdown") t.textContent=Math.ceil(G.countdown)+"s";
+  else if(G.waveState==="spawning"||G.waveState==="fighting") t.textContent="⚔️";
+  else t.textContent="—";
+  $("#topGold").textContent=G.gold;
+  const rc=$("#spellRainCd");
+  if(G.spellRainCd>0){ rc.style.display="flex"; rc.textContent=Math.ceil(G.spellRainCd); } else rc.style.display="none";
+  const sc=$("#skillCd");
+  if(G.hero&&G.hero.skillCd>0){ sc.style.display="flex"; sc.textContent=Math.ceil(G.hero.skillCd); } else sc.style.display="none";
+  if(G.selectedUnit) showInfo(G.selectedUnit);
+}
+
+/* ---------- Render ---------- */
+function drawSheet(img,dx,dy,dw,dh,frame,frames,fw,fh,flip){
+  if(!img||!img.naturalWidth) return;
+  const sx=frame*fw;
+  ctx.save();
+  ctx.translate(dx,dy);
+  if(flip){ ctx.scale(-1,1); }
+  ctx.drawImage(img,sx,0,fw,fh,-dw/2,-dh/2,dw,dh);
+  ctx.restore();
+}
+function render(){
+  ctx.save();
+  if(G.shake>0) ctx.translate(rand(-G.shake,G.shake),rand(-G.shake,G.shake));
+  // map
+  if(mapImg&&mapImg.naturalWidth) ctx.drawImage(mapImg,0,0,960,640);
+  else { ctx.fillStyle="#1a2b1a"; ctx.fillRect(0,0,960,640); }
+  // rally flag
+  if(G.towers.some(t=>TOWERS[t.id].kind==="melee")){
+    ctx.fillStyle="#fbbf24"; ctx.beginPath(); ctx.moveTo(G.rally.x,G.rally.y); ctx.lineTo(G.rally.x+14,G.rally.y+5); ctx.lineTo(G.rally.x,G.rally.y+10); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="#92400e"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(G.rally.x,G.rally.y); ctx.lineTo(G.rally.x,G.rally.y+16); ctx.stroke();
+  }
+  // pads
+  for(const p of G.stage.pads){
+    const t=towerOnPad(p);
+    const pulse=1+Math.sin(G.time*3+p[0])*0.06;
+    ctx.save(); ctx.translate(p[0],p[1]); ctx.scale(pulse,pulse);
+    ctx.fillStyle=t?"rgba(251,191,36,.18)":"rgba(251,191,36,.30)";
+    ctx.beginPath(); ctx.ellipse(0,4,30,12,0,0,TAU); ctx.fill();
+    ctx.strokeStyle=t?"rgba(251,191,36,.7)":"rgba(251,191,36,.95)"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.ellipse(0,4,30,12,0,0,TAU); ctx.stroke();
+    ctx.restore();
+  }
+  // towers
+  for(const t of G.towers){
+    const img=loadImg(IMG.towerSheets[t.id]);
+    const def=TOWERS[t.id];
+    let frame=0;
+    if(t.buildT>0) frame=Math.floor((1.2-t.buildT)/0.3)%2;
+    else if(t.shootT>0) frame=3;
+    else if(t.target) frame=2;
+    else frame=Math.floor(t.anim*1.5)%2;
+    ctx.save(); ctx.shadowColor="rgba(0,0,0,.55)"; ctx.shadowBlur=10; ctx.shadowOffsetY=4;
+    drawSheet(img,t.x,t.y-30,92,92,frame,4,128,128,false); ctx.restore();
+    // construction dust
+    if(t.buildT>0){
+      ctx.fillStyle="rgba(255,255,255,.35)";
+      for(let i=0;i<4;i++){ const a=G.time*4+i*1.7; ctx.beginPath(); ctx.arc(t.x+Math.cos(a)*18,t.y-10+Math.sin(a)*8,3,0,TAU); ctx.fill(); }
+    }
+    // level pips
+    ctx.fillStyle="#fbbf24";
+    for(let i=0;i<def.lv;i++){ ctx.beginPath(); ctx.arc(t.x-12+i*8,t.y+16,3,0,TAU); ctx.fill(); }
+  }
+  // troops
+  for(const tr of G.troops){
+    const img=loadImg(IMG.sheets[tr.type]);
+    const frame=Math.floor(tr.anim*8)%4;
+    if(tr.flying){ ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(tr.x,tr.y+16,16,5,0,0,TAU); ctx.fill(); }
+    drawSheet(img,tr.x,tr.y-(tr.flying?18:12),44,44,frame,8,72,72,tr.face<0);
+    hpBar(tr.x,tr.y-(tr.flying?36:30),30,tr.hp/tr.maxHp);
+  }
+  // hero
+  if(G.hero){
+    const h=G.hero;
+    if(h.alive){
+      const img=loadImg(IMG.sheets[HEROES[h.id].sheet]);
+      const frame=Math.floor(h.anim*8)%4;
+      if(h.flying){ ctx.fillStyle="rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(h.x,h.y+22,22,7,0,0,TAU); ctx.fill(); }
+      drawSheet(img,h.x,h.y-(h.flying?22:16),64,64,frame,8,96,96,h.face<0);
+      hpBar(h.x,h.y-(h.flying?48:42),44,h.hp/h.maxHp);
+      // move marker
+      if(Math.hypot(h.tx-h.x,h.ty-h.y)>8){ ctx.strokeStyle="rgba(74,222,128,.8)"; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(h.tx,h.ty,8+Math.sin(G.time*6)*2,0,TAU); ctx.stroke(); }
+    } else {
+      ctx.fillStyle="rgba(0,0,0,.5)"; ctx.beginPath(); ctx.ellipse(h.x,h.y,20,8,0,0,TAU); ctx.fill();
+      ctx.fillStyle="#e2e8f0"; ctx.font="bold 11px monospace"; ctx.textAlign="center"; ctx.fillText(Math.ceil(h.respawn)+"s",h.x,h.y-8);
+    }
+  }
+  // enemies
+  for(const e of G.enemies){
+    const img=loadImg(IMG.sheets[MONSTERS[e.type].sheet]);
+    const frame=Math.floor(e.anim*8)%4;
+    const sz=48*e.size;
+    if(e.flying){ ctx.fillStyle="rgba(0,0,0,.3)"; ctx.beginPath(); ctx.ellipse(e.x,e.y+18,18*e.size,6,0,0,TAU); ctx.fill(); }
+    const efw=img&&img.naturalWidth?img.width/8:80, efh=img&&img.naturalWidth?img.height:80;
+    drawSheet(img,e.x,e.y-(e.flying?20:14),sz,sz,frame,8,efw,efh,e.face<0);
+    hpBar(e.x,e.y-(e.flying?40:34),36*e.size,e.hp/e.maxHp);
+    if(e.stun>0){ ctx.fillStyle="#fde68a"; ctx.font="bold 12px monospace"; ctx.textAlign="center"; ctx.fillText("✦",e.x,e.y-34); }
+    if(e.slow>0){ ctx.fillStyle="rgba(56,189,248,.7)"; ctx.beginPath(); ctx.arc(e.x,e.y-10,14*e.size,0,TAU); ctx.fill(); }
+  }
+  // projectiles
+  for(const p of G.projectiles){
+    const img=loadImg(IMG.projectiles[p.proj]);
+    if(!img||!img.naturalWidth) continue;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.angle);
+    ctx.drawImage(img,-20,-20,40,40);
+    ctx.restore();
+  }
+  // impacts
+  for(const im of G.impacts){
+    const img=loadImg(IMG.impacts[im.kind]);
+    const frame=Math.min(3,Math.floor(im.t/im.life*4));
+    drawSheet(img,im.x,im.y,72,72,frame,4,64,64,false);
+  }
+  // floaters
+  ctx.font="bold 12px monospace"; ctx.textAlign="center";
+  for(const f of G.floaters){ ctx.globalAlpha=clamp(f.t,0,1); ctx.fillStyle=f.color; ctx.fillText(f.text,f.x,f.y); }
+  ctx.globalAlpha=1;
+  // targeting reticle
+  if(G.targeting?.type==="rain"){ ctx.strokeStyle="rgba(251,146,60,.9)"; ctx.lineWidth=2; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.arc(mouseX,mouseY,95,0,TAU); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.restore();
+}
+let mouseX=480,mouseY=320;
+canvas.addEventListener("mousemove",e=>{ const p=canvasPos(e); mouseX=p.x; mouseY=p.y; });
+function hpBar(x,y,w,ratio){
+  ctx.fillStyle="rgba(0,0,0,.6)"; ctx.fillRect(x-w/2,y,w,5);
+  ctx.fillStyle=ratio>0.5?"#4ade80":ratio>0.25?"#fbbf24":"#fb7185";
+  ctx.fillRect(x-w/2,y,w*clamp(ratio,0,1),5);
+}
+
+/* ---------- Boot ---------- */
+(async()=>{
+  const fill=$("#bootFill"), msg=$("#bootMsg"), btn=$("#bootBtn");
+  await preloadAll(p=>{ fill.style.width=(p*100)+"%"; msg.textContent=`Loading sprites… ${Math.round(p*100)}%`; });
+  await loadCodex();
+  fill.style.width="100%"; msg.textContent="Ready! The realm awaits.";
+  btn.disabled=false;
+  btn.onclick=()=>{ $("#boot").classList.add("done"); refreshMeta(); renderGallery(); };
+  refreshMeta();
+})();
+</script>
+</body>
+</html>

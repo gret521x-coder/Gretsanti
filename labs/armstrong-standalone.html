@@ -466,6 +466,21 @@ const PROJ_IDS = ["arrow","poison_arrow","crossbow_bolt","sniper_bullet","starli
 for (const id of PROJ_IDS) IMG.projectiles[id]=ASSET+`images/projectiles/${id}.png`;
 IMG.impacts = { explosion: ASSET+"images/projectiles/explosion_sheet.png", magic_burst: ASSET+"images/projectiles/magic_burst_sheet.png", poison_burst: ASSET+"images/projectiles/poison_burst_sheet.png" };
 
+/* ---------- standalone mode: embedded assets ----------
+   The single-file build (labs/armstrong-standalone.html) injects window.__EMBEDDED__
+   before this script: a map of "images/..." -> data: URI, plus window.__KR_TOWERS__
+   with the codex. Rewrite EVERY asset path through it so the game runs with zero
+   external files — needed when the hub hands this page over via document.write,
+   or when it is opened as a lone download with no armstrong/ folder beside it. */
+if (window.__EMBEDDED__) {
+  const EMB = window.__EMBEDDED__, TAG = "armstrong/";
+  const fix = v => { const i = v.indexOf(TAG); if (i < 0) return v; return EMB[v.slice(i + TAG.length)] || v; };
+  const walk = o => { for (const k in o) { const v = o[k];
+    if (typeof v === "string") o[k] = fix(v);
+    else if (v && typeof v === "object") walk(v); } };
+  walk(IMG);
+}
+
 /* ---------- Image cache ---------- */
 const imgCache = new Map();
 function loadImg(src){

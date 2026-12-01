@@ -1324,6 +1324,42 @@
     .god-confirm button.yes { border-color: var(--red); color: #fff; background: rgba(255, 77, 109, 0.4); }
     .god-note { color: var(--lime); font-size: 0.55rem; line-height: 1.5; margin-top: 7px; }
 
+    /* ---- God mode: two panes behind one row of tabs ---- */
+    .god-tabs { display: flex; gap: 5px; margin: 9px 0 10px; }
+    .god-tab {
+      flex: 1; padding: 6px 8px; font-size: 0.58rem; font-weight: 800;
+      letter-spacing: 0.07em; text-transform: uppercase; border-radius: 9px;
+      color: var(--mut); border: 1px solid var(--line); background: #0a0f18; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .god-tab.on { color: var(--amber); border-color: rgba(255, 210, 87, 0.55); background: rgba(255, 210, 87, 0.08); }
+    .god-tab b {
+      font-size: 0.5rem; padding: 0 5px; border-radius: 999px;
+      border: 1px solid var(--line); color: var(--mut);
+    }
+    .god-tab.on b { color: var(--amber); border-color: rgba(255, 210, 87, 0.45); }
+    .god-pane[hidden] { display: none; }
+    .god-log-row {
+      display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; align-items: start;
+      padding: 6px 8px; border-radius: 9px; margin-bottom: 5px;
+      background: #0a0f18; border: 1px solid var(--line);
+    }
+    .god-log-row .gname { font-size: 0.66rem; font-weight: 800; color: var(--txt); display: flex; align-items: center; gap: 5px; }
+    .god-log-row .gsub { font-size: 0.52rem; color: var(--mut); }
+    .god-log-row .gwhen { font-size: 0.56rem; font-weight: 800; color: var(--amber); text-align: right; white-space: nowrap; }
+    .god-log-row .gday { font-size: 0.46rem; color: var(--mut); text-align: right; letter-spacing: 0.06em; text-transform: uppercase; }
+    .god-log-row .gtimes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+    .god-log-row .gtimes span {
+      font-size: 0.46rem; padding: 1px 5px; border-radius: 999px;
+      border: 1px solid var(--line); color: var(--mut);
+    }
+    .god-log-row .gtimes span.newest { color: var(--txt); border-color: rgba(255, 210, 87, 0.35); }
+    .god-live {
+      font-size: 0.42rem; font-weight: 800; letter-spacing: 0.08em; padding: 1px 5px;
+      border-radius: 999px; color: var(--lime); border: 1px solid rgba(74, 222, 128, 0.5);
+      background: rgba(74, 222, 128, 0.08);
+    }
+
     /* a kicked or banned phone is told, in the line beside the word Lobby */
     #roomStatus.warn { color: var(--red); }
     #godNotice {
@@ -1661,9 +1697,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v31</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v32</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v31 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v32 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -1774,6 +1810,12 @@
         <span>🛡 God mode</span>
         <button id="godClose">✕</button>
       </div>
+      <div class="god-tabs" role="tablist">
+        <button class="god-tab on" id="godTabBan" role="tab" aria-selected="true" aria-controls="godPaneBan" data-god-tab="ban">Ban / Kick</button>
+        <button class="god-tab" id="godTabHistory" role="tab" aria-selected="false" aria-controls="godPaneHistory" data-god-tab="history">History <b id="godHistCount">0</b></button>
+      </div>
+
+      <div class="god-pane" id="godPaneBan" role="tabpanel" aria-labelledby="godTabBan">
       <div class="god-sub">
         Everyone here except you. <b>Kick</b> throws a phone out of the lobby until it reloads;
         <b>Ban</b> keeps it out and this phone remembers it, so only <b>Unban</b> brings it back.
@@ -1797,6 +1839,18 @@
           never lowers it. <b>Reset wins and rank</b> puts a player back at <b>Unranked</b>.</div>
         <div id="godGroupList"></div>
         <button class="god-wipe" id="godWipeGroup">↺ Reset every Royale win</button>
+      </div>
+      </div><!-- /godPaneBan -->
+
+      <!-- HISTORY: every phone that walked in, and when -->
+      <div class="god-pane" id="godPaneHistory" role="tabpanel" aria-labelledby="godTabHistory" hidden>
+        <div class="god-head" style="color:var(--mut);"><span>Who came in</span><span id="godHistTotal">0</span></div>
+        <div class="god-sub">
+          Every name this lobby has seen while this phone was open, newest first — the times are
+          this phone's clock. A reload keeps the list; <b>Clear</b> takes it away.
+        </div>
+        <div id="godHistory"></div>
+        <button class="god-wipe" id="godHistClear">↺ Clear the history</button>
       </div>
 
       <div id="godConfirm" class="god-confirm" hidden>
@@ -1949,7 +2003,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v31";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v32";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const pageTimers = [];
     (function trackIntervals() {
@@ -3372,6 +3426,8 @@
           board: incoming || (prev ? prev.board : null),
           lastSeen: Date.now()
         };
+        /* who came in: the first word from a phone is a login, the SYNCs after it are not */
+        godLogSeen(p.from, peers[p.from].name, false);
         if (p.t === "HI") sendPacket(Object.assign({ t: "SYNC" }, myState()));
         noteBattleAlive(p.from);
         renderLobby();
@@ -4843,6 +4899,7 @@
       startRelays();
       ensureRelaySubs();
       sendPacket(Object.assign({ t: "HI" }, myState()));
+      godLogSeen("self", myDisplayName(), true);
 
       /* the maker arriving is an entrance: lightning, and a fanfare */
       if (isCreator() && !royalSent) {
@@ -5607,6 +5664,233 @@
       try { localStorage.setItem(GOD_BANS, JSON.stringify(map)); } catch (e) { }
     }
 
+    /* ============ who came in: the login history, kept on this phone ============
+       One row per visit. A phone is "new" when its id has never been seen, or
+       when nothing has come from it for two minutes — that is a login, not the
+       SYNC that follows every frame, so the list stays a list of arrivals.  */
+    const GOD_LOG = "pindutan_god_log";
+    const GOD_LOG_MAX = 400;          /* the oldest visits fall off the top */
+    const GOD_LOG_GAP = 120000;       /* two quiet minutes start a new visit */
+    let godLogCache = null;
+    let godLogSavedAt = 0;
+
+    function godLogRead() {
+      if (godLogCache) return godLogCache;
+      try {
+        const raw = JSON.parse(localStorage.getItem(GOD_LOG) || "[]");
+        godLogCache = Array.isArray(raw)
+          ? raw.filter(r => r && typeof r.at === "number" && typeof r.id === "string")
+          : [];
+      } catch (e) { godLogCache = []; }
+      return godLogCache;
+    }
+
+    function godLogSave(list) {
+      godLogCache = (list || []).slice(-GOD_LOG_MAX);
+      godLogSavedAt = Date.now();
+      try { localStorage.setItem(GOD_LOG, JSON.stringify(godLogCache)); } catch (e) { }
+      return godLogCache;
+    }
+
+    /* id: the peer id, name: what they call themselves, self: this phone */
+    function godLogSeen(id, name, self) {
+      const who = String(id || "");
+      if (!who) return null;
+      const nick = cleanName(String(name || "")) || (self ? "This phone" : "Player");
+      const list = godLogRead();
+      const now = Date.now();
+
+      /* the same phone still in the same visit: only its last word moves */
+      let prev = null;
+      for (let i = list.length - 1; i >= 0 && i >= list.length - 60; i--) {
+        if (list[i].id === who) { prev = list[i]; break; }
+      }
+      if (prev && now - (prev.last || prev.at) < GOD_LOG_GAP) {
+        prev.last = now;
+        if (nick) prev.name = nick;
+        /* a frame-by-frame bump does not need a write of its own */
+        if (now - godLogSavedAt > 20000) godLogSave(list);
+        return prev;
+      }
+
+      const entry = { id: who, name: nick, at: now, last: now };
+      if (self) entry.self = true;
+      list.push(entry);
+      godLogSave(list);
+      if (godOpen() && godTabNow() === "history") paintGodHistory();
+      return entry;
+    }
+
+    const GOD_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    function godTwo(n) { return (n < 10 ? "0" : "") + n; }
+
+    /* a time, in this phone's clock: "21:04", with the day when it is not today */
+    function godWhen(at, withDay) {
+      const d = new Date(at || 0);
+      if (isNaN(d.getTime())) return "";
+      const hm = godTwo(d.getHours()) + ":" + godTwo(d.getMinutes());
+      if (!withDay) return hm;
+      const now = new Date();
+      const day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      const back = Math.round((today - day) / 86400000);
+      if (back === 0) return "today " + hm;
+      if (back === 1) return "yesterday " + hm;
+      return d.getDate() + " " + GOD_MONTHS[d.getMonth()] + " " + hm;
+    }
+
+    /* one row per name: how many visits, when the first and the last one were */
+    function godHistoryRows() {
+      const list = godLogRead();
+      const map = new Map();
+      list.forEach(e => {
+        const key = lbNameKey(e.name) || e.id;
+        let row = map.get(key);
+        if (!row) {
+          row = { key: key, name: e.name, visits: 0, first: e.at, last: e.at || 0, times: [], ids: [] };
+          map.set(key, row);
+        }
+        row.visits++;
+        row.name = e.name || row.name;
+        row.first = Math.min(row.first, e.at);
+        row.last = Math.max(row.last, e.last || e.at);
+        row.times.push(e.at);
+        if (row.ids.indexOf(e.id) < 0) row.ids.push(e.id);
+      });
+      const rows = Array.from(map.values());
+      rows.forEach(r => {
+        r.times = r.times.sort((a, b) => b - a).slice(0, 4);
+        r.here = r.ids.some(id => !!peers[id]);
+      });
+      return rows.sort((a, b) => b.last - a.last);
+    }
+
+    function paintGodHistory() {
+      const box = document.getElementById("godHistory");
+      if (!box) return false;
+      const count = document.getElementById("godHistCount");
+      const total = document.getElementById("godHistTotal");
+      const rows = godHistoryRows();
+      const visits = godLogRead().length;
+      if (count) count.textContent = String(rows.length);
+      if (total) total.textContent = rows.length
+        ? rows.length + (rows.length === 1 ? " name" : " names") + " · " + visits + (visits === 1 ? " visit" : " visits")
+        : "0";
+      box.innerHTML = "";
+      if (!rows.length) {
+        const none = document.createElement("div");
+        none.className = "god-empty";
+        none.textContent = "Nobody has walked in since this log began.";
+        box.appendChild(none);
+        return false;
+      }
+      rows.forEach(r => {
+        const row = document.createElement("div");
+        row.className = "god-log-row";
+        row.dataset.name = r.name;
+
+        const who = document.createElement("div");
+        const nm = document.createElement("div");
+        nm.className = "gname";
+        nm.textContent = r.name;
+        if (r.here) {
+          const live = document.createElement("span");
+          live.className = "god-live";
+          live.textContent = "IN";
+          nm.appendChild(live);
+        }
+        const sub = document.createElement("div");
+        sub.className = "gsub";
+        sub.textContent = r.visits + (r.visits === 1 ? " visit" : " visits") +
+          " · first " + godWhen(r.first, true);
+        who.appendChild(nm);
+        who.appendChild(sub);
+
+        const when = document.createElement("div");
+        when.className = "gwhen";
+        when.textContent = godWhen(r.last);
+        const day = document.createElement("div");
+        day.className = "gday";
+        day.textContent = r.here ? "now" : "last seen";
+
+        const times = document.createElement("div");
+        times.className = "gtimes";
+        r.times.forEach((at, i) => {
+          const chip = document.createElement("span");
+          if (i === 0) chip.className = "newest";
+          chip.textContent = godWhen(at, true);
+          times.appendChild(chip);
+        });
+
+        row.appendChild(who);
+        const col = document.createElement("div");
+        col.appendChild(when);
+        col.appendChild(day);
+        row.appendChild(col);
+        row.appendChild(times);
+        box.appendChild(row);
+      });
+      return true;
+    }
+
+    /* the two panes: Ban / Kick and History */
+    let godTabShown = "ban";
+    let godLadderAsk = null;             /* a ladder reset waiting for a yes */
+    let godConfirmRun = null;            /* or any other question in that same box */
+
+    function godTabNow() { return godTabShown; }
+
+    function godTab(which) {
+      const want = which === "history" ? "history" : "ban";
+      godTabShown = want;
+      [["ban", "godPaneBan", "godTabBan"], ["history", "godPaneHistory", "godTabHistory"]].forEach(([key, paneId, tabId]) => {
+        const pane = document.getElementById(paneId);
+        const tab = document.getElementById(tabId);
+        const on = key === want;
+        if (pane) pane.hidden = !on;
+        if (tab) {
+          tab.classList.toggle("on", on);
+          tab.setAttribute("aria-selected", on ? "true" : "false");
+        }
+      });
+      if (want === "history") paintGodHistory();
+      const box = document.getElementById("godConfirm");
+      if (box) box.hidden = true;
+      godConfirmRun = null;
+      return want;
+    }
+
+    /* the one question box the whole sheet shares */
+    function godAsk(html, label, run) {
+      const box = document.getElementById("godConfirm");
+      const text = document.getElementById("godConfirmText");
+      const yes = document.getElementById("godConfirmYes");
+      if (!box || !text) return false;
+      godLadderAsk = null;
+      godConfirmRun = typeof run === "function" ? run : null;
+      text.innerHTML = html;
+      if (yes) yes.textContent = label || "Yes";
+      box.hidden = false;
+      return true;
+    }
+
+    function godAskClearHistory() {
+      if (!isCreator()) return false;
+      const rows = godHistoryRows();
+      return godAsk(
+        "Clear the login history on this phone?<br>Every name and time in it goes — " +
+        (rows.length ? "that is <b>" + rows.length + (rows.length === 1 ? " name" : " names") + "</b>. " : "") +
+        "This cannot be undone.",
+        "Yes, clear",
+        () => {
+          godLogSave([]);
+          paintGodHistory();
+          godLadderSay("History cleared — this phone starts the list again.", true);
+        });
+    }
+
     function godNameOf(p) {
       return (p && (p.name || (peers[p.from] || {}).name)) || "";
     }
@@ -5637,6 +5921,9 @@
       if (!list || !banBox) return;
       godPaintAt = Date.now();
       if (typeof paintGodLadder === "function") paintGodLadder();
+      if (typeof paintGodHistory === "function" && godTabNow() === "history") paintGodHistory();
+      const histCount = document.getElementById("godHistCount");
+      if (histCount && typeof godHistoryRows === "function") histCount.textContent = String(godHistoryRows().length);
       list.innerHTML = "";
       banBox.innerHTML = "";
 
@@ -5705,6 +5992,7 @@
 
     function openGod() {
       if (!isCreator()) return false;             /* the maker's key, or nothing */
+      godTab(godTabShown);                        /* the pane it was left on */
       paintGod();
       const sheet = document.getElementById("godSheet");
       if (sheet) sheet.classList.add("open");
@@ -5712,6 +6000,10 @@
     }
 
     function closeGod() {
+      godAskClose();
+      godConfirmRun = null;
+      const yesBtn = document.getElementById("godConfirmYes");
+      if (yesBtn) yesBtn.textContent = "Yes, reset";
       const sheet = document.getElementById("godSheet");
       if (sheet) sheet.classList.remove("open");
     }
@@ -5771,7 +6063,6 @@
        host and every phone in the room, because a copy that already counted a
        win would hand it straight back.
        ========================================================= */
-    let godLadderAsk = null;              /* the reset waiting for a yes */
 
     /* everyone this phone can see on one board: its own records, what the
        other phones told it, and the rows the host answered with */
@@ -5857,6 +6148,9 @@
       const text = document.getElementById("godConfirmText");
       if (!box || !text) return false;
       godLadderAsk = { mode: board, name: who };
+      godConfirmRun = null;
+      const yesBtn = document.getElementById("godConfirmYes");
+      if (yesBtn) yesBtn.textContent = "Yes, reset";
       const target = who ? "<b>" + escapeHtml(who) + "</b>" : "<b>every name this phone can see</b>";
       text.innerHTML = board === "group"
         ? "Reset <b>Royale</b> wins for " + target + "?<br>The tier goes back to <b>Unranked</b> with them. This cannot be undone."
@@ -5941,6 +6235,15 @@
       if (wipeGroup) wipeGroup.addEventListener("click", () => godAskLadder("group", ""));
       if (no) no.addEventListener("click", () => { godAskClose(); godLadderSay(""); });
       if (yes) yes.addEventListener("click", () => {
+        /* a question of its own (the history clear) runs and closes itself */
+        if (typeof godConfirmRun === "function") {
+          const run = godConfirmRun;
+          godConfirmRun = null;
+          godAskClose();
+          if (yes) yes.textContent = "Yes, reset";
+          try { run(); } catch (e) { }
+          return true;
+        }
         const ask = godLadderAsk;
         if (!ask) return godAskClose();
         return godResetLadder(ask.mode, ask.name);
@@ -6583,6 +6886,13 @@
     document.getElementById("inviteAllBtn").addEventListener("click", inviteAll);
     document.getElementById("godBtn").addEventListener("click", openGod);
     document.getElementById("godClose").addEventListener("click", closeGod);
+    document.querySelectorAll("[data-god-tab]").forEach(tab => {
+      tab.addEventListener("click", () => godTab(tab.dataset.godTab));
+    });
+    (function () {
+      const clear = document.getElementById("godHistClear");
+      if (clear) clear.addEventListener("click", godAskClearHistory);
+    })();
     document.getElementById("godSheet").addEventListener("click", e => {
       if (e.target && e.target.id === "godSheet") closeGod();     /* a tap outside the box */
     });
@@ -7184,6 +7494,8 @@
     } catch (e) { }
 
     /* =========================================================
+       v32 — God mode has two tabs: Ban / Kick, and a History of everyone who
+       walked into the lobby, with the time this phone saw them.
        v31 — the feedback card is gone: the page is the game again, nothing else.
        v27 — the Games pill opens all four chairs, each from its own field in the feed.
        v26 — the hall of fame has two boards, 1v1 and Royale. Royale's rank is

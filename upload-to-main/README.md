@@ -1,58 +1,83 @@
-# The four uploads that switch your runner on
+# Make the old `pindutan-run` show the new games
 
-`pindutan-run.html` (the file you shared) holds one address — `main/labs/pindutan-build.json`.
-It cannot be pointed anywhere else, so the **feed on `main`** is the switch. Put these four
-files on `main` and your runner opens the six-chair hub with no edit to the runner.
+`pindutan-run.html` — the file you shared, unchanged — holds **one** address:
 
-`.arena-tests/maincase.js` proves it: with this set mocked onto `main`, your untouched runner
-shows `hub m17`, six chairs, 8 Ballers under Armstrong, and both new games load **from main**
-(11/11, 0 errors).
+```
+https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json
+```
 
-## 1. Download the four files from the branch
+That is the whole switch. It has no override and no second address, so whatever `main`'s
+`labs/pindutan-build.json` says is what you see. Right now `main`'s feed says `main/pindutan.html`,
+which is the m16 hub with five chairs — that is your screenshot, and no push to a branch can
+change it. **Only an upload to `main` changes it.**
 
-Right-click → Save link as… (they arrive named `.html` / `.json`):
+Two ways. Start with the first; it is one file.
+
+---
+
+## A. One file, one minute (temporary — depends on this branch)
+
+Upload **`upload-to-main/temp/labs/pindutan-build.json`** to **`labs/pindutan-build.json` on
+`main`**. That single file opens the six-chair hub on the work branch, so your runner shows the
+new Armstrong and 8 Ballers right away, with nothing else uploaded.
+
+1. Download: https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/upload-to-main/temp/labs/pindutan-build.json
+2. https://github.com/gret521x-coder/Gretsanti/tree/main/labs → **Add file ▸ Upload files**
+   → drag that JSON → **Commit changes** (it replaces `main`'s old feed).
+3. Open `pindutan-run.html`, password `kupal`.
+
+`.arena-tests/oneshot.js` mocks exactly this and runs your shared runner with nothing beside it:
+`main` feed → six chairs → `hub m17` → `Pindutan / Chess / Zumang / Fortress / Armstrong / 8 Ballers`
+→ 8 Ballers opens from the branch file → Armstrong opens → 0 errors. **11/11.**
+
+Catch: `main` is now pointing at this branch. Delete or merge away the branch and the feed points
+at nothing (the runner then falls back to `main/labs/pindutan-v21.html`, so it still plays).
+Use B when you want it permanent.
+
+---
+
+## B. Permanent (four files, all on `main`)
+
+Download from the branch (right-click → Save link as…):
 
 | File | Link |
 | --- | --- |
-| `pindutan.html` (m17 hub, 41 KB) | https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/pindutan.html |
-| `armstrong.html` (12 MB) | https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/armstrong.html |
-| `8-ballers.html` (53 KB) | https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/8-ballers.html |
-| `pindutan-build.json` (main feed, 1.5 KB) | https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/upload-to-main/labs/pindutan-build.json |
+| `pindutan.html` — m17 hub, 41 KB | https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/pindutan.html |
+| `armstrong.html` — 12 MB | https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/armstrong.html |
+| `8-ballers.html` — 53 KB | https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/8-ballers.html |
+| `labs/pindutan-build.json` — the **main** feed | https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/upload-to-main/labs/pindutan-build.json |
 
-The last one is the **main feed**: it points at `main` for the hub, Armstrong and 8 Ballers.
-Do not upload the branch's `labs/pindutan-build.json` to `main` — that one points at the branch.
-
-## 2. Put them on `main`
-
-Use the folders the files live in — an upload lands in the folder you are viewing.
+Then, on GitHub, using the folder each file lives in:
 
 1. https://github.com/gret521x-coder/Gretsanti/tree/main → **Add file ▸ Upload files**
    → drag `pindutan.html`, `armstrong.html`, `8-ballers.html` → **Commit changes**.
-   (`pindutan.html` already exists on `main`; the upload replaces it.)
 2. https://github.com/gret521x-coder/Gretsanti/tree/main/labs → **Add file ▸ Upload files**
-   → drag `pindutan-build.json` → **Commit changes**. `labs/pindutan-build.json` replaces
-   `main`'s old feed.
-3. Upload the JSON **last**, so the feed never points at a file that is not there yet.
+   → drag `pindutan-build.json` → **Commit changes**.
+3. The JSON goes **last**, so the feed never points at a file that is not there yet.
 
-GitHub's web uploader takes files up to 25 MB, so the 12 MB `armstrong.html` is fine.
+The main feed points at `main` for the hub, Armstrong and 8 Ballers (`menuBuild m17`,
+`armstrongBuild a3`, `ballersBuild b1`). Do **not** upload the branch's `labs/pindutan-build.json`
+to `main` — that one points back at the branch (that is the file A uses, on purpose).
 
-## 3. Check it
+`.arena-tests/maincase.js` mocks this set on `main` and runs your shared runner: six chairs,
+`hub m17`, 8 Ballers under Armstrong opening **from main**, Armstrong opening from main, 0 errors.
+**11/11.**
 
-Open `pindutan-run.html` (your copy, unchanged), password `kupal`. You should see:
+---
 
-```
-HUB M17 · NEWEST · ARENA V32
-Pindutan · Chess · Zumang · Fortress · Armstrong · 8 Ballers
-```
+## Checking which one you are seeing
 
-If it still says `HUB M16`, the old feed is still on `main`: view source on the page that
-loaded, search `deckBuild` — `hub m16` means `main`'s feed was not replaced, `hub m17` means
-it was and you are seeing a cached page (hard-reload).
+View source on the loaded page → search `deckBuild`.
 
-## Not uploading? Two ways to see the chairs right now
+- `hub m16` — `main` still has the old feed. Nothing was uploaded, or it went to a different path.
+- `hub m17` — you are on the new hub; the six chairs are there.
 
-- **Hosted hub:** upload `pindutan.html` + `8-ballers.html` + `armstrong.html` to the **host
-  root** (FTP), and open `pindutan.html` there — the hub opens the files beside it first.
+---
+
+## Not uploading at all
+
+- **Hosted hub:** FTP `pindutan.html` + `8-ballers.html` + `armstrong.html` to the **host root**
+  and open `pindutan.html` there. The hub opens the files beside it first, so six chairs appear.
 - **Local folder:** serve the repo and open `pindutan-run-local.html`
   (`python3 -m http.server 8000` → http://localhost:8000/pindutan-run-local.html). It reads
   `./labs/pindutan-build.json` and `./pindutan.html` from the folder, so it never asks `main`.

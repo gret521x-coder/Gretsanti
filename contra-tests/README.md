@@ -25,8 +25,25 @@ Run one file:
 | `c8.js` | noclip player shots, exploding bridges, sniper bursts, divers, rising red turrets | 20 |
 | `c9.js` | ten stages: names/palettes, every build, gate + checkpoint footing, a real running jump over all 45 water gaps, stage 1→10→loop flow, ten-stage route on the title, render in every palette | 52 |
 | `c10.js` | the detail art: every pose of both heroes, six run frames, three somersault frames, the up-aim and prone-fire poses, five distinct guns, six lettered capsules, projectiles and five explosion frames, pose selection, per-weapon bullets, and the barrier capsule eating a hit | 42 |
+| `c11.js` | `labs/counter.html` is a byte-for-byte mirror of `contra.html` (the labs path was an older game and every link to it opened the wrong one), still carries the current build tag, no redirect, and the old build is preserved next to it | 8 |
 
-All ten files exit 0 with `ALL GOOD` (336 checks).
+All eleven files exit 0 with `ALL GOOD` (344 checks).
+
+## The labs path
+
+`labs/counter.html` is the path a lot of old links and phone bookmarks point at; it used to be a
+different four-mission game, which is why those links never showed the current build.
+
+It is now a byte-for-byte copy of `contra.html`, not a redirect — a redirect only works while both
+files sit together on the same host, and dies the moment the file is downloaded, blobbed or uploaded
+on its own. Regenerate the copy after every change:
+
+```bash
+node mirror.js          # contra.html -> labs/counter.html
+node c11.js             # fails if the two ever drift apart
+```
+
+The old game is kept unchanged at `labs/counter-legacy.html`.
 
 ## The art sheet
 

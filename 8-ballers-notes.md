@@ -104,9 +104,14 @@ If the CDN is blocked the relay says so and the tabs on the device still find ea
 The pad under the table is the face of the cue ball: drag the red dot and the tip follows it (the ball
 wears the same dot at `.62R` when the strike is off centre). `x` is right english, `+y` is top (follow),
 `-y` is bottom (draw), and the dot cannot leave the ball (`SPIN_MAX 0.78`). The spin takes hold on the
-cue ball's **first contact only** — `SPIN_FOLLOW 250` along the shot line, `SPIN_SIDE 170` across it —
-so follow runs through, draw comes back and side english kicks the cue ball off the line while the
-object ball keeps the line it was given. A new rack puts the tip back in the centre.
+cue ball's **first contact** (`SPIN_FOLLOW 250` along the shot line, `SPIN_SIDE 170` across it), so
+follow runs through, draw comes back and side english kicks the cue ball off the line while the
+object ball keeps the line it was given — and it keeps biting **off the cushions** while it lasts
+(`SPIN_LIFE 2.6` s of table time, spent twice as fast by each rail): side english grabs the rubber and
+throws the ball along it (`RAIL_SPIN 0.42`, up to about 20° at full power and full english), top spin
+runs the ball off the rail and draw checks it up (`RAIL_RUN 0.15`). A ball only gets one lips-grab's
+worth out of each cushion, so english can never drive a shot for ever. A new rack puts the tip back in
+the centre.
 
 Every turn now opens with the cue already on the cloth: `defaultAim()` points the stick at the nearest
 legal ball (150 units out, about 60 % power) as soon as the rack is made, after every turn change and
@@ -117,11 +122,13 @@ looked broken; the butt is now worked out first and the stick is drawn full leng
 
 ## Physics
 A fixed 360 Hz clock (`SUB_DT`) driven by an accumulator, so a 144 Hz phone and a 30 fps tab
-simulate the same table; at most 40 sub-steps per frame and the accumulator is dropped past that,
-so a stalled tab resumes instead of fast-forwarding. Linear cloth friction 520 u/s², stop threshold
-7 u/s, ball restitution 0.96, cushion 0.90 with a 0.982 drag along the rubber, and a 0.045
-tangential grip between two balls — that is what makes a thin cut throw slightly off the line
-instead of behaving like a mirror.
+simulate the same table; at most 56 sub-steps per frame and the accumulator is dropped past that,
+so a stalled tab resumes instead of fast-forwarding. A frame is clamped to `1/12` s (not `1/20`),
+so even a 15 fps tab plays at real speed instead of in slow motion. Linear cloth friction 430 u/s²,
+stop threshold 5 u/s, ball restitution 0.97, cushion 0.92 with a 0.985 drag along the rubber, a
+0.045 tangential grip between two balls, and `MIN_SPEED 470` / `MAX_SPEED 2400`: a full-power break
+leaves the cue at 2400 u/s and crosses half the table in a fifth of a second. All four rails go
+through one `cushion(ball,nx,ny,tx,ty)` helper, which is where english bites.
 
 Cushions have **jaws**: inside a mouth (`POCKET_R × 0.94`, never less than 1.35 ball radii) the
 straight rail is skipped, so a ball running along the cushion into a corner enters the mouth
@@ -132,6 +139,22 @@ ball is resolved twice per sub-step, so a break cannot leave a stuck overlap. Po
 18 u, and a ball only leaves the playing rectangle through a mouth (the centre crossing the
 cushion line pots it). Balls that end a shot overlapping are separated afterwards, and the cue
 ball respawns on the first free spot.
+
+**"Malagkit" — three separate faults, all measured.** (1) The cloth was far too draggy and the top
+speed too low: 520 u/s² and a 1750 u/s ceiling meant a full-power shot died in about three seconds
+and could not carry the pack. (2) The rack was a *lattice*: rows 20.7 u apart along x with balls
+23.9 u apart across the row, so every ball in the break touched its neighbours along one nearly
+identical normal and the impulse passed straight through the pack like a billiard beam — a full-power
+break moved **1 of 15 balls** more than 25 u. (3) A slow tab clamped a frame to 50 ms but the physics
+clock only ran 40 sub-steps, so a lagging phone played the whole table in slow motion — the classic
+"sticky" feel. Fixes: a loose rack (gaps of about a fifth of a ball, a little jitter, and a 14-pass
+separation loop so nothing starts interpenetrating), `FRICTION 430 / STOP_V 5 / REST 0.97 /
+RAIL 0.92`, `MAX_SPEED 2400`, 56 sub-steps and a `1/12` s frame clamp. A full-power break now moves
+6–13 of the 15 balls more than 40 u (average 8) and three or more of them more than 150 u, and it
+settles in 2–3.5 s of table time with no resting overlaps. `t15` measures all of it, plus a head-on
+transfer (2171 → cue 29, object 2131), a cushion returning 91 % of the speed, and english biting on
+the rail (side spin throws a 2090 u/s ball 17° off the cushion, top spin comes off faster, draw
+slower).
 
 ## The table
 Drawn, not an image: walnut rail with a bevel, grain and seven brass sights a side, a green cloth
@@ -155,7 +178,7 @@ stick, which is exactly the bug that was reported. `t7` (transform + draw calls)
 pixels through the cached path) both fail loudly if it ever goes missing again.
 
 ## Test coverage
-`t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · `t7` frame-level drawing: table transform, rail margin, 16 balls, shadows, cue + guide 8 · `t8` stray-ball geometry: 400 random shots, 24 rail-into-corner shots, rail-hugging sweeps, 46 cushion pushes, straight-in pots at all six pockets 7 · `t9` real pixels off a real canvas through the table cache: wood rail, cloth, cue ball, rack, cue stick, aim line 8 · `t10` 1v1 (names, no bot takeover, both humans shoot, foul → opponent's ball-in-hand, P2 WINS board, hand-off banner, rack series) and replay (recording, last shot, reel, tap-to-skip, no shot into a replay, auto replay on/off, labels, pots kept in the recording) 44 · `t11` bug hunt: 60 hot-seat shots each replayed and checked for a moved ball / changed turn / stuck phase, the whole match as one reel, the bot refusing to shoot into a replay, the buttons and the auto setting 19 · `t12` the stick on every turn and the strike point (pad names, clamping, follow/draw/side physics, pixels for the stick, the dot and a clean centre) 21 · `t13` the relay with two devices over a fake broker: lobby, nonce dedupe, challenge/accept, seats, turn gating, a break syncing ball-for-ball, a shot back, ball-in-hand, rematch, the 8 for both sides, leaving 34 · `t14` the awkward corners: three devices, a decline, a rename, two players and a spectator, a stale frame, a broker reconnect, a peer walking out mid-rack 17 · hub 33. **294 checks, run three times back to back, zero failures**, plus a 1,200-random-shot probe (0 NaN, 0 balls outside the table, 0 resting overlaps, 0 stuck phases).
+`t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · `t7` frame-level drawing: table transform, rail margin, 16 balls, shadows, cue + guide 8 · `t8` stray-ball geometry: 400 random shots, 24 rail-into-corner shots, rail-hugging sweeps, 46 cushion pushes, straight-in pots at all six pockets 7 · `t9` real pixels off a real canvas through the table cache: wood rail, cloth, cue ball, rack, cue stick, aim line 8 · `t10` 1v1 (names, no bot takeover, both humans shoot, foul → opponent's ball-in-hand, P2 WINS board, hand-off banner, rack series) and replay (recording, last shot, reel, tap-to-skip, no shot into a replay, auto replay on/off, labels, pots kept in the recording) 44 · `t11` bug hunt: 60 hot-seat shots each replayed and checked for a moved ball / changed turn / stuck phase, the whole match as one reel, the bot refusing to shoot into a replay, the buttons and the auto setting 19 · `t12` the stick on every turn and the strike point (pad names, clamping, follow/draw/side physics, pixels for the stick, the dot and a clean centre) 21 · `t13` the relay with two devices over a fake broker: lobby, nonce dedupe, challenge/accept, seats, turn gating, a break syncing ball-for-ball, a shot back, ball-in-hand, rematch, the 8 for both sides, leaving 34 · `t14` the awkward corners: three devices, a decline, a rename, two players and a spectator, a stale frame, a broker reconnect, a peer walking out mid-rack 17 · `t15` how the cloth feels: five seeded racks with no resting overlaps, break scatter rack after rack, settle time, a head-on transfer, speed retention off a cushion, no tunnelling at 2400 u/s, side/top/draw english on the rail, and spun shots coming to rest 25 · hub 33. **319 checks, run three times back to back, zero failures**, plus a 1,200-random-shot probe (0 NaN, 0 balls outside the table, 0 resting overlaps, 0 stuck phases).
 
 `t7` and `t9` are the ones to keep: jsdom hands back one shared 2D context, which hides both the
 transform and the cache path, so `t7` records the calls and `t9` gives the table cache its own real

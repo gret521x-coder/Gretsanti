@@ -314,12 +314,15 @@ var WORLD={w:1000,h:500};
 var R=11.5, POCKET_R=21;
 var POCKETS=[[0,0],[500,0],[1000,0],[0,500],[500,500],[1000,500]];
 var CUE_START={x:250,y:250};
-var FRICTION=520, STOP_V=7, REST=0.96, RAIL=0.9;
-var RAIL_TANGENT=0.982;      /* cloth drag along a cushion on contact */
+var FRICTION=430, STOP_V=5, REST=0.97, RAIL=0.92;
+var RAIL_TANGENT=0.985;      /* cloth drag along a cushion on contact */
+var RAIL_SPIN=0.42;          /* how hard side spin grabs a cushion */
+var RAIL_RUN=0.15;           /* top spin runs the ball off the rail, draw holds it */
+var SPIN_LIFE=2.6;           /* seconds of spin a struck ball carries */
 var BALL_THROW=0.045;        /* tangential grip between two balls */
-var SUB_DT=1/360, MAX_SUBSTEPS=40;   /* fixed physics clock — same feel on 60 and 144 Hz */
+var SUB_DT=1/360, MAX_SUBSTEPS=56;   /* fixed physics clock — same feel on 60 and 144 Hz */
 var INSET=34;                /* the wooden rail, drawn around the playing surface */
-var MIN_SPEED=420, MAX_SPEED=1750;
+var MIN_SPEED=470, MAX_SPEED=2400;   /* a full-power break has to feel like one */
 var BASE_WOBBLE=0.016;
 var SAVE_KEY='kdl_8ballers_v1';
 
@@ -423,17 +426,37 @@ var SPIN_FOLLOW=250, SPIN_SIDE=170;   /* how much english takes hold on the firs
 function makeRack(){
   var arr=[{n:0,x:CUE_START.x,y:CUE_START.y,vx:0,vy:0,potted:false}];
   var layout=[[1],[9,2],[10,8,3],[11,4,12,5],[13,6,14,7,15]];
-  var dx=R*2*0.9, apexX=690;
+  /* a racked set sits *loose*: real balls touch, but a lattice that touches
+     everywhere passes a break along one diagonal and leaves the rest asleep.
+     Gaps of about a fifth of a ball plus a little jitter make the pack scatter. */
+  var dx=R*2+2.4, apexX=690, midY=WORLD.h/2;
   for(var row=0;row<layout.length;row++){
     var line=layout[row];
     for(var c=0;c<line.length;c++){
       var n=line[c];
-      var x=apexX+row*dx;
-      var y=WORLD.h/2+(c-(line.length-1)/2)*(2*R+0.9);
-      x+=rnd()*0.4-0.2;
-      y+=rnd()*0.4-0.2;
+      var x=apexX+row*dx+rnd()*5-2.5;
+      var y=midY+(c-(line.length-1)/2)*(2*R+2.6)+rnd()*5-2.5;
       arr.push({n:n,x:x,y:y,vx:0,vy:0,potted:false});
     }
+  }
+  /* and no two balls in it may interpenetrate, whatever the jitter did */
+  for(var pass=0;pass<14;pass++){
+    var moved=false;
+    for(var i=1;i<arr.length;i++){
+      for(var j=i+1;j<arr.length;j++){
+        var a=arr[i], b=arr[j];
+        var ddx=b.x-a.x, ddy=b.y-a.y;
+        var d=Math.hypot(ddx,ddy)||0.01;
+        var need=2*R+0.35;
+        if(d<need){
+          var push=(need-d)/2+0.02, ux=ddx/d, uy=ddy/d;
+          a.x-=ux*push; a.y-=uy*push;
+          b.x+=ux*push; b.y+=uy*push;
+          moved=true;
+        }
+      }
+    }
+    if(!moved) break;
   }
   return arr;
 }
@@ -703,6 +726,7 @@ function registerContact(a,b){
     sp.done=true;
     cue.vx+=sp.ux*sp.y*SPIN_FOLLOW + (-sp.uy)*sp.x*SPIN_SIDE;
     cue.vy+=sp.uy*sp.y*SPIN_FOLLOW + ( sp.ux)*sp.x*SPIN_SIDE;
+    sp.left*=0.7;                       /* the object ball takes some of it */
   }
   if(shot.firstHit===null){
     if(a.n!==0&&b.n!==0) shot.firstHit=a.n;      /* two object balls — impossible, keep safe */
@@ -725,6 +749,7 @@ function substep(h){
     }
     b.x+=b.vx*h; b.y+=b.vy*h;
   }
+  if(shot&&shot.spin&&shot.spin.left>0) shot.spin.left=Math.max(0,shot.spin.left-h/SPIN_LIFE);
   /* pockets first: a centre inside the hole is gone */
   for(i=0;i<balls.length;i++){
     b=balls[i];
@@ -767,10 +792,10 @@ function substep(h){
       }
       continue;
     }
-    if(b.x<R){ b.x=R; if(b.vx<0){ b.vx=-b.vx*RAIL; b.vy*=RAIL_TANGENT; } }
-    if(b.x>WORLD.w-R){ b.x=WORLD.w-R; if(b.vx>0){ b.vx=-b.vx*RAIL; b.vy*=RAIL_TANGENT; } }
-    if(b.y<R){ b.y=R; if(b.vy<0){ b.vy=-b.vy*RAIL; b.vx*=RAIL_TANGENT; } }
-    if(b.y>WORLD.h-R){ b.y=WORLD.h-R; if(b.vy>0){ b.vy=-b.vy*RAIL; b.vx*=RAIL_TANGENT; } }
+    if(b.x<R){ b.x=R; cushion(b,-1,0,0,-1); }
+    if(b.x>WORLD.w-R){ b.x=WORLD.w-R; cushion(b,1,0,0,1); }
+    if(b.y<R){ b.y=R; cushion(b,0,-1,1,0); }
+    if(b.y>WORLD.h-R){ b.y=WORLD.h-R; cushion(b,0,1,-1,0); }
   }
   /* a ball only leaves the table through a pocket */
   for(i=0;i<balls.length;i++){
@@ -784,6 +809,26 @@ function substep(h){
       for(var j=i+1;j<balls.length;j++) collide(balls[i],balls[j]);
     }
   }
+}
+/* a bounce off a cushion: the normal comes back at RAIL, the cloth drags along
+   the rail, and any english left on the cue ball bites here — side spin throws
+   the ball along the cushion, top spin runs it on, draw holds it up. */
+function cushion(b,nx,ny,tx,ty){
+  var vn=b.vx*nx+b.vy*ny;
+  if(vn<=0) return;                       /* already on its way off this rail */
+  var vtx=b.vx*tx+b.vy*ty;
+  var inSpeed=Math.abs(vn), run=1;
+  vn=-vn*RAIL; vtx*=RAIL_TANGENT;
+  if(b.n===0&&shot&&shot.spin&&shot.spin.left>0){
+    var k=shot.spin.left;
+    var side=shot.spin.x*k, fol=shot.spin.y*k;
+    var grab=Math.min(1,inSpeed/900);
+    vtx+=side*RAIL_SPIN*inSpeed*grab;          /* side spin throws it along the rail */
+    run=Math.max(0.8,Math.min(1.2,1+fol*RAIL_RUN));
+    vn*=run;                                   /* follow runs on, draw checks up */
+    shot.spin.left=k*0.6;                      /* a cushion spends some of the spin */
+  }
+  b.vx=vn*nx+vtx*tx; b.vy=vn*ny+vtx*ty;
 }
 function collide(a,b){
   if(!a||!b||a.potted||b.potted) return;
@@ -811,7 +856,7 @@ function collide(a,b){
 var ACC=0;
 function update(dt){
   if(!state||state.phase!=='shooting') return;
-  dt=clamp(dt,0,1/20);
+  dt=clamp(dt,0,1/12);              /* a 15 fps tab still plays at real speed */
   ACC+=dt;
   var n=0;
   while(ACC>=SUB_DT&&n<MAX_SUBSTEPS){ substep(SUB_DT); ACC-=SUB_DT; n++; }
@@ -838,7 +883,7 @@ function shoot(dir,power,opts){
   cue.vx=Math.cos(ang)*speed;
   cue.vy=Math.sin(ang)*speed;
   shot={firstHit:null,potted:[],
-        spin:{x:spin.x,y:spin.y,ux:Math.cos(ang),uy:Math.sin(ang),done:false}};
+        spin:{x:spin.x,y:spin.y,ux:Math.cos(ang),uy:Math.sin(ang),done:false,left:1}};
   state.phase='shooting';
   aimPoint=null;
   state.ballInHand=false;
@@ -1961,7 +2006,7 @@ function stepFrame(dt){
 }
 function frame(t){
   if(!running) return;
-  var dt=lastT?Math.min((t-lastT)/1000,0.05):0.016;
+  var dt=lastT?Math.min((t-lastT)/1000,1/12):0.016;   /* a 15 fps tab keeps real time */
   lastT=t;
   try{ stepFrame(dt); }catch(e){ /* never let one bad frame kill the loop */ }
   requestAnimationFrame(frame);

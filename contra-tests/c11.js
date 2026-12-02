@@ -31,6 +31,13 @@ ok('it still has the ten stages', ['JUNGLE', 'RIVER RUN', 'RED CANYON', 'FROZEN 
   'HANGAR', 'ALIEN LAIR', 'SKY FORTRESS', 'FIRE ZONE', 'THE LAST WALL'].every(function (n) {
   return text.indexOf(n) >= 0;
 }));
+/* the Alpha hub (pindutan.html) opens this file as its "counter" chair and applies exactly these
+   three checks before it will run it — a shorter file, a missing </html> or a missing COUNTER-APP
+   marker is reported to the player as "the file that came back is not a whole game" */
+ok('it passes the hub chair check (bytes, </html>, COUNTER-APP)',
+   text.length >= 20000 && text.indexOf('</html>') >= 0 && text.indexOf('COUNTER-APP') >= 0,
+   text.length + ' chars');
+ok('the source carries the marker too', game.toString('utf8').indexOf('COUNTER-APP') >= 0);
 ok('the old build is kept alongside it', fs.existsSync(legacy) && fs.statSync(legacy).size > 100000,
    fs.existsSync(legacy) ? fs.statSync(legacy).size + ' bytes' : 'missing');
 

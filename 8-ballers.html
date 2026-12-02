@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>8 Ballers — 1v1 / vs CPU</title>
+<style>
+  :root{
+    --bg:#070b0c; --panel:#0d1417; --panel-2:#111a1e; --line:#1d2c31;
+    --cyan:#46e3d0; --amber:#ffc65a; --red:#ff5c5c; --green:#7ce27c;
+    --text:#dff1f2; --dim:#7d949a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;min-height:100%;background:
+    radial-gradient(circle at 50% -10%, #123 0%, #070b0c 55%, #05080a 100%);
+    color:var(--text);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;}
+  a{color:var(--cyan);}
+  #app{max-width:1000px;margin:0 auto;padding:10px 12px 26px;}
+  header{display:flex;align-items:center;gap:10px;justify-content:space-between;
+    border:1px solid var(--line);background:linear-gradient(180deg,#0e181c,#0a1114);
+    border-radius:12px;padding:8px 12px;margin-bottom:12px;}
+  .brand{font-family:ui-monospace,monospace;letter-spacing:.22em;font-size:.82rem;color:var(--cyan);white-space:nowrap;}
+  .brand small{display:block;color:var(--dim);letter-spacing:.14em;font-size:.6rem;margin-top:2px;}
+  .coinbar{font-family:ui-monospace,monospace;color:var(--amber);font-size:.8rem;border:1px solid #3a2f16;
+    background:#161208;border-radius:999px;padding:5px 12px;white-space:nowrap;}
+  .navbtns{display:flex;gap:6px;}
+  button{font-family:ui-monospace,monospace;letter-spacing:.08em;cursor:pointer;border-radius:8px;
+    border:1px solid var(--line);background:#101a1e;color:var(--text);padding:9px 12px;font-size:.76rem;
+    transition:transform .08s ease, border-color .15s ease, background .15s ease;}
+  button:active{transform:translateY(1px);}
+  button:hover{border-color:#2d4a52;}
+  button.primary{border-color:#1c6f68;background:linear-gradient(180deg,#0e2f2d,#0a2321);color:#c8fff7;}
+  button.warn{border-color:#6d2a2a;background:#1c0f0f;color:#ffb4b4;}
+  button.gold{border-color:#6b5324;background:#191307;color:var(--amber);}
+  button:disabled{opacity:.42;cursor:not-allowed;}
+  .view{display:none;}
+  .view.on{display:block;}
+  .card{border:1px solid var(--line);background:linear-gradient(180deg,#0e181c,#0a1114);border-radius:14px;padding:14px;}
+  h1{font-size:1.5rem;margin:.1em 0 .1em;letter-spacing:.06em;}
+  h2{font-size:.95rem;margin:0 0 10px;letter-spacing:.16em;color:var(--cyan);font-family:ui-monospace,monospace;}
+  p.sub{color:var(--dim);margin:.2em 0 1em;font-size:.85rem;line-height:1.45;}
+  .menu-grid{display:grid;gap:10px;grid-template-columns:1fr 1fr;}
+  @media(max-width:620px){.menu-grid{grid-template-columns:1fr;}}
+  .mode{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:14px;border-radius:12px;}
+  .mode b{font-size:1rem;letter-spacing:.05em;color:#eafffd;}
+  .mode span{font-family:inherit;font-size:.76rem;color:var(--dim);letter-spacing:0;line-height:1.35;}
+  .lvlrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-family:ui-monospace,monospace;font-size:.72rem;color:var(--dim);}
+  .lvlrow button{padding:6px 10px;font-size:.7rem;}
+  .lvlrow button.on{border-color:var(--cyan);color:#c8fff7;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px;}
+  .stat{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;background:#0a1215;}
+  .stat b{display:block;font-family:ui-monospace,monospace;font-size:1.05rem;color:var(--amber);}
+  .stat span{font-size:.6rem;letter-spacing:.12em;color:var(--dim);font-family:ui-monospace,monospace;}
+  /* ---------- table ---------- */
+  .hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+    border:1px solid var(--line);background:#0b1418;border-radius:12px;padding:8px 10px;margin-bottom:8px;
+    font-family:ui-monospace,monospace;font-size:.72rem;}
+  .hud .who{padding:3px 8px;border-radius:999px;border:1px solid var(--line);}
+  .hud .who.you{border-color:#1c6f68;color:#9ff3e8;}
+  .hud .who.cpu{border-color:#6b3a24;color:#ffc8a8;}
+  .hud .who.active{box-shadow:0 0 0 2px rgba(70,227,208,.25) inset, 0 0 10px rgba(70,227,208,.15);}
+  .hud .grp{color:var(--dim);}
+  .hud b{color:var(--amber);}
+  #tableWrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid #23343a;
+    background:#04120f;box-shadow:0 12px 30px rgba(0,0,0,.55) inset;}
+  canvas#table{display:block;width:100%;height:auto;touch-action:none;}
+  .powerbar{height:12px;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:8px;background:#0a1215;}
+  .powerbar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#2ec4a6,#ffd166,#ff6b6b);transition:width .05s linear;}
+  .gameline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-family:ui-monospace,monospace;font-size:.68rem;color:var(--dim);}
+  #msg{min-height:18px;color:var(--cyan);}
+  #savedFlash{color:var(--green);opacity:0;transition:opacity .25s ease;font-size:.62rem;}
+  #savedFlash.on{opacity:1;}
+  .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;
+    background:rgba(4,8,10,.82);backdrop-filter:blur(3px);}
+  .overlay.on{display:flex;}
+  .result{max-width:360px;width:100%;text-align:center;border:1px solid var(--line);border-radius:14px;
+    background:linear-gradient(180deg,#0f1a1e,#0a1114);padding:18px;}
+  .result h3{margin:.1em 0 .3em;font-size:1.6rem;letter-spacing:.08em;}
+  .result p{margin:.2em 0 1em;color:var(--dim);font-size:.82rem;line-height:1.45;}
+  .result .coins{color:var(--amber);font-family:ui-monospace,monospace;}
+  .result .row{display:flex;gap:8px;justify-content:center;}
+  /* ---------- shop ---------- */
+  .tabs{display:flex;gap:8px;margin-bottom:10px;}
+  .tabs button.on{border-color:var(--cyan);color:#c8fff7;background:#0d2523;}
+  .item{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;
+    border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#0a1215;margin-bottom:8px;}
+  .item h4{margin:0 0 2px;font-size:.9rem;letter-spacing:.03em;}
+  .item .tag{font-size:.66rem;color:var(--dim);font-family:ui-monospace,monospace;letter-spacing:.08em;}
+  .item .desc{font-size:.74rem;color:var(--dim);margin-top:4px;line-height:1.35;}
+  .bars{display:flex;gap:10px;margin-top:6px;font-family:ui-monospace,monospace;font-size:.6rem;color:var(--dim);}
+  .bars i{display:inline-block;width:56px;height:5px;border-radius:3px;background:#16242a;margin-left:5px;vertical-align:middle;overflow:hidden;}
+  .bars i b{display:block;height:100%;background:var(--cyan);}
+  .item .right{display:flex;flex-direction:column;gap:6px;align-items:flex-end;}
+  .price{font-family:ui-monospace,monospace;color:var(--amber);font-size:.74rem;}
+  .owned{font-family:ui-monospace,monospace;font-size:.66rem;color:var(--green);}
+  .hint{font-size:.74rem;color:var(--dim);line-height:1.5;}
+  .rotatehint{display:none;font-size:.66rem;color:var(--dim);margin-top:6px;text-align:center;font-family:ui-monospace,monospace;letter-spacing:.05em;}
+  @media(max-width:560px){ .rotatehint{display:block;} }
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(12px);
+    background:#0f1c20;border:1px solid var(--line);color:var(--text);border-radius:999px;
+    padding:8px 16px;font-family:ui-monospace,monospace;font-size:.72rem;opacity:0;pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;z-index:40;}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">8 BALLERS<small>KDL BILLIARDS · 1V1 / VS CPU</small></div>
+    <div class="coinbar">🪙 <span id="coinsTop">0</span></div>
+    <div class="navbtns">
+      <button id="btnShopTop" type="button">SHOP</button>
+      <button id="btnMenu" type="button">MENU</button>
+    </div>
+  </header>
+
+  <!-- ================= MENU ================= -->
+  <section class="view on" id="viewMenu">
+    <div class="card">
+      <h1>Rack 'em up.</h1>
+      <p class="sub">8-ball, standard rules. Talo ang unang makapasok ng 8 nang maaga. Manalo para kumita ng barya, tapos bumili ng cue at tako sa shop.</p>
+      <div class="menu-grid">
+        <button class="mode primary" id="btnPvp" type="button">
+          <b>1 vs 1</b><span>Dalawang tao, isang device. Hot-seat, palitan lang ng turn.</span>
+        </button>
+        <button class="mode gold" id="btnCpu" type="button">
+          <b>1 vs CPU</b><span>Laban sa bot. Pumipili ng tira, may pagkakamali pa rin.</span>
+        </button>
+      </div>
+      <div class="lvlrow">
+        CPU LEVEL:
+        <button type="button" data-lvl="easy">EASY</button>
+        <button type="button" data-lvl="normal">NORMAL</button>
+        <button type="button" data-lvl="pro">PRO</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+        <button id="btnResume" type="button" class="primary">RESUME MATCH</button>
+        <button id="btnHelp" type="button">HOW TO PLAY</button>
+        <button id="btnShopMenu" type="button" class="gold">SHOP</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="statWins">0</b><span>WINS</span></div>
+        <div class="stat"><b id="statLosses">0</b><span>LOSSES</span></div>
+        <div class="stat"><b id="statStreak">0</b><span>STREAK</span></div>
+        <div class="stat"><b id="statBest">0</b><span>BEST</span></div>
+      </div>
+      <p class="hint" id="benchInfo" style="margin-top:12px;"></p>
+    </div>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section class="view" id="viewGame">
+    <div class="hud">
+      <span class="who you" id="hudWhoYou">YOU</span>
+      <span class="who cpu" id="hudWhoOpp">CPU</span>
+      <span class="grp" id="hudTurn">TURN: YOU</span>
+      <span class="grp" id="hudGroupMe">GROUP: —</span>
+      <span class="grp" id="hudGroupOpp">OPP: —</span>
+      <span class="grp">SHOTS <b id="hudShots">0</b></span>
+    </div>
+    <div id="tableWrap">
+      <canvas id="table" width="1000" height="500"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="result">
+          <h3 id="resultTitle">WIN</h3>
+          <p id="resultText">Nice run.</p>
+          <div class="row">
+            <button class="primary" id="btnAgain" type="button">PLAY AGAIN</button>
+            <button id="btnToMenu" type="button">MENU</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="powerbar"><i id="powerFill"></i></div>
+    <div class="rotatehint">I-rotate ang phone pahalang para mas malaki ang mesa.</div>
+    <div class="gameline">
+      <span id="msg">Break mo. Hilahin ang cue, tapos bitawan para tumira.</span>
+      <span id="savedFlash">SAVED ✓</span>
+      <button id="btnQuit" type="button" class="warn" style="padding:5px 10px;font-size:.66rem;">QUIT</button>
+    </div>
+  </section>
+
+  <!-- ================= SHOP ================= -->
+  <section class="view" id="viewShop">
+    <div class="card">
+      <h2>SHOP · CUE AT TAKO</h2>
+      <p class="sub">Kumita ng barya sa panalo (1v1 o vs CPU), tapos i-upgrade ang cue at tako. Mataas na AIM = mas tumpak, mataas na POWER = mas malakas ang tira.</p>
+      <div class="coinbar" style="display:inline-block;margin-bottom:10px;">🪙 <span id="shopCoins">0</span></div>
+      <div class="tabs">
+        <button type="button" id="tabCue" class="on">CUE</button>
+        <button type="button" id="tabTako">TAKO (CHALK)</button>
+        <button type="button" id="btnShopBack" style="margin-left:auto;">BACK</button>
+      </div>
+      <div id="shopList"></div>
+    </div>
+  </section>
+
+  <!-- ================= HELP ================= -->
+  <section class="view" id="viewHelp">
+    <div class="card">
+      <h2>HOW TO PLAY</h2>
+      <p class="hint">
+        <b>Pag-aim:</b> pindutin at hilahin sa mesa. Ang linya ay tuturo kung saan tatama ang cue ball, at lumalakas ang tira habang lumalayo ang daliri. Bitawan para tumira.<br><br>
+        <b>Break:</b> hatakin pabalik ang cue ball at bitawan. Kailangan may tamaan.<br><br>
+        <b>Group:</b> bukas ang mesa sa simula. Ang unang legal na malubog (hindi 8) ang magbibigay sa iyo ng solids (1–7) o stripes (9–15).<br><br>
+        <b>Turn:</b> tuloy ka ulit kapag may napasok kang sariling bola. Mababangga ng mali ang unang tira, walang tamaan, o malubog ang cue ball = foul, at ball-in-hand ang kalaban (i-tap ang mesa para ilagay).<br><br>
+        <b>8 ball:</b> kapag naubos na ang group mo, puwede nang tunguhin ang 8. Malubog ang 8 nang maaga, o kasabay ng foul = talo.<br><br>
+        <b>Barya:</b> panalo = 120 + 15 kada natirang bola ng kalaban + streak bonus. Naka-save sa device ang barya, item, at ang kasalukuyang laban.
+      </p>
+      <button id="btnHelpBack" type="button" class="primary" style="margin-top:12px;">BACK</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* =======================================================================
+   8 BALLERS — single-file 8-ball pool
+   physics / rules / CPU / shop / save.  No external assets, no network.
+   ======================================================================= */
+
+/* ---------------- constants ---------------- */
+var WORLD={w:1000,h:500};
+var R=11.5, POCKET_R=21;
+var POCKETS=[[0,0],[500,0],[1000,0],[0,500],[500,500],[1000,500]];
+var CUE_START={x:250,y:250};
+var FRICTION=520, STOP_V=7, REST=0.96, RAIL=0.9;
+var MIN_SPEED=420, MAX_SPEED=1750;
+var BASE_WOBBLE=0.016;
+var SAVE_KEY='kdl_8ballers_v1';
+
+var COLORS={1:'#f5c542',2:'#3d7bf5',3:'#ef4444',4:'#8b5cf6',5:'#f97316',6:'#22c55e',7:'#8d2f2f',8:'#151c26',
+            9:'#f5c542',10:'#3d7bf5',11:'#ef4444',12:'#8b5cf6',13:'#f97316',14:'#22c55e',15:'#8d2f2f'};
+
+/* ---------------- small utils ---------------- */
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function el(id){ return document.getElementById(id); }
+function setText(id,t){ var n=el(id); if(n) n.textContent=t; }
+function groupOf(n){ if(n===0||n===8) return null; return n<8?'solids':'stripes'; }
+function groupLabel(g){ return g==='solids'?'SOLIDS 1-7':(g==='stripes'?'STRIPES 9-15':'OPEN'); }
+
+var seed=987654321;
+function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+function randn(){ var u=0,v=0; while(u===0)u=rnd(); while(v===0)v=rnd();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+
+/* ---------------- save ---------------- */
+var DEFAULT_SAVE={v:1,coins:0,wins:0,losses:0,streak:0,bestStreak:0,
+  ownedCues:['kawayan'],ownedTakos:['tindahan'],cue:'kawayan',tako:'tindahan',
+  cpu:'normal',sound:true,match:null};
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function loadSave(){
+  try{
+    var raw=localStorage.getItem(SAVE_KEY);
+    if(!raw) return clone(DEFAULT_SAVE);
+    var o=JSON.parse(raw);
+    var s=clone(DEFAULT_SAVE);
+    if(o&&typeof o==='object'){ for(var k in o){ if(Object.prototype.hasOwnProperty.call(o,k)) s[k]=o[k]; } }
+    if(!Array.isArray(s.ownedCues)||!s.ownedCues.length) s.ownedCues=['kawayan'];
+    if(!Array.isArray(s.ownedTakos)||!s.ownedTakos.length) s.ownedTakos=['tindahan'];
+    if(typeof s.coins!=='number'||!isFinite(s.coins)) s.coins=0;
+    if(typeof s.wins!=='number') s.wins=0;
+    if(typeof s.losses!=='number') s.losses=0;
+    return s;
+  }catch(e){ return clone(DEFAULT_SAVE); }
+}
+var save=loadSave();
+
+var savedTimer=null;
+function flashSaved(){
+  var n=el('savedFlash'); if(!n) return;
+  n.classList.add('on');
+  if(savedTimer) clearTimeout(savedTimer);
+  savedTimer=setTimeout(function(){ n.classList.remove('on'); },1200);
+}
+function persist(){
+  try{ localStorage.setItem(SAVE_KEY,JSON.stringify(save)); flashSaved(); }catch(e){}
+}
+
+/* ---------------- shop catalog ---------------- */
+var CUES=[
+  {id:'kawayan',name:'Kawayan Cue',tag:'BAMBOO · STARTER',price:0,power:1.00,aim:1.00,
+   desc:'Basic na kawayan. Sakto sa practice.'},
+  {id:'bakal',name:'Bakal Cue',tag:'STEEL · TIER 1',price:250,power:1.12,aim:1.18,
+   desc:'Mas mabigat, mas malakas ang tira, mas konti ang liko.'},
+  {id:'carbon',name:'Carbon Cue',tag:'CARBON FIBER · TIER 2',price:700,power:1.20,aim:1.38,
+   desc:'Magaan at tumpak. Paborito ng mga regular sa billaran.'},
+  {id:'pro',name:'Pro Cue',tag:'TOURNAMENT · TIER 3',price:1500,power:1.28,aim:1.62,
+   desc:'Pang-tournament ang kontrol at tira.'}
+];
+var TAKOS=[
+  {id:'tindahan',name:'Tako ng Tindahan',tag:'SARI-SARI · STARTER',price:0,aim:1.00,
+   desc:'Karaniwang tisa. Medyo madulas pa.'},
+  {id:'bughaw',name:'Tako Bughaw',tag:'BLUE · TIER 1',price:150,aim:1.22,
+   desc:'Mas kapit sa cue ball, mas tumpak ang english.'},
+  {id:'tanso',name:'Tako Tanso',tag:'COPPER · TIER 2',price:400,aim:1.45,
+   desc:'Makapit kahit basang-basa ang cue tip.'},
+  {id:'diyamante',name:'Tako Diyamante',tag:'DIAMOND · TIER 3',price:900,aim:1.80,
+   desc:'Pinaka-tumpak. Halos wala nang liko.'}
+];
+function itemById(list,id){
+  for(var i=0;i<list.length;i++){ if(list[i].id===id) return list[i]; }
+  return list[0];
+}
+function myCue(){ return itemById(CUES,save.cue); }
+function myTako(){ return itemById(TAKOS,save.tako); }
+
+/* ---------------- match state ---------------- */
+var balls=[];
+var state=null;
+var shot=null;
+var cpuTimer=null;
+var autoCpu=true;      /* tests turn this off and drive the CPU by hand */
+var aiming=false;
+var aimPoint=null;
+
+function makeRack(){
+  var arr=[{n:0,x:CUE_START.x,y:CUE_START.y,vx:0,vy:0,potted:false}];
+  var layout=[[1],[9,2],[10,8,3],[11,4,12,5],[13,6,14,7,15]];
+  var dx=R*2*0.9, apexX=690;
+  for(var row=0;row<layout.length;row++){
+    var line=layout[row];
+    for(var c=0;c<line.length;c++){
+      var n=line[c];
+      var x=apexX+row*dx;
+      var y=WORLD.h/2+(c-(line.length-1)/2)*(2*R+0.9);
+      x+=rnd()*0.4-0.2;
+      y+=rnd()*0.4-0.2;
+      arr.push({n:n,x:x,y:y,vx:0,vy:0,potted:false});
+    }
+  }
+  return arr;
+}
+
+function newMatch(mode,cpuLevel){
+  state={
+    mode:mode==='cpu'?'cpu':'pvp',
+    cpuLevel:cpuLevel||save.cpu||'normal',
+    turn:0,
+    players:[{group:null,name:'YOU'},{group:null,name:mode==='cpu'?'CPU':'P2'}],
+    open:true,
+    phase:'aim',
+    ballInHand:false,
+    shots:0,
+    winner:null,
+    reward:0,
+    message:'',
+    lastFoul:null
+  };
+  balls=makeRack();
+  shot=null;
+  aiming=false;
+  aimPoint=null;
+  if(cpuTimer){ clearTimeout(cpuTimer); cpuTimer=null; }
+  hideOverlay();
+  save.match=null;
+  persist();
+  updateHud();
+  say(mode==='cpu'?'Break mo. Laban sa CPU ('+state.cpuLevel.toUpperCase()+').':'Break mo. Hot-seat 1v1 — palitan lang ng turn.');
+  return state;
+}
+
+/* ---------------- physics ---------------- */
+function allStopped(){
+  for(var i=0;i<balls.length;i++){
+    var b=balls[i];
+    if(!b.potted&&(b.vx!==0||b.vy!==0)) return false;
+  }
+  return true;
+}
+function nearPocket(b){
+  for(var i=0;i<POCKETS.length;i++){
+    var p=POCKETS[i];
+    var d=Math.hypot(b.x-p[0],b.y-p[1]);
+    if(d<POCKET_R+12) return true;
+  }
+  return false;
+}
+function potBall(b){
+  if(b.potted) return;
+  b.potted=true; b.vx=0; b.vy=0;
+  if(shot&&shot.potted.indexOf(b.n)<0) shot.potted.push(b.n);
+  beep(b.n===0?180:520,0.05,'triangle');
+}
+function registerContact(a,b){
+  if(!shot) return;
+  if(shot.firstHit===null){
+    if(a.n!==0&&b.n!==0) shot.firstHit=a.n;      /* two object balls — impossible, keep safe */
+    else shot.firstHit=(a.n===0?b.n:a.n);
+  }
+  beep(320,0.02,'square');
+}
+function substep(h){
+  var i,b;
+  for(i=0;i<balls.length;i++){
+    b=balls[i];
+    if(b.potted) continue;
+    b.x+=b.vx*h; b.y+=b.vy*h;
+    var sp=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
+    if(sp>0){
+      var ns=sp-FRICTION*h;
+      if(ns<=STOP_V){ b.vx=0; b.vy=0; }
+      else { var k=ns/sp; b.vx*=k; b.vy*=k; }
+    }
+  }
+  /* pockets */
+  for(i=0;i<balls.length;i++){
+    b=balls[i];
+    if(b.potted) continue;
+    for(var p=0;p<POCKETS.length;p++){
+      var pk=POCKETS[p];
+      if(Math.hypot(b.x-pk[0],b.y-pk[1])<POCKET_R-3){ potBall(b); break; }
+    }
+  }
+  /* rails */
+  for(i=0;i<balls.length;i++){
+    b=balls[i];
+    if(b.potted||nearPocket(b)) continue;
+    if(b.x<R){ b.x=R; if(b.vx<0) b.vx=-b.vx*RAIL; }
+    if(b.x>WORLD.w-R){ b.x=WORLD.w-R; if(b.vx>0) b.vx=-b.vx*RAIL; }
+    if(b.y<R){ b.y=R; if(b.vy<0) b.vy=-b.vy*RAIL; }
+    if(b.y>WORLD.h-R){ b.y=WORLD.h-R; if(b.vy>0) b.vy=-b.vy*RAIL; }
+  }
+  /* safety: a ball that squeezed past the pocket mouth is swallowed, never lost */
+  for(i=0;i<balls.length;i++){
+    b=balls[i];
+    if(b.potted) continue;
+    if(b.x<-26||b.x>WORLD.w+26||b.y<-26||b.y>WORLD.h+26) potBall(b);
+  }
+  /* ball-ball */
+  for(i=0;i<balls.length;i++){
+    for(var j=i+1;j<balls.length;j++){
+      collide(balls[i],balls[j]);
+    }
+  }
+}
+function collide(a,b){
+  if(!a||!b||a.potted||b.potted) return;
+  var dx=b.x-a.x, dy=b.y-a.y;
+  var d2=dx*dx+dy*dy, min=2*R;
+  if(d2>min*min||d2===0) return;
+  var d=Math.sqrt(d2), nx=dx/d, ny=dy/d;
+  var overlap=(min-d)+0.01;
+  a.x-=nx*overlap/2; a.y-=ny*overlap/2;
+  b.x+=nx*overlap/2; b.y+=ny*overlap/2;
+  var rvx=b.vx-a.vx, rvy=b.vy-a.vy;
+  var vn=rvx*nx+rvy*ny;
+  if(vn>0) return;
+  var imp=-(1+REST)*vn/2;
+  a.vx-=imp*nx; a.vy-=imp*ny;
+  b.vx+=imp*nx; b.vy+=imp*ny;
+  registerContact(a,b);
+}
+function update(dt){
+  if(!state||state.phase!=='shooting') return;
+  dt=clamp(dt,0,1/30);
+  var steps=6, h=dt/steps;
+  for(var s=0;s<steps;s++) substep(h);
+  if(allStopped()) endShot();
+}
+
+/* ---------------- shooting ---------------- */
+function gearForCpu(){ return {power:1,aim:1}; }
+function shoot(dir,power,opts){
+  if(!state||state.phase!=='aim') return false;
+  var cue=balls[0];
+  if(!cue||cue.potted) return false;
+  opts=opts||{};
+  var gear=opts.gear||{power:myCue().power,aim:myCue().aim*myTako().aim};
+  var wobble=BASE_WOBBLE/(gear.aim||1)*((opts.botErr)||1);
+  var ang=dir+(wobble?randn()*wobble:0);
+  var p=clamp(power,0.08,1);
+  var speed=MIN_SPEED+(MAX_SPEED*gear.power-MIN_SPEED)*p;
+  cue.vx=Math.cos(ang)*speed;
+  cue.vy=Math.sin(ang)*speed;
+  shot={firstHit:null,potted:[]};
+  state.phase='shooting';
+  state.ballInHand=false;
+  state.shots++;
+  state.turnShots=(state.turnShots||0)+1;
+  aiming=false;
+  beep(140,0.06,'sine');
+  updateHud();
+  return true;
+}
+
+/* ---------------- rules ---------------- */
+function remainingBalls(group){
+  var n=0;
+  for(var i=0;i<balls.length;i++){
+    if(!balls[i].potted&&groupOf(balls[i].n)===group) n++;
+  }
+  return n;
+}
+function endShot(){
+  state.phase='resolving';
+  resolveShot();
+}
+function resolveShot(){
+  var s=shot||{firstHit:null,potted:[]};
+  shot=null;
+  var potted=s.potted.slice();
+  var cuePotted=potted.indexOf(0)>=0;
+  var potted8=potted.indexOf(8)>=0;
+  var me=state.players[state.turn];
+  var opp=state.players[1-state.turn];
+  var wasOpen=state.open;
+  var foul=false, why='';
+
+  if(cuePotted){ foul=true; why='CUE BALL IN THE POCKET'; }
+  else if(s.firstHit===null){ foul=true; why='NO BALL HIT'; }
+
+  if(!foul&&!wasOpen&&me.group){
+    var rem=remainingBalls(me.group);
+    if(rem===0){
+      if(s.firstHit!==8){ foul=true; why='MUST HIT THE 8'; }
+    } else if(groupOf(s.firstHit)!==me.group){
+      foul=true; why='WRONG BALL FIRST';
+    }
+  }
+
+  /* open table: first legal pot decides the groups */
+  if(wasOpen&&!cuePotted){
+    var sol=0, str=0;
+    for(var i=0;i<potted.length;i++){
+      var g=groupOf(potted[i]);
+      if(g==='solids') sol++;
+      else if(g==='stripes') str++;
+    }
+    if(sol&&!str){ me.group='solids'; opp.group='stripes'; state.open=false; }
+    else if(str&&!sol){ me.group='stripes'; opp.group='solids'; state.open=false; }
+  }
+
+  /* the 8 decides the match */
+  if(potted8){
+    var cleared=me.group?remainingBalls(me.group)===0:false;
+    if(cleared&&!foul){ finishGame(state.turn); return; }
+    finishGame(1-state.turn);
+    return;
+  }
+
+  /* cue ball back on the table */
+  if(cuePotted){
+    balls[0].potted=false;
+    balls[0].x=CUE_START.x; balls[0].y=CUE_START.y;
+    balls[0].vx=0; balls[0].vy=0;
+  }
+
+  var continueTurn=false;
+  if(!foul){
+    if(wasOpen){
+      for(var p=0;p<potted.length;p++){
+        if(potted[p]!==0&&potted[p]!==8) continueTurn=true;
+      }
+    } else if(me.group){
+      for(var q=0;q<potted.length;q++){
+        if(groupOf(potted[q])===me.group) continueTurn=true;
+      }
+    }
+  }
+
+  if(foul){
+    state.turn=1-state.turn;
+    state.ballInHand=true;
+    state.open=wasOpen;
+    state.lastFoul=why;
+    say('FOUL — '+why+'. Ball in hand sa '+state.players[state.turn].name+'.');
+  } else if(continueTurn){
+    state.lastFoul=null;
+    say('Nice. Tuloy ka pa.');
+  } else {
+    state.turn=1-state.turn;
+    state.lastFoul=null;
+    say('Turn kay '+state.players[state.turn].name+'.');
+  }
+
+  state.phase='aim';
+  state.turnShots=0;
+  updateHud();
+  saveMatchState();
+  maybeCpu();
+}
+function coinsForWin(){
+  var opp=state.players[1-state.turn];
+  var left=opp.group?remainingBalls(opp.group):7;
+  if(state.mode!=='cpu') return 60+left*10;          /* hot-seat: fixed rate, no streak bonus */
+  var bonus=Math.min(save.streak,5)*20;
+  return 120+left*15+bonus;
+}
+function finishGame(winnerIdx){
+  state.phase='over';
+  state.winner=winnerIdx;
+  var hotseat=state.mode!=='cpu';
+  var amIWinner=hotseat?true:(winnerIdx===0);
+  var reward=0;
+  if(amIWinner){
+    reward=coinsForWin();
+    save.coins+=reward;
+    save.wins=(save.wins||0)+1;
+    save.streak=(save.streak||0)+1;
+    if(save.streak>(save.bestStreak||0)) save.bestStreak=save.streak;
+  } else {
+    save.losses=(save.losses||0)+1;
+    save.streak=0;
+  }
+  state.reward=reward;
+  save.match=null;
+  persist();
+  updateHud();
+  renderShop();
+  showResult(amIWinner,reward);
+}
+function saveMatchState(){
+  if(!state||state.phase==='over'){ return; }
+  save.match={
+    mode:state.mode,cpuLevel:state.cpuLevel,turn:state.turn,open:state.open,
+    ballInHand:state.ballInHand,shots:state.shots,
+    players:[{group:state.players[0].group,name:state.players[0].name},
+             {group:state.players[1].group,name:state.players[1].name}],
+    balls:balls.map(function(b){ return {n:b.n,x:Math.round(b.x*100)/100,y:Math.round(b.y*100)/100,potted:!!b.potted}; })
+  };
+  persist();
+}
+function validMatch(m){
+  if(!m||typeof m!=='object') return false;
+  if(!Array.isArray(m.balls)||m.balls.length!==16) return false;
+  var seen={};
+  for(var i=0;i<m.balls.length;i++){
+    var b=m.balls[i];
+    if(!b||typeof b.n!=='number'||b.n<0||b.n>15||seen[b.n]) return false;
+    if(!isFinite(b.x)||!isFinite(b.y)) return false;
+    seen[b.n]=1;
+  }
+  if(m.turn!==0&&m.turn!==1) return false;
+  if(m.balls[0].potted) return false;
+  return true;
+}
+function resumeMatch(){
+  var m=save.match;
+  if(!validMatch(m)){ save.match=null; persist(); toast('Walang ma-resume na laban.'); refreshMenu(); return false; }
+  state={
+    mode:m.mode==='cpu'?'cpu':'pvp',
+    cpuLevel:m.cpuLevel||save.cpu||'normal',
+    turn:m.turn,
+    players:[{group:m.players&&m.players[0]?m.players[0].group:null,name:'YOU'},
+             {group:m.players&&m.players[1]?m.players[1].group:null,name:m.mode==='cpu'?'CPU':'P2'}],
+    open:!!m.open,
+    phase:'aim',
+    ballInHand:!!m.ballInHand,
+    shots:m.shots||0,
+    winner:null,
+    reward:0,
+    message:'',
+    lastFoul:null
+  };
+  balls=m.balls.map(function(b){ return {n:b.n,x:b.x,y:b.y,vx:0,vy:0,potted:!!b.potted}; });
+  shot=null; aiming=false; aimPoint=null;
+  hideOverlay();
+  showView('game');
+  updateHud();
+  say('Resumed. Turn kay '+state.players[state.turn].name+'.');
+  maybeCpu();
+  return true;
+}
+
+/* ---------------- CPU ---------------- */
+var CPU_LEVELS={easy:{err:1.9,power:0.55},normal:{err:1.0,power:0.68},pro:{err:0.45,power:0.8}};
+function legalTargets(player){
+  var out=[];
+  for(var i=0;i<balls.length;i++){
+    var b=balls[i];
+    if(b.n===0||b.potted) continue;
+    if(!player.group) { if(b.n!==8) out.push(b); }
+    else if(remainingBalls(player.group)===0){ if(b.n===8) out.push(b); }
+    else if(groupOf(b.n)===player.group) out.push(b);
+  }
+  return out;
+}
+function pathClear(x1,y1,x2,y2,ignore){
+  var dx=x2-x1, dy=y2-y1, len=Math.hypot(dx,dy);
+  if(len<0.001) return true;
+  var ux=dx/len, uy=dy/len;
+  for(var i=0;i<balls.length;i++){
+    var b=balls[i];
+    if(b.potted||ignore.indexOf(b.n)>=0) continue;
+    var ox=b.x-x1, oy=b.y-y1;
+    var proj=ox*ux+oy*uy;
+    if(proj<=0||proj>len) continue;
+    var perp2=ox*ox+oy*oy-proj*proj;
+    if(perp2<(2*R)*(2*R)*0.94) return false;
+  }
+  return true;
+}
+function planShot(forTurn){
+  var turn=(typeof forTurn==='number')?forTurn:state.turn;
+  var me=state.players[turn];
+  var cue=balls[0];
+  var targets=legalTargets(me);
+  if(!cue||cue.potted||!targets.length){
+    return {angle:Math.PI,power:0.5,target:null,pocket:null,fallback:true};
+  }
+  var best=null;
+  for(var i=0;i<targets.length;i++){
+    var t=targets[i];
+    for(var p=0;p<POCKETS.length;p++){
+      var pk=POCKETS[p];
+      var pdx=pk[0]-t.x, pdy=pk[1]-t.y;
+      var pd=Math.hypot(pdx,pdy);
+      if(pd<1) continue;
+      var ux=pdx/pd, uy=pdy/pd;
+      var gx=t.x-ux*(2*R), gy=t.y-uy*(2*R);
+      var cdx=gx-cue.x, cdy=gy-cue.y;
+      var cd=Math.hypot(cdx,cdy);
+      if(cd<1) continue;
+      var cut=((gx-cue.x)*ux+(gy-cue.y)*uy)/cd;
+      if(cut<0.12) continue;                        /* too thin, not worth it */
+      if(!pathClear(cue.x,cue.y,gx,gy,[0,t.n])) continue;
+      if(!pathClear(t.x,t.y,pk[0],pk[1],[t.n])) continue;
+      var score=cut*2.2-(cd+pd)/1400;
+      if(!best||score>best.score){ best={score:score,angle:Math.atan2(cdy,cdx),power:clamp(0.32+(cd+pd)/1500,0.34,0.92),target:t.n,pocket:p}; }
+    }
+  }
+  if(!best){
+    var near=null, nd=Infinity;
+    for(var k=0;k<targets.length;k++){
+      var d=Math.hypot(targets[k].x-cue.x,targets[k].y-cue.y);
+      if(d<nd){ nd=d; near=targets[k]; }
+    }
+    var ang=Math.atan2(near.y-cue.y,near.x-cue.x);
+    best={angle:ang,power:0.55,target:near.n,pocket:null,fallback:true};
+  }
+  return best;
+}
+function cpuPlaceCue(){
+  var cue=balls[0];
+  var cands=[[250,250],[150,250],[850,250],[500,180],[500,320],[250,150],[250,350]];
+  for(var i=0;i<cands.length;i++){
+    var x=cands[i][0], y=cands[i][1], ok=true;
+    for(var j=1;j<balls.length;j++){
+      if(balls[j].potted) continue;
+      if(Math.hypot(balls[j].x-x,balls[j].y-y)<2*R+4){ ok=false; break; }
+    }
+    if(ok){ cue.x=x; cue.y=y; cue.vx=0; cue.vy=0; state.ballInHand=false; return true; }
+  }
+  cue.x=CUE_START.x; cue.y=CUE_START.y; cue.vx=0; cue.vy=0; state.ballInHand=false;
+  return false;
+}
+function cpuTurn(){
+  if(!state||state.mode!=='cpu'||state.turn!==1||state.phase!=='aim') return null;
+  if(state.ballInHand) cpuPlaceCue();
+  var plan=planShot(1);
+  var lvl=CPU_LEVELS[state.cpuLevel]||CPU_LEVELS.normal;
+  var err=randn()*0.05*lvl.err;
+  var power=clamp(plan.power*lvl.power+0.28,0.2,1)+(randn()*0.03);
+  shoot(plan.angle+err,clamp(power,0.15,1),{gear:{power:1,aim:1}});
+  return plan;
+}
+function maybeCpu(){
+  if(!autoCpu) return;
+  if(!state||state.mode!=='cpu'||state.turn!==1||state.phase!=='aim') return;
+  if(cpuTimer) clearTimeout(cpuTimer);
+  cpuTimer=setTimeout(function(){ cpuTimer=null; try{ cpuTurn(); }catch(e){} },700);
+}
+
+/* ---------------- audio ---------------- */
+var actx=null;
+function beep(freq,dur,type){
+  if(!save.sound) return;
+  try{
+    if(!actx){
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC) return;
+      actx=new AC();
+    }
+    if(!actx||!actx.createOscillator) return;
+    var o=actx.createOscillator(), g=actx.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    g.gain.value=0.03;
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime+(dur||0.05));
+  }catch(e){ /* audio is optional */ }
+}
+
+/* ---------------- HUD / messages ---------------- */
+var msgTimer=null;
+function say(t){
+  setText('msg',t);
+  state&&(state.message=t);
+}
+function toast(t){
+  var n=el('toast'); if(!n) return;
+  n.textContent=t; n.classList.add('on');
+  setTimeout(function(){ n.classList.remove('on'); },1700);
+}
+function updateHud(){
+  if(!state) return;
+  var me=state.players[0], opp=state.players[1];
+  var youName=state.mode==='cpu'?'YOU':'P1';
+  setText('hudWhoYou',youName);
+  setText('hudWhoOpp',state.mode==='cpu'?'CPU':'P2');
+  var you=el('hudWhoYou'), o=el('hudWhoOpp');
+  if(you) you.classList.toggle('active',state.turn===0);
+  if(o) o.classList.toggle('active',state.turn===1);
+  setText('hudTurn','TURN: '+state.players[state.turn].name);
+  setText('hudGroupMe','GROUP: '+groupLabel(me.group));
+  setText('hudGroupOpp','OPP: '+groupLabel(opp.group));
+  setText('hudShots',String(state.shots));
+  setText('coinsTop',String(save.coins));
+  setText('shopCoins',String(save.coins));
+}
+function showResult(win,reward){
+  var ov=el('overlay');
+  var t=el('resultTitle'), p=el('resultText');
+  if(win){ t.textContent='WIN'; t.style.color='var(--green)'; }
+  else { t.textContent='LOSE'; t.style.color='var(--red)'; }
+  if(p){
+    p.innerHTML=win
+      ? 'Panalo! <span class="coins">+'+reward+' coins</span> · streak '+save.streak+'<br>Barya mo ngayon: <span class="coins">'+save.coins+'</span>'
+      : 'Talo ngayon. Streak reset.<br>Barya mo pa rin: <span class="coins">'+save.coins+'</span>';
+  }
+  if(ov) ov.classList.add('on');
+  updateHud();
+}
+function hideOverlay(){
+  var ov=el('overlay');
+  if(ov) ov.classList.remove('on');
+}
+
+/* ---------------- views ---------------- */
+var currentView='menu';
+function showView(name){
+  currentView=name;
+  var ids={menu:'viewMenu',game:'viewGame',shop:'viewShop',help:'viewHelp'};
+  for(var k in ids){
+    var n=el(ids[k]);
+    if(n) n.classList.toggle('on',k===name);
+  }
+  if(name==='shop') renderShop();
+  if(name==='menu') refreshMenu();
+  if(name==='game'){ fitCanvas(); updateHud(); }
+}
+function refreshMenu(){
+  setText('statWins',String(save.wins||0));
+  setText('statLosses',String(save.losses||0));
+  setText('statStreak',String(save.streak||0));
+  setText('statBest',String(save.bestStreak||0));
+  setText('coinsTop',String(save.coins));
+  var r=el('btnResume');
+  if(r) r.disabled=!validMatch(save.match);
+  var c=el('benchInfo');
+  if(c) c.textContent='CUE: '+myCue().name+' ('+(myCue().power.toFixed(2))+' power / '+myCue().aim.toFixed(2)+' aim) · TAKO: '+myTako().name+' ('+myTako().aim.toFixed(2)+' aim) · CPU LEVEL: '+String(save.cpu||'normal').toUpperCase();
+  var lv=document.querySelectorAll('.lvlrow button[data-lvl]');
+  for(var i=0;i<lv.length;i++){
+    lv[i].classList.toggle('on',lv[i].getAttribute('data-lvl')===(save.cpu||'normal'));
+  }
+}
+
+/* ---------------- rendering ---------------- */
+var cv=null, ctx=null;
+function fitCanvas(){
+  if(!cv){ cv=el('table'); if(!cv) return; }
+  if(!ctx){ try{ ctx=cv.getContext('2d'); }catch(e){ ctx=null; } }
+  if(!ctx) return;
+  var rect=null;
+  try{ rect=cv.getBoundingClientRect(); }catch(e){ rect=null; }
+  var w=(rect&&rect.width>40)?rect.width:900;
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  cv.width=Math.round(w*dpr);
+  cv.height=Math.round(w*dpr*WORLD.h/WORLD.w);
+}
+function ballRadiusPx(){ return R; }
+function drawTable(){
+  if(!ctx) return;
+  var sx=cv.width/WORLD.w, sy=cv.height/WORLD.h;
+  ctx.setTransform(sx,0,0,sy,0,0);
+  ctx.clearRect(0,0,WORLD.w,WORLD.h);
+  /* rails */
+  var grad=ctx.createLinearGradient(0,0,0,WORLD.h);
+  grad.addColorStop(0,'#4a2f1c'); grad.addColorStop(1,'#2a1a10');
+  ctx.fillStyle=grad; ctx.fillRect(0,0,WORLD.w,WORLD.h);
+  ctx.fillStyle='#241407';
+  ctx.fillRect(0,0,WORLD.w,10); ctx.fillRect(0,WORLD.h-10,WORLD.w,10);
+  ctx.fillRect(0,0,10,WORLD.h); ctx.fillRect(WORLD.w-10,0,10,WORLD.h);
+  /* felt */
+  var fg=ctx.createRadialGradient(WORLD.w/2,WORLD.h/2,60,WORLD.w/2,WORLD.h/2,620);
+  fg.addColorStop(0,'#12594a'); fg.addColorStop(1,'#083b32');
+  ctx.fillStyle=fg; ctx.fillRect(10,10,WORLD.w-20,WORLD.h-20);
+  ctx.strokeStyle='rgba(70,227,208,.16)'; ctx.lineWidth=1.5;
+  ctx.strokeRect(10,10,WORLD.w-20,WORLD.h-20);
+  /* head string */
+  ctx.strokeStyle='rgba(255,255,255,.07)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(WORLD.w*0.25,12); ctx.lineTo(WORLD.w*0.25,WORLD.h-12); ctx.stroke();
+  /* rail diamonds */
+  ctx.fillStyle='rgba(255,255,255,.22)';
+  for(var dm=1;dm<=3;dm++){
+    var dxq=WORLD.w*dm/4, dyq=WORLD.h*dm/4;
+    if(dm!==2){ dab(dxq,5); dab(dxq,WORLD.h-5); }
+    dab(5,dyq); dab(WORLD.w-5,dyq);
+  }
+  /* pockets: dark mouth with a rim */
+  for(var i=0;i<POCKETS.length;i++){
+    var p=POCKETS[i];
+    ctx.beginPath(); ctx.arc(p[0],p[1],POCKET_R+3.5,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(p[0],p[1],POCKET_R,0,Math.PI*2);
+    ctx.fillStyle='#04090a'; ctx.fill();
+    ctx.beginPath(); ctx.arc(p[0],p[1],POCKET_R,0,Math.PI*2);
+    ctx.strokeStyle='rgba(217,179,130,.25)'; ctx.lineWidth=1.6; ctx.stroke();
+  }
+  /* soft vignette so the middle looks lit */
+  var vg=ctx.createRadialGradient(WORLD.w/2,WORLD.h/2,120,WORLD.w/2,WORLD.h/2,700);
+  vg.addColorStop(0,'rgba(255,255,255,.05)'); vg.addColorStop(0.6,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.28)');
+  ctx.fillStyle=vg; ctx.fillRect(10,10,WORLD.w-20,WORLD.h-20);
+}
+function dab(x,y){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.PI/4);
+  ctx.fillRect(-2.6,-2.6,5.2,5.2); ctx.restore();
+}
+function drawBall(b){
+  if(b.potted) return;
+  var x=b.x, y=b.y, r=ballRadiusPx();
+  ctx.beginPath(); ctx.arc(x+2,y+3,r,0,Math.PI*2);
+  ctx.fillStyle='rgba(0,0,0,.32)'; ctx.fill();
+  if(b.n===0){
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    var g=ctx.createRadialGradient(x-r*0.35,y-r*0.35,r*0.2,x,y,r);
+    g.addColorStop(0,'#ffffff'); g.addColorStop(1,'#c9d4d6');
+    ctx.fillStyle=g; ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.22)'; ctx.lineWidth=1; ctx.stroke();
+    return;
+  }
+  var col=COLORS[b.n]||'#888';
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=col; ctx.fill();
+  if(b.n>8||true){
+    /* stripes get a white band */
+    if(b.n>8){
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.clip();
+      ctx.fillStyle='#f2f6f6';
+      ctx.fillRect(x-r,y-r*0.42,r*2,r*0.84);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.lineWidth=1; ctx.stroke();
+    }
+  }
+  var gg=ctx.createRadialGradient(x-r*0.4,y-r*0.45,r*0.15,x,y,r);
+  gg.addColorStop(0,'rgba(255,255,255,.5)'); gg.addColorStop(0.45,'rgba(255,255,255,0)');
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=gg; ctx.fill();
+  /* number disc */
+  ctx.beginPath(); ctx.arc(x,y,r*0.56,0,Math.PI*2); ctx.fillStyle='#f6f8f8'; ctx.fill();
+  ctx.fillStyle='#0b1418';
+  ctx.font='bold '+(r*0.72)+'px ui-monospace,monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(String(b.n),x,y+0.5);
+  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+}
+function drawAim(){
+  if(!state||state.phase!=='aim'||state.turn===1&&state.mode==='cpu') return;
+  var cue=balls[0];
+  if(!cue||cue.potted) return;
+  var target=aimPoint;
+  if(!target) return;
+  var dx=target.x-cue.x, dy=target.y-cue.y;
+  var len=Math.hypot(dx,dy);
+  if(len<1) return;
+  var ux=dx/len, uy=dy/len;
+  var hit=rayHit(cue.x,cue.y,ux,uy);
+  ctx.strokeStyle='rgba(200,255,247,.55)';
+  ctx.setLineDash([9,7]); ctx.lineWidth=1.6;
+  ctx.beginPath(); ctx.moveTo(cue.x,cue.y);
+  ctx.lineTo(cue.x+ux*hit.t,cue.y+uy*hit.t); ctx.stroke();
+  ctx.setLineDash([]);
+  /* ghost ball */
+  ctx.beginPath();
+  ctx.arc(cue.x+ux*hit.t,cue.y+uy*hit.t,R,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,.13)'; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1.4; ctx.stroke();
+  /* cue stick behind the ball, pulled back by power */
+  var power=aimPower();
+  var back=R+6+power*54;
+  ctx.strokeStyle='#d9b382';
+  ctx.lineWidth=5; ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(cue.x-ux*back,cue.y-uy*back);
+  ctx.lineTo(cue.x-ux*(back+132),cue.y-uy*(back+132));
+  ctx.stroke();
+  ctx.strokeStyle='#2c2013'; ctx.lineWidth=6;
+  ctx.beginPath();
+  ctx.moveTo(cue.x-ux*(back+132),cue.y-uy*(back+132));
+  ctx.lineTo(cue.x-ux*(back+176),cue.y-uy*(back+176));
+  ctx.stroke();
+  ctx.strokeStyle='#8fd6e0'; ctx.lineWidth=6;
+  ctx.beginPath();
+  ctx.moveTo(cue.x-ux*back,cue.y-uy*back);
+  ctx.lineTo(cue.x-ux*(back+7),cue.y-uy*(back+7));
+  ctx.stroke();
+  ctx.lineCap='butt';
+}
+function aimPower(){
+  if(!aimPoint) return 0;
+  var cue=balls[0];
+  var d=Math.hypot(aimPoint.x-cue.x,aimPoint.y-cue.y);
+  return clamp((d-R)/230,0.08,1);
+}
+function rayHit(x,y,ux,uy){
+  var best={t:2200,ball:null};
+  for(var i=1;i<balls.length;i++){
+    var b=balls[i];
+    if(b.potted) continue;
+    var ox=b.x-x, oy=b.y-y;
+    var proj=ox*ux+oy*uy;
+    if(proj<=0) continue;
+    var perp2=ox*ox+oy*oy-proj*proj;
+    var rr=(2*R)*(2*R);
+    if(perp2>rr) continue;
+    var t=proj-Math.sqrt(rr-perp2);
+    if(t>0&&t<best.t) best={t:t,ball:b};
+  }
+  var walls=[[(R-x)/ux,'x'],[(WORLD.w-R-x)/ux,'x'],[(R-y)/uy,'y'],[(WORLD.h-R-y)/uy,'y']];
+  for(var w=0;w<walls.length;w++){
+    var t2=walls[w][0];
+    if(isFinite(t2)&&t2>0&&t2<best.t){ best={t:t2,ball:null}; }
+  }
+  return best;
+}
+function render(){
+  if(!state||currentView!=='game') return;
+  if(!ctx) return;
+  drawTable();
+  for(var i=0;i<balls.length;i++) drawBall(balls[i]);
+  drawAim();
+  if(state.ballInHand&&state.phase==='aim'){
+    ctx.fillStyle='rgba(70,227,208,.9)';
+    ctx.font='13px ui-monospace,monospace';
+    ctx.fillText(state.mode==='cpu'&&state.turn===1?'CPU placing cue ball...':'BALL IN HAND — tap the table to place the cue ball',26,WORLD.h-22);
+  }
+}
+
+/* ---------------- input ---------------- */
+function toWorld(ev){
+  if(!cv) return null;
+  var rect=cv.getBoundingClientRect();
+  var px,py;
+  if(ev.touches&&ev.touches.length){ px=ev.touches[0].clientX; py=ev.touches[0].clientY; }
+  else if(ev.changedTouches&&ev.changedTouches.length){ px=ev.changedTouches[0].clientX; py=ev.changedTouches[0].clientY; }
+  else { px=ev.clientX; py=ev.clientY; }
+  if(!rect.width||!rect.height) return {x:0,y:0};
+  return { x:(px-rect.left)/rect.width*WORLD.w, y:(py-rect.top)/rect.height*WORLD.h };
+}
+function placeCue(pt){
+  if(!state||state.phase!=='aim') return false;
+  var cue=balls[0];
+  var x=clamp(pt.x,R+2,WORLD.w-R-2), y=clamp(pt.y,R+2,WORLD.h-R-2);
+  for(var i=1;i<balls.length;i++){
+    if(balls[i].potted) continue;
+    if(Math.hypot(balls[i].x-x,balls[i].y-y)<2*R+4){
+      if(!(state.mode==='cpu'&&state.turn===1)) say('Sagabal ang bola — ilagay sa bakanteng parte ng mesa.');
+      return false;
+    }
+  }
+  cue.x=x; cue.y=y; cue.vx=0; cue.vy=0;
+  state.ballInHand=false;
+  say('Cue ball placed. Aim at may tamaan.');
+  return true;
+}
+function onDown(ev){
+  if(!state||state.phase!=='aim') return;
+  if(state.mode==='cpu'&&state.turn===1) return;
+  var pt=toWorld(ev);
+  if(!pt) return;
+  if(state.ballInHand){
+    if(placeCue(pt)){ ev.preventDefault&&ev.preventDefault(); }
+    return;
+  }
+  aiming=true;
+  aimPoint=pt;
+  if(ev.preventDefault) ev.preventDefault();
+}
+function onMove(ev){
+  if(!state||state.phase!=='aim') return;
+  if(state.mode==='cpu'&&state.turn===1) return;
+  var pt=toWorld(ev);
+  if(!pt) return;
+  if(aiming) aimPoint=pt;
+  else if(state.ballInHand) aimPoint=pt;
+}
+function onUp(ev){
+  if(!state||state.phase!=='aim') return;
+  if(state.mode==='cpu'&&state.turn===1) return;
+  if(!aiming) return;
+  aiming=false;
+  var pt=toWorld(ev)||aimPoint;
+  if(!pt) return;
+  var cue=balls[0];
+  var dx=pt.x-cue.x, dy=pt.y-cue.y;
+  var len=Math.hypot(dx,dy);
+  if(len<14){ aimPoint=null; return; }
+  shoot(Math.atan2(dy,dx),aimPower(),null);
+  aimPoint=null;
+  updateHud();
+}
+
+/* ---------------- shop UI ---------------- */
+var shopTab='cue';
+function renderShop(){
+  var list=el('shopList'); if(!list) return;
+  var arr=shopTab==='cue'?CUES:TAKOS;
+  var owned=shopTab==='cue'?save.ownedCues:save.ownedTakos;
+  var equipped=shopTab==='cue'?save.cue:save.tako;
+  list.innerHTML='';
+  for(var i=0;i<arr.length;i++){
+    (function(item){
+      var isOwned=owned.indexOf(item.id)>=0;
+      var isOn=equipped===item.id;
+      var row=document.createElement('div');
+      row.className='item';
+      var left=document.createElement('div');
+      var h=document.createElement('h4'); h.textContent=item.name;
+      var tag=document.createElement('div'); tag.className='tag'; tag.textContent=item.tag;
+      var desc=document.createElement('div'); desc.className='desc'; desc.textContent=item.desc;
+      var bars=document.createElement('div'); bars.className='bars';
+      if(shopTab==='cue'){
+        bars.innerHTML='POWER<i><b style="width:'+Math.round(item.power*62)+'%"></b></i> AIM<i><b style="width:'+Math.round(item.aim*55)+'%"></b></i>';
+      } else {
+        bars.innerHTML='AIM<i><b style="width:'+Math.round(item.aim*50)+'%"></b></i>';
+      }
+      left.appendChild(h); left.appendChild(tag); left.appendChild(desc); left.appendChild(bars);
+      var right=document.createElement('div'); right.className='right';
+      var price=document.createElement('div'); price.className='price';
+      price.textContent=isOwned?'OWNED':'🪙 '+item.price;
+      right.appendChild(price);
+      var btn=document.createElement('button');
+      btn.type='button';
+      if(isOn){ btn.textContent='EQUIPPED'; btn.disabled=true; }
+      else if(isOwned){ btn.textContent='GAMITIN'; btn.className='primary'; }
+      else { btn.textContent='BILHIN'; btn.className='gold'; if(save.coins<item.price) btn.disabled=true; }
+      btn.addEventListener('click',function(){
+        var res=buyItem(shopTab,item.id);
+        toast(res.msg);
+        renderShop(); updateHud(); refreshMenu();
+      });
+      right.appendChild(btn);
+      row.appendChild(left); row.appendChild(right);
+      list.appendChild(row);
+    })(arr[i]);
+  }
+  setText('shopCoins',String(save.coins));
+  var tc=el('tabCue'), tt=el('tabTako');
+  if(tc) tc.classList.toggle('on',shopTab==='cue');
+  if(tt) tt.classList.toggle('on',shopTab==='tako');
+}
+function buyItem(kind,id){
+  var list=kind==='cue'?CUES:TAKOS;
+  var item=null;
+  for(var i=0;i<list.length;i++){ if(list[i].id===id) item=list[i]; }
+  if(!item) return {ok:false,msg:'WALANG GANYAN'};
+  var owned=kind==='cue'?save.ownedCues:save.ownedTakos;
+  if(owned.indexOf(id)>=0){
+    if(kind==='cue') save.cue=id; else save.tako=id;
+    persist(); return {ok:true,msg:'GAMIT NA: '+item.name};
+  }
+  if(save.coins<item.price) return {ok:false,msg:'KULANG ANG BARYA ('+item.price+')'};
+  save.coins-=item.price;
+  owned.push(id);
+  if(kind==='cue') save.cue=id; else save.tako=id;
+  persist();
+  beep(660,0.09,'triangle');
+  return {ok:true,msg:'BILI NA! '+item.name};
+}
+
+/* ---------------- main loop ---------------- */
+var lastT=0, running=false;
+function frame(t){
+  if(!running) return;
+  var dt=lastT?Math.min((t-lastT)/1000,0.05):0.016;
+  lastT=t;
+  try{
+    update(dt);
+    if(state&&state.phase==='shooting'){
+      /* live power meter off */
+      var pf=el('powerFill'); if(pf) pf.style.width='0%';
+    } else if(state&&state.phase==='aim'){
+      var pf2=el('powerFill');
+      if(pf2) pf2.style.width=Math.round(aimPower()*100)+'%';
+    }
+    render();
+  }catch(e){ /* never let one bad frame kill the loop */ }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- wiring ---------------- */
+function startMatch(mode){
+  newMatch(mode,save.cpu);
+  showView('game');
+  fitCanvas();
+  updateHud();
+  renderShop();
+}
+function wire(){
+  cv=el('table');
+  if(cv){
+    cv.addEventListener('pointerdown',onDown);
+    cv.addEventListener('pointermove',onMove);
+    cv.addEventListener('pointerup',onUp);
+    cv.addEventListener('pointercancel',function(){ aiming=false; aimPoint=null; });
+    cv.addEventListener('touchstart',function(e){ onDown(e); },{passive:false});
+    cv.addEventListener('touchmove',function(e){ onMove(e); },{passive:false});
+    cv.addEventListener('touchend',function(e){ onUp(e); },{passive:false});
+  }
+  var pvp=el('btnPvp'); if(pvp) pvp.addEventListener('click',function(){ startMatch('pvp'); });
+  var cpu=el('btnCpu'); if(cpu) cpu.addEventListener('click',function(){ startMatch('cpu'); });
+  var res=el('btnResume'); if(res) res.addEventListener('click',function(){ resumeMatch(); });
+  var help=el('btnHelp'); if(help) help.addEventListener('click',function(){ showView('help'); });
+  var hb=el('btnHelpBack'); if(hb) hb.addEventListener('click',function(){ showView('menu'); });
+  var sm=el('btnShopMenu'); if(sm) sm.addEventListener('click',function(){ showView('shop'); });
+  var st=el('btnShopTop'); if(st) st.addEventListener('click',function(){ showView('shop'); });
+  var back=el('btnShopBack'); if(back) back.addEventListener('click',function(){ showView(currentView==='shop'?'menu':'menu'); });
+  var tabC=el('tabCue'); if(tabC) tabC.addEventListener('click',function(){ shopTab='cue'; renderShop(); });
+  var tabT=el('tabTako'); if(tabT) tabT.addEventListener('click',function(){ shopTab='tako'; renderShop(); });
+  var menu=el('btnMenu'); if(menu) menu.addEventListener('click',function(){ showView('menu'); });
+  var again=el('btnAgain'); if(again) again.addEventListener('click',function(){
+    var mode=state?state.mode:'cpu'; var lvl=state?state.cpuLevel:save.cpu;
+    newMatch(mode,lvl); showView('game'); fitCanvas(); updateHud();
+  });
+  var tm=el('btnToMenu'); if(tm) tm.addEventListener('click',function(){ hideOverlay(); showView('menu'); });
+  var quit=el('btnQuit'); if(quit) quit.addEventListener('click',function(){
+    if(cpuTimer){ clearTimeout(cpuTimer); cpuTimer=null; }
+    hideOverlay(); showView('menu');
+  });
+  var lv=document.querySelectorAll('.lvlrow button[data-lvl]');
+  for(var i=0;i<lv.length;i++){
+    (function(btn){
+      btn.addEventListener('click',function(){
+        save.cpu=btn.getAttribute('data-lvl'); persist(); refreshMenu();
+        toast('CPU LEVEL: '+save.cpu.toUpperCase());
+      });
+    })(lv[i]);
+  }
+  window.addEventListener('resize',function(){ fitCanvas(); });
+  window.addEventListener('keydown',function(e){
+    if(!state||state.phase!=='aim'||currentView!=='game') return;
+    if(state.mode==='cpu'&&state.turn===1) return;
+    var cue=balls[0];
+    if(e.key===' '&&aimPoint){
+      shoot(Math.atan2(aimPoint.y-cue.y,aimPoint.x-cue.x),aimPower(),null);
+      e.preventDefault();
+    }
+  });
+}
+
+/* ---------------- debug/test surface ---------------- */
+window.Pool8={
+  get state(){ return state; },
+  get balls(){ return balls; },
+  get shot(){ return shot; },
+  WORLD:WORLD,R:R,POCKETS:POCKETS,CUE_START:CUE_START,
+  CUES:CUES,TAKOS:TAKOS,
+  newMatch:newMatch,resumeMatch:resumeMatch,shoot:shoot,update:update,
+  planShot:planShot,cpuTurn:cpuTurn,placeCue:placeCue,legalTargets:legalTargets,
+  buyItem:buyItem,renderShop:renderShop,showView:showView,refreshMenu:refreshMenu,
+  saveState:function(){ return save; },
+  persist:persist,
+  reloadSave:function(){ save=loadSave(); updateHud(); refreshMenu(); return save; },
+  getSave:function(){ return save; },
+  setCoins:function(v){ save.coins=Math.max(0,Math.round(v)); persist(); updateHud(); refreshMenu(); renderShop(); },
+  settle:function(maxSteps){
+    var n=0; maxSteps=maxSteps||9000;
+    while(state&&state.phase==='shooting'&&n<maxSteps){ update(1/120); n++; }
+    return n;
+  },
+  setAutoCpu:function(v){ autoCpu=!!v; if(!v&&cpuTimer){ clearTimeout(cpuTimer); cpuTimer=null; } },
+  aiReady:function(){ return autoCpu; },
+  simShot:function(angle,power){ shoot(angle,power,null); return window.Pool8.settle(); },
+  tick:function(dt){ update(dt||1/120); },
+  say:say,
+  reset:function(){ newMatch('pvp'); },
+  seed:function(v){ seed=v|0; }
+};
+
+/* ---------------- boot ---------------- */
+function boot(){
+  wire();
+  fitCanvas();
+  refreshMenu();
+  updateHud();
+  setText('coinsTop',String(save.coins));
+  showView('menu');
+  running=true;
+  lastT=0;
+  requestAnimationFrame(frame);
+}
+boot();
+
+})();
+</script>
+</body>
+</html>

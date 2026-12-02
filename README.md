@@ -26,6 +26,8 @@ Client-side checks — obstacles, not security.
 - `gc-v5.html` / `api-v5.php` — chat + backend, KDL skin, storm and sky.
 - `aurora-v4.html`, `Aurora.html`, `api-free.php`, `worker-free.js` — Aurora + FreeModel relay.
 - `pindutan-v18.html` — current Pindutan build; the human-vs-human rival board is finally visible.
+- `armstrong.html` — Kingdom Rush build, 12 MB self-contained (no CDN beacon), listed in the hub as **Armstrong**.
+- `8-ballers.html` — 8-ball pool: 1v1 hot-seat and vs CPU, coins, cue/tako shop, saved progress and resumable match.
 - `labs/td-v6.html` — current Pixel Orcs tower defense with embedded field-guide art, self-contained canvas game.
 - `labs/` — TD v6, TD v5/v6 design art, Pindutan design refs, Call Spider, transcript extension, auto-clicker APK.
 - `agent-widget.js`, `api-ai.php`, `agent-demo.html` — floating agent.
@@ -34,6 +36,8 @@ Client-side checks — obstacles, not security.
 
 ## Changes
 
+- **Armstrong replaced, 8 Ballers added.** `armstrong.html` is the new Kingdom Rush build (the saved hub card keeps the name **Armstrong**), and `8-ballers.html` sits directly under it as **8 Ballers**. Both are injected into saved grids once, so a card you delete stays deleted.
+- **Launcher boots the saved grid now.** An already-unlocked launcher painted `DEFAULT_APPS` because the card tables are `const`s read before initialisation; the first paint is deferred one tick, so saved names/order (Armstrong included) survive a reload.
 - **Repo public, no Pages site.** `has_pages: false` — nothing published on `github.io`.
 - **Old builds moved to `previous/`.** Current work stays in the root/labs; v18 supersedes Pindutan v17, TD v6 supersedes v5, and v14-v17/Fortress/Castle Defense are archived.
 - **Live-site fixes.** Bardagulan → `gc-v5.html`, Aurora → `Aurora.html`; saved grids upgraded off dead `gc.html` / `aurora-v4.html`. Launcher must sit in the host **root** — `/labs/index.html` breaks its relative cards.
@@ -50,4 +54,4 @@ Client-side checks — obstacles, not security.
 
 ## Checks
 
-Node/jsdom: chat 71/37/41/14/11, skin 31, launcher 70, Aurora 49+54, Pindutan v18 16 + two-client 12, TD v6 37 + flow 7. PHP parsed with a grammar, CSS through PostCSS. Live check: `api-v5.php?action=health` ok; chat, Arena diag, Pindutan v18, TD v6, Aurora, TNS and Collectibles load.
+Node/jsdom: chat 71/37/41/14/11, skin 31, launcher 70, Aurora 49+54, Pindutan v18 16 + two-client 12, TD v6 37 + flow 7. 8 Ballers 103 + hub 33 (run 3×, 0 fails); Armstrong boots with 0 JS errors. PHP parsed with a grammar, CSS through PostCSS. Live check: `api-v5.php?action=health` ok; chat, Arena diag, Pindutan v18, TD v6, Aurora, TNS and Collectibles load.

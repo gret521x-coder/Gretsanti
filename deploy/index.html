@@ -657,7 +657,9 @@
         { code: "PLD-03", icon: "💎", title: "Collectibles", desc: "Collectibles vault", url: "https://aidekupal.unaux.com/Screenshot.html", newTab: true },
         { code: "PLD-04", icon: "💬", title: "Bardagulan", desc: "Online Rambulan", url: "https://aidekupal.unaux.com/gc-v5.html", newTab: true, lock: true },
         { code: "PLD-05", icon: "🛰️", title: "OpenRouter Console", desc: "Telemetry & credits", url: "https://openrouter.ai/settings/keys", newTab: true },
-        { code: "PLD-06", icon: "🌌", title: "Aurora", desc: "Aurora command module", url: "aurora-v4.html", newTab: true }
+        { code: "PLD-06", icon: "🌌", title: "Aurora", desc: "Aurora command module", url: "aurora-v4.html", newTab: true },
+        { code: "PLD-07", icon: "🏰", title: "Armstrong", desc: "Kingdom defense · new build", url: "armstrong.html", newTab: true },
+        { code: "PLD-08", icon: "🎱", title: "8 Ballers", desc: "8-ball pool · 1v1 / vs CPU", url: "8-ballers.html", newTab: true }
     ];
 
     // Pindutan now opens the runner (pindutan-run.html), which reads the build feed
@@ -671,7 +673,7 @@
 
     // Saved grids keep whatever filenames they were stored with — move the pages
     // that were renamed so an existing localStorage still opens the live ones.
-    const APP_URL_UPGRADES = { "gc.html": "https://aidekupal.unaux.com/gc-v5.html", "gc-v5.html": "https://aidekupal.unaux.com/gc-v5.html", "Screenshot.html": "https://aidekupal.unaux.com/Screenshot.html", "Aurora.html": "aurora-v4.html", "pindutan.html": PINDUTAN_RUN_URL, "https://aidekupal.unaux.com/pindutan.html": PINDUTAN_RUN_URL, "labs/pindutan-v21.html": PINDUTAN_RUN_URL, "labs/pindutan-v20.html": PINDUTAN_RUN_URL, "labs/pindutan-v18.html": PINDUTAN_RUN_URL, "pindutan-v21.html": PINDUTAN_RUN_URL, "pindutan-v20.html": PINDUTAN_RUN_URL, "pindutan-v18.html": PINDUTAN_RUN_URL };
+    const APP_URL_UPGRADES = { "gc.html": "https://aidekupal.unaux.com/gc-v5.html", "gc-v5.html": "https://aidekupal.unaux.com/gc-v5.html", "Screenshot.html": "https://aidekupal.unaux.com/Screenshot.html", "Aurora.html": "aurora-v4.html", "kingdom-rush.html": "armstrong.html", "armstrong-v1.html": "armstrong.html", "Armstrong.html": "armstrong.html", "pindutan.html": PINDUTAN_RUN_URL, "https://aidekupal.unaux.com/pindutan.html": PINDUTAN_RUN_URL, "labs/pindutan-v21.html": PINDUTAN_RUN_URL, "labs/pindutan-v20.html": PINDUTAN_RUN_URL, "labs/pindutan-v18.html": PINDUTAN_RUN_URL, "pindutan-v21.html": PINDUTAN_RUN_URL, "pindutan-v20.html": PINDUTAN_RUN_URL, "pindutan-v18.html": PINDUTAN_RUN_URL };
 
     let missionStart = Date.now();
     let pendingBardagulanUrl = null;
@@ -689,7 +691,11 @@
     // PERSISTENT UNLOCK
     // =========================================================================
     if (localStorage.getItem("kdl_unlocked_v11") === "true") {
-        showDashboard();
+        /* defer one tick: the cards/URL tables further down are consts, and
+           reading them during the first parse throws (TDZ) — that made an
+           already-unlocked launcher paint the default grid instead of the
+           user's saved one */
+        setTimeout(showDashboard, 0);
     }
 
     function toggleHint() {
@@ -811,6 +817,13 @@
     // =========================================================================
     // Saved grids keep whatever filenames they were stored with — the tables above
     // move them, so an existing localStorage still opens the live pages.
+    /* next free payload number for injected cards */
+    function nextAppCode(apps) {
+        const nums = apps.map(app => app && /^PLD-(\d+)$/.exec(app.code || "")).filter(Boolean).map(m => Number(m[1]));
+        const n = nums.length ? Math.max.apply(null, nums) + 1 : 1;
+        return "PLD-" + String(n).padStart(2, "0");
+    }
+
     function upgradeAppLinks(apps) {
         let touched = false;
         apps.forEach(app => {
@@ -826,6 +839,25 @@
                 touched = true;
             }
         });
+        /* Armstrong + 8 Ballers — one-time, so a card the user deletes stays deleted */
+        if (localStorage.getItem("kdl_games_ball_v1") !== "1") {
+            let idx = apps.findIndex(app => app && (/armstrong/i.test(app.title || "") || /armstrong|kingdom-rush/i.test(app.url || "")));
+            if (idx < 0) {
+                apps.push({ code: nextAppCode(apps), icon: "🏰", title: "Armstrong",
+                            desc: "Kingdom defense · new build", url: "armstrong.html", newTab: true });
+                idx = apps.length - 1;
+            } else {
+                apps[idx].title = "Armstrong";
+                apps[idx].url = "armstrong.html";
+                if (!apps[idx].icon) apps[idx].icon = "🏰";
+            }
+            if (!apps.some(app => app && app.url === "8-ballers.html")) {
+                apps.splice(idx + 1, 0, { code: nextAppCode(apps), icon: "🎱", title: "8 Ballers",
+                                          desc: "8-ball pool · 1v1 / vs CPU", url: "8-ballers.html", newTab: true });
+            }
+            localStorage.setItem("kdl_games_ball_v1", "1");
+            touched = true;
+        }
         if (touched) localStorage.setItem("kdl_spacex_apps_v11", JSON.stringify(apps));
         return apps;
     }

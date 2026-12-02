@@ -4,3 +4,6 @@ htdocs*.zip
 
 # web reference images pulled while designing — never shipped
 image-search/
+
+# jsdom pool/hub test harness — scripts live in the repo, deps do not
+.arena-tests/node_modules/

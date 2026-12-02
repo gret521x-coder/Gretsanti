@@ -1,6 +1,6 @@
 {
   "build": "v32",
-  "html": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html",
+  "html": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/pindutan.html",
   "arena": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-v21.html",
   "chess": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html",
   "chessBuild": "c6",
@@ -8,12 +8,12 @@
   "threeBuild": "m3",
   "fortress": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/fortress.html",
   "fortressBuild": "f5",
-  "armstrong": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/armstrong.html",
+  "armstrong": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/armstrong.html",
   "armstrongBuild": "a3",
-  "ballers": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/8-ballers.html",
+  "ballers": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/8-ballers.html",
   "ballersBuild": "b1",
-  "menu": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html",
+  "menu": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/pindutan.html",
   "menuBuild": "m17",
-  "note": "The first runner reads this file and opens html: the six-chair hub. arena/(build) is Pindutan, chess/(chessBuild) is Chess, three/(threeBuild) is Zumang, fortress/(fortressBuild) is Fortress, armstrong/(armstrongBuild) is the Kingdom Rush defence (single-file, every image embedded), and ballers/(ballersBuild) is 8 Ballers, the 8-ball pool with 1v1 and the CPU, coins and a cue/tako shop. menu/menuBuild let the hub keep itself current. The hub asks for the password before any game opens. To publish a new build: put it on main, then bump the matching tag here — and upload the file it names to the host root if you also want the hosted copy to have it. Set \"ladder\" to a full https address to move the leaderboard to a host of its own; leave it empty to keep api-leaderboard.php on aidekupal.unaux.com.",
+  "note": "Dev feed on the work branch: it opens html (the six-chair hub in this branch) and names all six chairs, so pindutan-run shows the new Armstrong and 8 Ballers before anything is merged. Flip html/menu/armstrong/ballers to the main URLs when this branch lands on main. arena/(build) Pindutan, chess/(chessBuild) Chess, three/(threeBuild) Zumang, fortress/(fortressBuild) Fortress, armstrong/(armstrongBuild) the Kingdom Rush defence, ballers/(ballersBuild) 8 Ballers. menu/menuBuild keep the hub itself current. The hub asks for the password before any game opens. To publish: push the build, then bump the matching tag here.",
   "ladder": "https://pindutan-ladder.pindutan-ladder1x.workers.dev/"
 }

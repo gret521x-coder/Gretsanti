@@ -39,7 +39,9 @@ Client-side checks — obstacles, not security.
 
 ## Changes
 
-- **Hub carries the new games.** `pindutan.html` (m17) adds the 8 Ballers chair under Armstrong and points the Armstrong chair at the new build, local file first then GitHub. `pindutan-run.html` still pulls whatever `main` names, so it shows these chairs once this hub is on `main`.
+- **Hub carries the new games.** `pindutan.html` (m17) adds the 8 Ballers chair under Armstrong and points the Armstrong chair at the new build, local file first then GitHub.
+- **`pindutan-run` shows them now, not after the merge.** The runner and the hub both read two feeds in order — this branch's `labs/pindutan-build.json` first, then `main` — so a chair appears as soon as its file is pushed to the branch. Same for the hub's own self-update. Once this branch lands on `main`, the first address just stops answering and the second carries on; nothing to edit. The branch feed names all six chairs and its `html`/`menu`/`armstrong`/`ballers` URLs are the branch copies.
+- **New checks.** `.arena-tests/chain.js` walks runner → branch feed → branch hub → six tiles → `hub m17` → 8 Ballers → main-feed fallback → Armstrong → hosted case (16/16); `probe-hosted.js` opens the hub with no files beside it and expects the game from the branch URL.
 - **Armstrong replaced, 8 Ballers added.** `armstrong.html` is the new Kingdom Rush build (the saved hub card keeps the name **Armstrong**), and `8-ballers.html` sits directly under it as **8 Ballers**. Both are injected into saved grids once, so a card you delete stays deleted.
 - **Launcher boots the saved grid now.** An already-unlocked launcher painted `DEFAULT_APPS` because the card tables are `const`s read before initialisation; the first paint is deferred one tick, so saved names/order (Armstrong included) survive a reload.
 - **Repo public, no Pages site.** `has_pages: false` — nothing published on `github.io`.

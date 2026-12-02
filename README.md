@@ -307,6 +307,11 @@ All suites run in Node with jsdom, no browser needed.
 - **Chat v5** — 71 · **v4 features** 37 · **v3 features** 41 · **API errors** 14 · **Pages** 11
 - **Chat skin and sky** — 31: palette, square corners, mono caps, storm on send and arrival, canvas seeds
   stars and satellites, loop runs, survives a missing canvas, gone under reduced motion
+- **Pindutan hub and the two new chairs** — `chain` 30 (the shipped wiring: the feed names six chairs on
+  `main`, `hub m17` reads it, `pindutan-run.html` opens it, six whole game files), `maincase` 23 (main as the
+  only source: runner → six chairs, 8 Ballers and Armstrong fetched from `main`, the password gate, a folder
+  copy opening the file next door first), `hub2` 22 (both launchers, fresh and saved grids), `hub3` 16,
+  `localrun` 9, and 8 Ballers' own t1-t6 (136 checks × 5 runs)
 - **Launcher** — 70: every card resolves to the PHP host, `Aurora.html` found when `aurora-v4.html` is
   missing, refused probe never read as missing, chosen name remembered
 - **Pindutan v22** — 236: engine, glance rules, rooms over four paths, the lobby (created by KDL under the

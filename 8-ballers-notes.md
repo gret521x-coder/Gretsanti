@@ -50,7 +50,33 @@ Aim reduces shot wobble (`0.016 rad ÷ (cue aim × tako aim)`); power scales the
 `match` stores the 16 balls plus turn/groups/open-table/shots, so **RESUME MATCH** restores the rack after a refresh or a closed tab. A malformed save is repaired on load (bad coins/arrays reset, unusable match dropped).
 
 ## Physics
-Fixed 120 Hz step with 6 sub-steps, linear friction 520 u/s², stop threshold 7 u/s, ball restitution 0.96, rail 0.90. Pockets swallow at 18 u. A ball only leaves the playing rectangle through a pocket mouth — its centre crossing the cushion line pots it — so nothing can rest half outside the table. Balls that end a shot overlapping (pushed into a pocket jaw) are separated afterwards, and the cue ball respawns on the first free spot instead of on top of another ball.
+A fixed 360 Hz clock (`SUB_DT`) driven by an accumulator, so a 144 Hz phone and a 30 fps tab
+simulate the same table; at most 40 sub-steps per frame and the accumulator is dropped past that,
+so a stalled tab resumes instead of fast-forwarding. Linear cloth friction 520 u/s², stop threshold
+7 u/s, ball restitution 0.96, cushion 0.90 with a 0.982 drag along the rubber, and a 0.045
+tangential grip between two balls — that is what makes a thin cut throw slightly off the line
+instead of behaving like a mirror.
+
+Cushions now have **jaws**: the rail is skipped only inside a pocket mouth (`POCKET_R × 0.94`,
+never less than 1.35 ball radii), so a ball travelling along the rail into a corner is no longer
+bounced off an invisible wall one radius from the pocket — it enters the mouth and drops. Ball on
+ball is resolved twice per sub-step, so a break cannot leave a stuck overlap. Pockets swallow at
+18 u, and a ball only leaves the playing rectangle through a mouth (the centre crossing the
+cushion line pots it). Balls that end a shot overlapping are separated afterwards, and the cue
+ball respawns on the first free spot.
+
+## The table
+Drawn, not an image: walnut rail with a bevel, grain and seven brass sights a side, a green cloth
+with a woven tile, a lamp falloff and the cushion's shadow on the felt, rubber cushions whose nose
+sits exactly on the ball line, leather-lined pockets with a chrome rim cut into the rail, and the
+two markings a real table has (head string, foot spot). Balls read as spheres: body, stripe band,
+white number disc, a tight specular and a soft second highlight, each with a contact shadow.
+
+The rail lives in a 34-unit margin (`INSET`) that is **presentation only** — physics still runs in
+`0..WORLD`, and `toWorld()` takes the margin back out so a tap lands where the cloth is under the
+finger. The whole still picture is painted once into an offscreen canvas and blitted every frame
+(rebuilt on resize or a DPR change), so frame time goes on the balls; a shared test context
+(`octx === ctx`) falls back to painting live.
 
 ## Test coverage
 `t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · hub 33. **136 checks, run five times, zero failures**, plus a 1,200-random-shot probe (0 NaN, 0 balls outside the table, 0 resting overlaps, 0 stuck phases).

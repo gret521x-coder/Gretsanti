@@ -38,9 +38,13 @@ let A=boot();
   P.balls[0].x=500; P.balls[0].y=380;
   P.shoot(Math.PI/2,1); P.settle();
   ok('ball in hand after cue pot', P.state.ballInHand===true && P.state.turn===1);
-  cv.dispatchEvent(new w.MouseEvent('pointerdown',{clientX:300,clientY:120,bubbles:true}));
-  ok('tap places the cue ball', P.state.ballInHand===false && Math.abs(P.balls[0].x-300)<2 && Math.abs(P.balls[0].y-120)<2,
-     P.balls[0].x.toFixed(0)+','+P.balls[0].y.toFixed(0));
+  /* the table is drawn inside a wooden rail, so a tap is mapped back through it */
+  const tapX=300, tapY=120;
+  const worldFromTap={ x: tapX*(P.WORLD.w+2*P.INSET)/1000-P.INSET, y: tapY*(P.WORLD.h+2*P.INSET)/500-P.INSET };
+  cv.dispatchEvent(new w.MouseEvent('pointerdown',{clientX:tapX,clientY:tapY,bubbles:true}));
+  ok('tap places the cue ball', P.state.ballInHand===false &&
+     Math.abs(P.balls[0].x-worldFromTap.x)<2 && Math.abs(P.balls[0].y-worldFromTap.y)<2,
+     P.balls[0].x.toFixed(0)+','+P.balls[0].y.toFixed(0)+' want '+worldFromTap.x.toFixed(0)+','+worldFromTap.y.toFixed(0));
 
   // save a mid-match state for the resume test
   P.newMatch('cpu','pro');

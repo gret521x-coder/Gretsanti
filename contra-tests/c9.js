@@ -181,5 +181,6 @@ ok('the build tag names this revision', /r4/.test(d.getElementById('buildTag').t
 /* ---- nothing exploded ---- */
 ok('no page errors', A.errors.length===0, A.errors.join(' | '));
 console.log(fails?(fails+' FAILURES'):'ALL GOOD');
-process.exit(fails?1:0);
+/* let stdout drain before leaving, so a FAIL line can never be swallowed */
+process.stdout.write('',function(){ process.exit(fails?1:0); });
 })();

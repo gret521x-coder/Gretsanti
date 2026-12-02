@@ -117,5 +117,6 @@ ok('no page errors at all', P.errors.length===0, P.errors.slice(0,2).join(' | ')
 console.log('  honest runs: '+runs.map(r=>r.deaths+' deaths @ x'+r.maxX.toFixed(0)).join(' | '));
 P.close();
 console.log(fails?fails+' FAILURES':'ALL GOOD');
-process.exit(fails?1:0);
+/* let stdout drain before leaving, so a FAIL line can never be swallowed */
+process.stdout.write('',function(){ process.exit(fails?1:0); });
 })();

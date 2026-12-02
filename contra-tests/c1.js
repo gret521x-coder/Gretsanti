@@ -81,4 +81,5 @@ ok('the frame is not blank', lit>2000, lit+' lit samples');
 ok('no errors after a full frame', P.errors.length===0, P.errors.slice(0,2).join(' | '));
 P.close();
 console.log(fails?fails+' FAILURES':'ALL GOOD');
-process.exit(fails?1:0);
+/* let stdout drain before leaving, so a FAIL line can never be swallowed */
+process.stdout.write('',function(){ process.exit(fails?1:0); });

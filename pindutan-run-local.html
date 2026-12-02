@@ -97,8 +97,8 @@
     </div>
 
     <p class="tiny" id="tiny">
-      This page holds no game code. It reads <b>labs/pindutan-build-local.json</b>
-      in <b>this checkout</b> and loads <b>pindutan.html</b> — the six-chair hub with the new
+      This page holds no game code. It reads <b>labs/pindutan-build.json</b>
+      (the same feed <b>main</b> uses) and loads <b>pindutan.html</b> from <b>this checkout</b> — the six-chair hub with the new
       Armstrong build and 8 Ballers. Serve the folder over http, not file://.
     </p>
   </main>
@@ -109,8 +109,10 @@
   (function () {
     "use strict";
 
-    /* LOCAL dev copy: same runner, but the feed is the one in this checkout */
-    var FEED = "./labs/pindutan-build-local.json";
+    /* LOCAL dev copy: same runner, same feed file as main — but the hub it
+       opens is the one in this checkout, so the new chairs open from disk. */
+    var FEED = "./labs/pindutan-build.json";
+    var LOCAL_HUB = "./pindutan.html";
     var FALLBACK_HTML = "./pindutan.html";
     var MIN_BYTES = 20000;
 
@@ -182,6 +184,7 @@
         var feed = {};
         try { feed = JSON.parse(raw); } catch (e) { feed = {}; }
         var build = String((feed && feed.build) || "").trim();
+        if (feed && feed.html) feed.html = LOCAL_HUB;      /* local copy wins */
         var url = (feed && feed.html) || FALLBACK_HTML;
         if (!build) build = "the newest build";
         document.title = "Pindutan " + build;

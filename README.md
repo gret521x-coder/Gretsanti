@@ -27,7 +27,8 @@ Client-side checks — obstacles, not security.
 - `aurora-v4.html`, `Aurora.html`, `api-free.php`, `worker-free.js` — Aurora + FreeModel relay.
 - `pindutan-v18.html` — current Pindutan build; the human-vs-human rival board is finally visible.
 - `armstrong.html` — Kingdom Rush build, 12 MB self-contained (no CDN beacon), listed in the hub as **Armstrong**.
-- `pindutan-run-local.html` + `labs/pindutan-build-local.json` — the runner pointed at this checkout instead of `main`; serve the folder and it opens the six-chair hub, so the new chairs test offline.
+- `pindutan-run-local.html` — the runner reading this checkout's `labs/pindutan-build.json` and opening `pindutan.html` locally; serve the folder to test the new chairs offline.
+- `labs/pindutan-build.json` — the feed: `armstrong` now the new build (`a3`), plus `ballers` (`b1`) for 8 Ballers and `menuBuild` `m17`.
 - `pindutan.html` — the game hub (six chairs: Pindutan, Chess, Zumang, Fortress, Armstrong, 8 Ballers). Password `kupal`, feed-driven, and the two newest chairs open the file beside it first, so it works offline.
 - `8-ballers.html` — 8-ball pool: 1v1 hot-seat and vs CPU, coins, cue/tako shop, saved progress and resumable match.
 - `labs/td-v6.html` — current Pixel Orcs tower defense with embedded field-guide art, self-contained canvas game.

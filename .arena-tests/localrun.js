@@ -31,7 +31,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
   const A=boot('pindutan-run-local.html');
   await sleep(250);
-  ok('local runner read the local feed', A.hits.some(h=>/pindutan-build-local\.json$/.test(h)), A.hits.join(' , '));
+  ok('local runner read the canonical feed', A.hits.some(h=>/labs\/pindutan-build\.json$/.test(h)), A.hits.join(' , '));
   ok('local runner fetched the local hub', A.hits.some(h=>/pindutan\.html$/.test(h)));
   ok('the six-chair hub took over', A.d.querySelectorAll('.tile').length===6, 'tiles='+A.d.querySelectorAll('.tile').length);
   ok('hub says m17', /m17/.test(A.d.getElementById('deckBuild')?A.d.getElementById('deckBuild').textContent:'') || /m17/.test(A.d.body.innerHTML), A.d.getElementById('deckBuild')&&A.d.getElementById('deckBuild').textContent);

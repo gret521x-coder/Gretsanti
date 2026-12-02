@@ -412,29 +412,52 @@ function substep(h){
     }
     b.x+=b.vx*h; b.y+=b.vy*h;
   }
-  /* cushions — but a ball inside a pocket mouth has no cushion to hit */
+  /* pockets first: a centre inside the hole is gone */
+  for(i=0;i<balls.length;i++){
+    b=balls[i];
+    if(b.potted) continue;
+    for(var p0=0;p0<POCKETS.length;p0++){
+      var pk0=POCKETS[p0];
+      if(Math.hypot(b.x-pk0[0],b.y-pk0[1])<POCKET_R-3){ potBall(b); break; }
+    }
+  }
+  /* cushions — and the jaws, so a mouth bounces a bad line instead of swallowing
+     the table: a ball only gets past the cushion line inside a mouth, and there
+     the jaw either lets it drop or throws it back out. */
   for(i=0;i<balls.length;i++){
     b=balls[i];
     if(b.potted) continue;
     var x=b.x, y=b.y;
     var mouth=Math.max(POCKET_R*0.94, R*1.35);
-    var inTopMouth = y < R && (x < mouth || x > WORLD.w-mouth || Math.abs(x-WORLD.w/2) < mouth);
-    var inBotMouth = y > WORLD.h-R && (x < mouth || x > WORLD.w-mouth || Math.abs(x-WORLD.w/2) < mouth);
-    var inLeftMouth = x < R && (y < mouth || y > WORLD.h-mouth);
-    var inRightMouth = x > WORLD.w-R && (y < mouth || y > WORLD.h-mouth);
-    if(!inLeftMouth && b.x<R){ b.x=R; if(b.vx<0){ b.vx=-b.vx*RAIL; b.vy*=RAIL_TANGENT; } }
-    if(!inRightMouth && b.x>WORLD.w-R){ b.x=WORLD.w-R; if(b.vx>0){ b.vx=-b.vx*RAIL; b.vy*=RAIL_TANGENT; } }
-    if(!inTopMouth && b.y<R){ b.y=R; if(b.vy<0){ b.vy=-b.vy*RAIL; b.vx*=RAIL_TANGENT; } }
-    if(!inBotMouth && b.y>WORLD.h-R){ b.y=WORLD.h-R; if(b.vy>0){ b.vy=-b.vy*RAIL; b.vx*=RAIL_TANGENT; } }
-  }
-  /* pockets */
-  for(i=0;i<balls.length;i++){
-    b=balls[i];
-    if(b.potted) continue;
-    for(var p=0;p<POCKETS.length;p++){
-      var pk=POCKETS[p];
-      if(Math.hypot(b.x-pk[0],b.y-pk[1])<POCKET_R-3){ potBall(b); break; }
+    var inTopMouth = y<R && (x<mouth || x>WORLD.w-mouth || Math.abs(x-WORLD.w/2)<mouth);
+    var inBotMouth = y>WORLD.h-R && (x<mouth || x>WORLD.w-mouth || Math.abs(x-WORLD.w/2)<mouth);
+    var inLeftMouth = x<R && (y<mouth || y>WORLD.h-mouth);
+    var inRightMouth = x>WORLD.w-R && (y<mouth || y>WORLD.h-mouth);
+    if(inTopMouth||inBotMouth||inLeftMouth||inRightMouth){
+      /* the jaw: nearest pocket, push back out to the mouth line, bounce the speed */
+      var near=null, nd=1e9;
+      for(var pw=0;pw<POCKETS.length;pw++){
+        var dp=Math.hypot(x-POCKETS[pw][0],y-POCKETS[pw][1]);
+        if(dp<nd){ nd=dp; near=POCKETS[pw]; }
+      }
+      /* only a ball *leaving* the pocket is turned away — one on its way in has to
+         pass, or the mouth would work like a lid and nothing would ever drop */
+      var need=POCKET_R+R*0.25;
+      if(near && nd>0 && nd<need){
+        var jx=(x-near[0])/nd, jy=(y-near[1])/nd;
+        var vj=b.vx*jx+b.vy*jy;
+        if(vj>=0){
+          b.x=near[0]+jx*need; b.y=near[1]+jy*need;
+          b.vx-=1.4*vj*jx; b.vy-=1.4*vj*jy;
+          b.vx*=0.92; b.vy*=0.92;
+        }
+      }
+      continue;
     }
+    if(b.x<R){ b.x=R; if(b.vx<0){ b.vx=-b.vx*RAIL; b.vy*=RAIL_TANGENT; } }
+    if(b.x>WORLD.w-R){ b.x=WORLD.w-R; if(b.vx>0){ b.vx=-b.vx*RAIL; b.vy*=RAIL_TANGENT; } }
+    if(b.y<R){ b.y=R; if(b.vy<0){ b.vy=-b.vy*RAIL; b.vx*=RAIL_TANGENT; } }
+    if(b.y>WORLD.h-R){ b.y=WORLD.h-R; if(b.vy>0){ b.vy=-b.vy*RAIL; b.vx*=RAIL_TANGENT; } }
   }
   /* a ball only leaves the table through a pocket */
   for(i=0;i<balls.length;i++){
@@ -953,7 +976,7 @@ function fitCanvas(){
   var w=(rect&&rect.width>40)?rect.width:900;
   var dpr=Math.min(window.devicePixelRatio||1,2);
   cv.width=Math.round(w*dpr);
-  cv.height=Math.round(w*dpr*WORLD.h/WORLD.w);
+  cv.height=Math.round(w*dpr*(WORLD.h+2*INSET)/(WORLD.w+2*INSET));
 }
 function ballRadiusPx(){ return R; }
 
@@ -1011,10 +1034,14 @@ function drawTable(){
   if(!clothTile) makeClothTile();
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,cv.width,cv.height);
+  var cached=false;
   if(buildTableCache()){
-    try{ ctx.drawImage(tableCache,0,0); return; }catch(e){ }
+    try{ ctx.drawImage(tableCache,0,0); cached=true; }catch(e){ cached=false; }
   }
-  paintTable();
+  if(!cached) paintTable();
+  /* the blit is in device pixels; the balls and the cue are in world units, so the
+     table transform has to be back on before anything else is drawn */
+  setTable();
 }
 function paintTable(){
   setTable();
@@ -1553,6 +1580,7 @@ window.Pool8={
   reloadSave:function(){ save=loadSave(); updateHud(); refreshMenu(); return save; },
   getSave:function(){ return save; },
   setCoins:function(v){ save.coins=Math.max(0,Math.round(v)); persist(); updateHud(); refreshMenu(); renderShop(); },
+  render:render,
   settle:function(maxSteps){
     var n=0; maxSteps=maxSteps||9000;
     while(state&&state.phase==='shooting'&&n<maxSteps){ update(1/120); n++; }

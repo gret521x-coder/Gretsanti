@@ -57,9 +57,11 @@ so a stalled tab resumes instead of fast-forwarding. Linear cloth friction 520 u
 tangential grip between two balls — that is what makes a thin cut throw slightly off the line
 instead of behaving like a mirror.
 
-Cushions now have **jaws**: the rail is skipped only inside a pocket mouth (`POCKET_R × 0.94`,
-never less than 1.35 ball radii), so a ball travelling along the rail into a corner is no longer
-bounced off an invisible wall one radius from the pocket — it enters the mouth and drops. Ball on
+Cushions have **jaws**: inside a mouth (`POCKET_R × 0.94`, never less than 1.35 ball radii) the
+straight rail is skipped, so a ball running along the cushion into a corner enters the mouth
+instead of bouncing off an invisible wall. The jaw itself only turns away a ball that is *leaving*
+the pocket (radial velocity ≥ 0, pushed back out to `POCKET_R + R/4` with a 0.4 bounce); one on its
+way in is never touched, or the mouth would act like a lid and nothing would ever drop. Ball on
 ball is resolved twice per sub-step, so a break cannot leave a stuck overlap. Pockets swallow at
 18 u, and a ball only leaves the playing rectangle through a mouth (the centre crossing the
 cushion line pots it). Balls that end a shot overlapping are separated afterwards, and the cue
@@ -73,10 +75,22 @@ two markings a real table has (head string, foot spot). Balls read as spheres: b
 white number disc, a tight specular and a soft second highlight, each with a contact shadow.
 
 The rail lives in a 34-unit margin (`INSET`) that is **presentation only** — physics still runs in
-`0..WORLD`, and `toWorld()` takes the margin back out so a tap lands where the cloth is under the
-finger. The whole still picture is painted once into an offscreen canvas and blitted every frame
-(rebuilt on resize or a DPR change), so frame time goes on the balls; a shared test context
-(`octx === ctx`) falls back to painting live.
+`0..WORLD`, `toWorld()` takes the margin back out so a tap lands where the cloth is under the
+finger, and the canvas aspect is `(WORLD.h + 2·INSET)/(WORLD.w + 2·INSET)` so the rail is never
+squeezed by the letterbox. The whole still picture is painted once into an offscreen canvas and
+blitted every frame (rebuilt on resize or a DPR change), so frame time goes on the balls; a shared
+test context (`octx === ctx`) falls back to painting live.
+
+**The blit has to reset the transform.** That is the one trap in here: a canvas is cleared and
+blitted at identity, but the balls, shadows and cue stick are drawn in world units, so the very
+next call after the `drawImage` must be `setTable()` again. Missing it draws all sixteen balls in
+raw device pixels in the top-left corner — the table looks completely empty and the cue has no
+stick, which is exactly the bug that was reported. `t7` (transform + draw calls) and `t9` (real
+pixels through the cached path) both fail loudly if it ever goes missing again.
 
 ## Test coverage
-`t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · hub 33. **136 checks, run five times, zero failures**, plus a 1,200-random-shot probe (0 NaN, 0 balls outside the table, 0 resting overlaps, 0 stuck phases).
+`t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · `t7` frame-level drawing: table transform, rail margin, 16 balls, shadows, cue + guide 8 · `t8` stray-ball geometry: 400 random shots, 24 rail-into-corner shots, rail-hugging sweeps, 46 cushion pushes, straight-in pots at all six pockets 7 · `t9` real pixels off a real canvas through the table cache: wood rail, cloth, cue ball, rack, cue stick, aim line 8 · hub 33. **159 checks, run three times back to back, zero failures**, plus a 1,200-random-shot probe (0 NaN, 0 balls outside the table, 0 resting overlaps, 0 stuck phases).
+
+`t7` and `t9` are the ones to keep: jsdom hands back one shared 2D context, which hides both the
+transform and the cache path, so `t7` records the calls and `t9` gives the table cache its own real
+canvas and reads the pixels back.

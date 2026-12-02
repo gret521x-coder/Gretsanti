@@ -14,12 +14,12 @@ const w=dom.window,d=w.document,P=w.Pool8;
 P.setAutoCpu(false);
 P.newMatch('cpu');
 P.showView('game');
-const cvEl=d.getElementById('table'); cvEl.width=1000; cvEl.height=500;
+const cvEl=d.getElementById('table'); cvEl.width=1000; cvEl.height=Math.round(1000*(500+2*P.INSET)/(1000+2*P.INSET));
 P.state.turn=0;
 // fake a pointer aim so the guide draws: use the exposed shooter path
 w.eval && 0;
 const cv=cvEl;
-cv.getBoundingClientRect=()=>({left:0,top:0,width:1000,height:500,right:1000,bottom:500});
+cv.getBoundingClientRect=()=>({left:0,top:0,width:1000,height:cvEl.height,right:1000,bottom:cvEl.height});
 cv.dispatchEvent(new w.MouseEvent('pointerdown',{clientX:300,clientY:250,bubbles:true}));
 cv.dispatchEvent(new w.MouseEvent('pointermove',{clientX:700,clientY:210,bubbles:true}));
 // run one frame to render

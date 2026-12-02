@@ -1697,9 +1697,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v32</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v33</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v32 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v33 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -1900,8 +1900,8 @@
         <span><b>Zumang</b><small>a marble shooter — match three before the snake reaches the skull</small></span>
         <span class="go">▶</span>
       </button>
-      <button class="game-chair" id="gameFortress">
-        <span><b>Fortress</b><small>pixel-orc tower defence — nine towers, eighteen monsters, a knight you can walk</small></span>
+      <button class="game-chair" id="gameCounter">
+        <span><b>Counter</b><small>run and gun — four missions, a boss at the end of every road</small></span>
         <span class="go">▶</span>
       </button>
       <p class="note" id="gamesNote" hidden></p>
@@ -2003,7 +2003,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v32";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v33";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const pageTimers = [];
     (function trackIntervals() {
@@ -6865,7 +6865,7 @@
     document.getElementById("gameOne").addEventListener("click", () => { closeGames(); });
     document.getElementById("gameChess").addEventListener("click", (e) => chairOpen("chess", e.currentTarget));
     document.getElementById("gameZumang").addEventListener("click", (e) => chairOpen("zumang", e.currentTarget));
-    document.getElementById("gameFortress").addEventListener("click", (e) => chairOpen("fortress", e.currentTarget));
+    document.getElementById("gameCounter").addEventListener("click", (e) => chairOpen("counter", e.currentTarget));
     try {
       const deckLink = document.getElementById("deckLink");
       if (deckLink) deckLink.href = DECK_URL;
@@ -7494,6 +7494,9 @@
     } catch (e) { }
 
     /* =========================================================
+       v33 — the fourth chair is Counter now: a run and gun with four missions
+       and a boss at the end of every road. Fortress keeps its file on main, but
+       the chair is the soldier's.
        v32 — God mode has two tabs: Ban / Kick, and a History of everyone who
        walked into the lobby, with the time this phone saw them.
        v31 — the feedback card is gone: the page is the game again, nothing else.
@@ -7509,7 +7512,7 @@
        v22.8 — the arena is the second runner.
        The first runner opens this page, so the other chairs live here:
        a Games pill in the header lists them. Pindutan is the one you are
-       looking at; Chess, Zumang and Fortress open from the same sheet, each
+       looking at; Chess, Zumang and Counter open from the same sheet, each
        read out of the feed by its own field and checked before it runs.
        The deck page still exists for anyone who wants the menu on its own.
        ========================================================= */
@@ -7520,8 +7523,8 @@
         url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html" },
       zumang: { field: "three", build: "threeBuild", marker: "ZUMANG-APP", label: "zumang",
         url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/zuma.html" },
-      fortress: { field: "fortress", build: "fortressBuild", marker: "FORTRESS-APP", label: "fortress",
-        url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/fortress.html" }
+      counter: { field: "counter", build: "counterBuild", marker: "COUNTER-APP", label: "counter",
+        url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/counter.html" }
     };
 
     /* one tap opens the game the feed points at — the same check the deck makes */

@@ -4,3 +4,6 @@ htdocs*.zip
 
 # web reference images pulled while designing — never shipped
 image-search/
+
+# the painted sources the counter plates were cut from — working files, never shipped
+labs/art/raw_*.png

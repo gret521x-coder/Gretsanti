@@ -192,7 +192,7 @@
     <div class="mark">Alpha</div>
     <div class="sub">the game hub · pick a game</div>
     <button class="strip" id="strip" title="Tap to look for a newer hub">
-      <span id="deckBuild">hub m15</span> · <span id="deckState">checking…</span> · arena <b id="arenaBuild">—</b>
+      <span id="deckBuild">hub m16</span> · <span id="deckState">checking…</span> · arena <b id="arenaBuild">—</b>
     </button>
 
     <div class="bar"><i id="bar"></i></div>
@@ -255,27 +255,40 @@
       <span class="go" id="threeGo">▶ Play</span>
     </button>
 
-    <button class="tile live" id="tile-fortress">
+    <button class="tile live" id="tile-counter">
       <span class="thumb" aria-hidden="true">
         <svg viewBox="0 0 24 24" role="presentation">
-          <rect class="b2" x="4"  y="9"  width="16" height="11" rx="1" />
-          <rect class="b1" x="4"  y="4"  width="4"  height="5" />
-          <rect class="b1" x="10" y="4"  width="4"  height="5" />
-          <rect class="b1" x="16" y="4"  width="4"  height="5" />
-          <rect class="b3" x="10.5" y="14" width="3" height="6" />
+          <rect class="b2" x="7"  y="3"  width="8"  height="7"  rx="1" />
+          <rect class="b1" x="5"  y="10" width="12" height="6"  rx="1" />
+          <rect class="b3" x="17" y="11" width="6"  height="2"  rx="1" />
+          <rect class="b1" x="7"  y="16" width="3"  height="5" />
+          <rect class="b1" x="12" y="16" width="3"  height="5" />
+          <rect class="b3" x="15" y="6"  width="2"  height="2" />
         </svg>
       </span>
       <span class="body">
-        <span class="name">Fortress</span>
-        <span class="desc">pixel-orc tower defence — nine towers, thirteen monsters, five maps that swap every
-            five waves, and flyers the cannons cannot touch</span>
-        <span class="meta"><span>9 TOWERS</span><span>13 MONSTERS</span><span>5 MAPS</span></span>
+        <span class="name">Counter</span>
+        <span class="desc">a four mission run and gun — beachhead, foundry, ruins, citadel. Jump the gaps,
+            shoot the pods for a better rifle, and put the boss at the end of every road down</span>
+        <span class="meta"><span>RUN &amp; GUN</span><span>4 MISSIONS</span><span>4 BOSSES</span></span>
       </span>
-      <span class="go" id="fortressGo">▶ Play</span>
+      <span class="go" id="counterGo">▶ Play</span>
     </button>
 
     <section class="panelbox">
       <h2>What changed</h2>
+      <h3><span class="day">DEC 02</span></h3>
+      <ul>
+        <li><b>The fourth chair is Counter now.</b> A Contra-style run and gun took Fortress's seat: four
+            missions — <b>beachhead</b>, <b>cinder foundry</b>, <b>verdant ruins</b>, <b>omega citadel</b> — a
+            boss at the end of every road, and a weapon pod drifting over each stretch of it. Everything is
+            drawn on a 320×180 screen except the four painted backdrops, which travel inside the file, so the
+            game looks the same offline, in a blob, or straight off main. Fortress has not been deleted: the
+            file is still on main, it just is not one of the four chairs.</li>
+        <li><b>The hub names it the way it names the rest.</b> <b>counterBuild</b> in the feed, the file
+            introduces itself as <b>counter c1</b>, and the hub refuses anything that is not a whole game
+            carrying its own tag.</li>
+      </ul>
       <h3><span class="day">NOV 30</span></h3>
       <ul>
         <li><b>The fourth chair opened: Fortress.</b> A pixel-orc tower defence sits beside the other three —
@@ -410,7 +423,7 @@
       <div class="rule"></div>
       <p style="margin-top:10px;">One thing worth saying plainly: all four chairs are games now, in one file
          each — <b>labs/pindutan-v21.html</b> for the arena, <b>labs/chess.html</b> for chess,
-         <b>labs/zuma.html</b> for Zumang and <b>labs/fortress.html</b> for Fortress. Each one carries its
+         <b>labs/zuma.html</b> for Zumang and <b>labs/counter.html</b> for Counter. Each one carries its
          own tag (<b>v29</b>, <b>c6</b>, <b>m3</b>, <b>f3</b>), and the file above is the only place those
          tags are compared. Rename a chair here and you rename it everywhere.</p>
     </section>
@@ -431,10 +444,10 @@
   var ARENA = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-v21.html";
   var CHESS = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html";
   var ZUMANG = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/zuma.html";
-  var FORT = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/fortress.html";
+  var COUNTER = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/counter.html";
   var HUB = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
   var MIN_BYTES = 20000;
-  var DECK = "m15";                /* this copy of the hub */
+  var DECK = "m16";                /* this copy of the hub */
   var DECK_APPLIED = "pindutan_deck_applied";   /* a hub that was just swapped in must not swap again */
   var MIN_DECK_BYTES = 3000;
 
@@ -450,8 +463,8 @@
   var chessGo = document.getElementById("chessGo");
   var threeTile = document.getElementById("tile-three");
   var threeGo = document.getElementById("threeGo");
-  var fortTile = document.getElementById("tile-fortress");
-  var fortGo = document.getElementById("fortressGo");
+  var counterTile = document.getElementById("tile-counter");
+  var counterGo = document.getElementById("counterGo");
 
   /* ---------- the way in: the password moved here from the game ----------
      crypto.subtle only exists on https:// and localhost — over a plain-http LAN
@@ -603,15 +616,15 @@
     openGame({ tile: threeTile, go: threeGo, label: "zumang", buildField: "threeBuild", urlField: "three",
       fallback: ZUMANG, marker: "ZUMANG-APP" });
   }
-  function openFort() {
-    openGame({ tile: fortTile, go: fortGo, label: "fortress", buildField: "fortressBuild", urlField: "fortress",
-      fallback: FORT, marker: "FORTRESS-APP" });
+  function openCounter() {
+    openGame({ tile: counterTile, go: counterGo, label: "counter", buildField: "counterBuild", urlField: "counter",
+      fallback: COUNTER, marker: "COUNTER-APP" });
   }
 
   tile.addEventListener("click", openArena);
   chessTile.addEventListener("click", openChess);
   threeTile.addEventListener("click", openThree);
-  fortTile.addEventListener("click", openFort);
+  counterTile.addEventListener("click", openCounter);
 
   /* any chair still waiting for its game */
   Array.prototype.forEach.call(document.querySelectorAll(".tile.tbd"), function (el) {

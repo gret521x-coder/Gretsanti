@@ -1,6 +1,6 @@
 {
   "build": "v32",
-  "html": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/pindutan.html",
+  "html": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html",
   "arena": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-v21.html",
   "chess": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html",
   "chessBuild": "c6",
@@ -8,12 +8,12 @@
   "threeBuild": "m3",
   "fortress": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/fortress.html",
   "fortressBuild": "f5",
-  "armstrong": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/armstrong.html",
+  "armstrong": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/armstrong.html",
   "armstrongBuild": "a3",
-  "ballers": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/8-ballers.html",
+  "ballers": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/8-ballers.html",
   "ballersBuild": "b1",
-  "menu": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/pindutan.html",
+  "menu": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html",
   "menuBuild": "m17",
-  "note": "Dev feed on the work branch: it opens html (the six-chair hub in this branch) and names all six chairs, so pindutan-run shows the new Armstrong and 8 Ballers before anything is merged. Flip html/menu/armstrong/ballers to the main URLs when this branch lands on main. arena/(build) Pindutan, chess/(chessBuild) Chess, three/(threeBuild) Zumang, fortress/(fortressBuild) Fortress, armstrong/(armstrongBuild) the Kingdom Rush defence, ballers/(ballersBuild) 8 Ballers. menu/menuBuild keep the hub itself current. The hub asks for the password before any game opens. To publish: push the build, then bump the matching tag here.",
+  "note": "main feed, ready to replace labs/pindutan-build.json. html/menu point at the six-chair hub (m17), armstrong at the Kingdom Rush defence (a3), ballers at 8 Ballers (b1). arena/(build) Pindutan, chess/(chessBuild) Chess, three/(threeBuild) Zumang, fortress/(fortressBuild) Fortress, armstrong/(armstrongBuild) a3, ballers/(ballersBuild) b1. menu/menuBuild keep the hub itself current. The hub asks for the password before any game opens. To publish a new build: upload it to main, then bump the matching tag here.",
   "ladder": "https://pindutan-ladder.pindutan-ladder1x.workers.dev/"
 }

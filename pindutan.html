@@ -488,13 +488,7 @@
 (function () {
   "use strict";
 
-  /* Two feeds, in order: the work branch first so a new chair shows up the moment
-     it is pushed, main second. Once this branch is merged, main answers the same
-     thing and the first line can go. */
-  var FEEDS = [
-    "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti/labs/pindutan-build.json",
-    "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json"
-  ];
+  var FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
   var ARENA = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-v21.html";
   var CHESS = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html";
   var ZUMANG = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/zuma.html";
@@ -608,9 +602,6 @@
     return viaXhr(url);
   }
 
-  /* the feed, from the first address that answers */
-  function feedText() { return fetchFirst(FEEDS); }
-
   /* try a list of addresses in order — the file next door, then the repo copy */
   function fetchFirst(urls) {
     var i = 0;
@@ -648,7 +639,7 @@
     var nowBuild = (opts && opts.tag) || "";
 
     /* the feed names every chair: ask it which file this one is today */
-    function fromFeed() { return feedText().then(function (raw) {
+    function fromFeed() { return fetchText(FEED).then(function (raw) {
       var feed = {};
       try { feed = JSON.parse(raw) || {}; } catch (e) { feed = {}; }
       wanted = String(feed[opts.buildField] || "").trim();
@@ -749,7 +740,7 @@
     if (applied === DECK) { deckSays("just updated", ""); return Promise.resolve({ state: "skipped" }); }
 
     deckSays("checking…", "busy");
-    return feedText().then(function (raw) {
+    return fetchText(FEED).then(function (raw) {
       var feed = {};
       try { feed = JSON.parse(raw) || {}; } catch (e) { feed = {}; }
       var arena = String(feed.build || "").trim();

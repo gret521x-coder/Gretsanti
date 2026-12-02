@@ -7,3 +7,6 @@ image-search/
 
 # jsdom pool/hub test harness — scripts live in the repo, deps do not
 .arena-tests/node_modules/
+
+# generation masters (regenerable, not runtime assets)
+armstrong/images/units/raw/

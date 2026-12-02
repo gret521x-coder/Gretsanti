@@ -1,6 +1,6 @@
 const fs=require('fs');const {JSDOM,VirtualConsole}=require('jsdom');
 const ROOT='/home/user/Gretsanti';
-const BR='https://raw.githubusercontent.com/gret521x-coder/Gretsanti/arena/893d9bb9-gretsanti';
+const BR='https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main';
 const MAIN='https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main';
 const vc=new VirtualConsole();const hits=[];const errors=[];
 vc.on('jsdomError',e=>errors.push(e.message.split('\n')[0]));

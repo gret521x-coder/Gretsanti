@@ -73,6 +73,11 @@
       border-color: var(--line); background: transparent; color: var(--mut);
       letter-spacing: 0.06em; text-transform: none; font-weight: 600;
     }
+    .btn.gold {
+      border-color: rgba(251, 191, 36, 0.5);
+      background: rgba(251, 191, 36, 0.12);
+      color: #fbbf24;
+    }
     .tiny {
       margin: 26px 0 0; font-size: 0.6rem; line-height: 1.6;
       color: var(--mut); opacity: 0.8;
@@ -92,6 +97,7 @@
     <p class="hint" id="hint" hidden></p>
 
     <div class="acts">
+      <button class="btn gold" id="armDirect">▶ Armstrong — direct</button>
       <button class="btn" id="again" hidden>Try again</button>
       <a class="btn ghost" id="hosted" href="https://aidekupal.unaux.com/pindutan.html" hidden>Open the hosted copy</a>
     </div>
@@ -99,7 +105,9 @@
     <p class="tiny" id="tiny">
       This page holds no game code. It reads <b>labs/pindutan-build.json</b> on the
       <b>main</b> branch, then loads the build that file names — so whatever is newest
-      in the repo is what runs here, every time.
+      in the repo is what runs here, every time. The gold button jumps straight into
+      <b>Armstrong</b>, the fifth chair; putting <b>#armstrong</b> after the address
+      does the same.
     </p>
   </main>
 
@@ -111,6 +119,7 @@
 
     var FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     var FALLBACK_HTML = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-v21.html";
+    var FALLBACK_ARM = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/armstrong-standalone.html";
     var MIN_BYTES = 20000;
 
     var line = document.getElementById("line");
@@ -118,6 +127,9 @@
     var again = document.getElementById("again");
     var hosted = document.getElementById("hosted");
     var bar = document.getElementById("bar");
+    var armDirect = document.getElementById("armDirect");
+    var armUrl = FALLBACK_ARM;      /* upgraded from the feed when it arrives */
+    var armWanted = false;          /* tapped before the hub finished loading */
 
     function bust(url) {
       return url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now();
@@ -182,6 +194,7 @@
         try { feed = JSON.parse(raw); } catch (e) { feed = {}; }
         var build = String((feed && feed.build) || "").trim();
         var url = (feed && feed.html) || FALLBACK_HTML;
+        if (feed && feed.armstrong) armUrl = feed.armstrong;
         if (!build) build = "the newest build";
         document.title = "Pindutan " + build;
         step("Newest build: " + build + " — loading it…", 46);
@@ -193,15 +206,39 @@
             html.indexOf("SELF-UPDATE") < 0) {
           throw new Error("the file that came back is not a whole game");
         }
+        if (armWanted) return;              /* Armstrong already on its way */
         step("Starting " + got.build + "…", 100);
         run(html);
       }).catch(function (e) {
-        fail(String((e && e.message) || e));
+        if (!armWanted) fail(String((e && e.message) || e));
       });
     }
 
+    /* Armstrong straight from the runner — same fetch-check-handover as the hub */
+    function loadArmstrong() {
+      armWanted = true;
+      armDirect.hidden = true;
+      again.hidden = true; hosted.hidden = true; hint.hidden = true;
+      bar.classList.remove("bad");
+      step("Loading Armstrong — Kingdom Rush tower defence…", 40);
+      fetchText(armUrl).then(function (html) {
+        if (html.length < MIN_BYTES ||
+            html.indexOf("</html>") < 0 ||
+            html.indexOf("ARMSTRONG-APP") < 0) {
+          throw new Error("the file that came back is not a whole game");
+        }
+        step("Starting Armstrong a2…", 100);
+        run(html);
+      }).catch(function (e) {
+        armDirect.hidden = false;
+        fail(String((e && e.message) || e));
+      });
+    }
+    armDirect.addEventListener("click", loadArmstrong);
+
     again.addEventListener("click", load);
-    load();
+    if (location.hash === "#armstrong" || location.search.indexOf("game=armstrong") >= 0) loadArmstrong();
+    else load();
   })();
   </script>
 </body>

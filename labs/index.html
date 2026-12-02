@@ -90,7 +90,7 @@
 
 <footer>
     <span id="count">0 experiments</span>
-    <a href="../index.html">&larr; back to mission control</a>
+    <a href="../index-v5.html">&larr; back to mission control</a>
 </footer>
 
 <script>
@@ -101,22 +101,58 @@
    ------------------------------------------------------------------------- */
 var EXPERIMENTS = [
     {
-        title: 'Pindutan v18',
-        file: '../pindutan-v18.html',
+        title: 'Pindutan — the newest build',
+        href: '../pindutan-run.html',
         status: 'live',
-        note: 'The current build. Human vs human finally shows the other player: 1v1 and group battles put a live rival board beside yours, fed by board snapshots over the same lobby relays, with a tab to switch rivals in a group. Keeps the v17 wordmark, lobby, CPU and touch controls.'
+        note: 'No game code in this one. It reads labs/pindutan-build.json on the main branch and then loads whatever build that file names, so it is always the newest game in the repo — keep this one file on your phone and it never goes stale. If the repo cannot be reached it says so and offers the hosted copy instead.'
     },
     {
-        title: 'TD v6',
-        file: 'td-v6.html',
+        title: 'Pindutan v22',
+        file: 'pindutan-v21.html',
         status: 'live',
-        note: 'Pixel Orcs reworked: embedded battlefield art and a field guide, animated map decorations and glows, a live boss health bar, next-wave preview with air/boss warnings, and AUTO wave on by default with a PLAY AGAIN restart. All nine towers, thirteen monsters, seven maps, modes, targeting and saved best runs remain.'
+        note: 'The build that keeps itself current. Open it — hosted or from your own storage — and it reads a tiny build file on GitHub main; if that names something newer it runs that instead, so nothing is ever uploaded twice. A hosted copy jumps to the new page (same address, same name, same crown, same ladder); a copy on your phone has the newer page written over itself, after letting go of its relays, its lobby channel and its timers first. With no signal, or a half download, it simply plays the copy it has. Behind its ☰ Games pill sit all four chairs — Pindutan, Chess, Zumang and Fortress — and a tap opens the build the feed names for that chair, checked before it runs. Everything from v20 is here unchanged: the name gate, the hall of fame, the GLIDE panel, the two lamp pills (Kupal / Intermediate) that play your own board in a 1v1, a group battle and against the CPU, and the three CPU levels that no longer play alike.'
+    },
+    {
+        title: 'Pindutan v20',
+        file: 'pindutan-v20.html',
+        status: 'wip',
+        note: 'Previous build. The name gate and the hall of fame. You still type the password, then you must give a nickname — refuse and you start again at the password. Wins and best scores from human battles only (1v1 and group) go on a ladder kept on aidekupal.unaux.com by api-leaderboard.php; solo and VS CPU never count. A GLIDE panel sets how a held button moves: five presets (Relaxed, Smooth, Fast, Pro, Snap) and sliders for start delay, glide speed, slide look and soft-drop speed, remembered on that phone. Two small pills sit right after RELAY, each a green dot then K or I — and whoever you press plays your board: Kupal\'s brain or the Intermediate one; press the lit one again to take your hands back. It works in a 1v1, a group battle and against the CPU — solo stays yours. From v20.8 you upload it once: it opens by reading a tiny build file on GitHub main and updating itself to whatever is newest. They are honestly different: Beginner taps slowest and settles for lesser spots, Intermediate is brisk and leaves the odd hole, Kupal is two pieces ahead and barely waits. Everything else is v17: the block wordmark, the one lobby, the live opponent boards.'
+    },
+    {
+        title: 'Pindutan v17',
+        file: 'pindutan-v17.html',
+        status: 'wip',
+        note: 'Previous build. The same game wearing its new coat: the PINDUTAN wordmark is drawn out of coloured blocks, the background is a dot grid, every player in the lobby gets a tetromino avatar with a CHALLENGE pill, and the four games are big 2x2 cards (SOLO, VS CPU, 1V1, GROUP) over a wide amber invite button. Engine, rooms and CPU unchanged from v16.'
+    },
+    {
+        title: 'Pindutan v16',
+        file: 'pindutan-v16.html',
+        status: 'wip',
+        note: 'Older build, kept as the tested copy. One lobby for everyone — no room codes, nothing to type. You open the game and you are already in, over four paths at once: local tabs, plus three free public relays (EMQX, HiveMQ, Mosquitto) over secure WebSockets, so no PHP and no server to upload. Everyone in the lobby picks their own game (solo, VS CPU, or a human), taps ⚔ 1v1 on any name to challenge them, or invites the whole lobby into a group battle. The CPU rival plays its own board, stacks, clears lines and fires garbage at you, in three levels — Beginner, Intermediate and Kupal (two pieces of lookahead, faster hands, one extra row on every attack).'
+    },
+    {
+        title: 'Pindutan v15',
+        file: 'pindutan-v15.html',
+        status: 'wip',
+        note: 'Neon block arena rework of pindutan.html. Slide-and-settle lock delay, a three-piece preview, T-spins, back-to-back and perfect clears, and the PINDUTAN charge burst that clears your bottom two rows — or cancels five incoming and fires five back in a room. Solo, 1v1 and 7-player group battles plus the live watcher still run on the same room codes as v14.'
     },
     {
         title: 'Call Spider (one file)',
         file: 'call-spider.html',
         status: 'live',
         note: 'Open it, paste the transcript, get notes. No install. Live capture works from a snippet you paste into the transcript tab.'
+    },
+    {
+        title: 'Fortress',
+        file: 'fortress.html',
+        status: 'live',
+        note: 'Pixel Orcs tower defence, build f3 — a 15x10 tile board with nine towers (Archer, Cannon, Frost, Sniper, Poison, Tesla, Laser, Mortar and a Bank that pays out), eighteen monsters (five new: the Goblin Sapper swarm, the Shielded Vanguard whose shield eats steel but not magic, the armour-plated Siege Ram, the Dark Necromancer who heals and raises, and the Sky Harpy only anti-air can reach), and a few of them fly straight over the towers, so Cannon and Mortar cannot touch them. A playable Royal Knight joins the defence — tap him, tap the board and he holds the road; his Royal Aura fires nearby towers faster and Shield Bash stuns the horde on a cooldown. It opens on a boot screen that caches TD/resources/assets.json behind a progress bar, and every sprite still has a drawn fallback, so a missing PNG is invisible. Five maps swap in every five waves with a 60% refund on towers the new road swallows, and after wave 20 the stage loops back with monsters at +50% health and numbers. Tap a tower to upgrade it, shift-tap to sell it back for 60%. Every sprite is drawn from character grids on the canvas, so the file carries no images at all.'
+    },
+    {
+        title: 'Castle Defense',
+        file: 'castle-defense.html',
+        status: 'live',
+        note: 'A winding road from the gate at the bottom to your castle at the top. Five unit cards, five levels, twenty lives. Tap the road to place a soldier; they march out to meet whoever is coming.'
     },
     {
         title: 'Call Spider (extension)',

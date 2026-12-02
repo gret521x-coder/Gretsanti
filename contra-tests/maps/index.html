@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KONTRA · stage maps</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;background:#0a0f14;color:#e8eef7;font:14px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+  header{padding:26px 22px 10px;border-bottom:1px solid #1b2632}
+  h1{margin:0;font-size:22px;letter-spacing:.18em;text-transform:uppercase}
+  p{margin:6px 0 0;color:#8fa2b7;font-size:12.5px;letter-spacing:.06em}
+  main{padding:18px 22px 60px;display:grid;gap:22px}
+  figure{margin:0;background:#0e1620;border:1px solid #1b2632;border-radius:12px;overflow:hidden}
+  figcaption{padding:9px 14px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffb347;
+    border-bottom:1px solid #1b2632;display:flex;justify-content:space-between;gap:12px}
+  figcaption span{color:#7d8fa2;letter-spacing:.06em;text-transform:none}
+  img{display:block;width:100%;height:auto}
+</style></head><body>
+<header><h1>Kontra · ten stage maps</h1>
+<p>Drawn by <code>contra-tests/maps.js</code> from the game's own layout data — ground, plateaus, water gaps, bridges, ledges, crates, enemy posts, weapon pods, checkpoints and the gate.</p></header>
+<main id="m"></main>
+<script>
+const NAMES=['JUNGLE','RIVER RUN','RED CANYON','FROZEN PASS','STEEL BASE','HANGAR','ALIEN LAIR','SKY FORTRESS','FIRE ZONE','THE LAST WALL'];
+const LEN=[4600,4800,4400,5000,4600,4700,4900,4500,4800,5200];
+document.getElementById('m').innerHTML=NAMES.map((n,i)=>
+ '<figure><figcaption>stage '+(i+1)+' · '+n+'<span>'+LEN[i]+' px</span></figcaption>'+
+ '<img src="stage-'+String(i+1).padStart(2,'0')+'.png" alt="Map of stage '+(i+1)+', '+n+'"></figure>').join('');
+</script></body></html>

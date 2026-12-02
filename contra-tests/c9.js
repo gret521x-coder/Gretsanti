@@ -175,7 +175,9 @@ ok('the title shows the ten-stage route', !!route&&route.querySelectorAll('span'
    route?route.querySelectorAll('span').length+' stops':'no .route');
 ok('and names every stage on it',
    !!route&&DEFS.every(function(sd){ return route.textContent.indexOf(sd.n)>=0; }));
-ok('the build tag names this revision', /r5/.test(d.getElementById('buildTag').textContent),
+const BUILD_TAG=(require('fs').readFileSync(require('path').join(__dirname,'..','contra.html'),'utf8')
+  .match(/var BUILD='([^']*)'/)||[,''])[1];
+ok('the build tag names this revision', d.getElementById('buildTag').textContent.indexOf(BUILD_TAG)>=0,
    d.getElementById('buildTag').textContent);
 
 /* ---- nothing exploded ---- */

@@ -748,7 +748,7 @@
         if (val.length > 0 && channelSignature(val) === BARDAGULAN_SIG) {
             localStorage.setItem("kdl_bardagulan_unlocked", "true");
             closeModal("bardagulanModal");
-            const url = pendingBardagulanUrl || "https://aidekupal.unaux.com/gc.html";
+            const url = pendingBardagulanUrl || "https://aidekupal.unaux.com/gc-v5.html";
             pendingBardagulanUrl = null;
             window.open(url, "_blank", "noopener");
         } else {

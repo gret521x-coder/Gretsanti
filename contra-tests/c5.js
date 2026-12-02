@@ -79,7 +79,7 @@ ok('both pages connect to the relays', KA.BROKERS.every(b=>b.state==='ok'),
    KA.BROKERS.map(b=>b.name+':'+b.state).join(' '));
 ok('A sees B in the lobby', !!KA.lobby.peers[KB.MY_ID], Object.keys(KA.lobby.peers).length+' peers');
 ok('B sees A in the lobby', !!KB.lobby.peers[KA.MY_ID]);
-ok('the peer list is painted', /CHALLENGE/.test(da.getElementById('peerList').innerHTML));
+ok('the peer list is painted', /INVITE/.test(da.getElementById('peerList').innerHTML));
 ok('the count reads two', da.getElementById('lobbyCount').textContent==='2', da.getElementById('lobbyCount').textContent);
 
 /* A challenges B */

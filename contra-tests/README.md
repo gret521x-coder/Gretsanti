@@ -19,7 +19,9 @@ Run one file:
 | `c2.js` | movement: run speed, jump apex, coyote time, ledges, crates, water, respawn, camera, clamping | 24 |
 | `c3.js` | weapons: R/M/S/L/F behaviour, aim in 8 directions, prone/air aim, pods, pickups, death reset | 34 |
 | `c4.js` | enemies: patrol/fire/wake-up, turret, drone, kills, the gate boss, stage clear, game over | 24 |
-| `c5.js` | menus, 1P/2P, lobby + invite over the relay, host/guest co-op, input relay, leave/decline | 52 |
-| `c6.js` | full-run autopilot to the gate, cheat run through the clear, 3000-frame input fuzz | 18 |
+| `c5.js` | menus, 1P/2P, lobby + CHALLENGE invite, host/guest co-op, input relay, leave/decline | 52 |
+| `c6.js` | three honest full runs, a cheat run through the gate clear, 3000-frame input fuzz | 18 |
+| `c7.js` | the visible lobby, relay lamps, HOST A ROOM, `#room=CODE` link auto-join, guest sync | 29 |
+| `c8.js` | noclip player shots, exploding bridges, sniper bursts, divers, rising red turrets | 20 |
 
-All six files exit 0 with `ALL GOOD` (181 checks).
+All eight files exit 0 with `ALL GOOD` (236 checks).

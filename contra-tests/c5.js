@@ -95,10 +95,12 @@ db.getElementById('inviteYes').click();
 await tick(A,B,6);
 ok('B becomes the guest', KB.G.mode==='online'&&KB.G.host===false, KB.G.mode+' host='+KB.G.host);
 ok('A becomes the host', KA.G.mode==='online'&&KA.G.host===true, KA.G.mode+' host='+KA.G.host);
-ok('both sit in the same room', !!KA.netState.room&&KA.netState.room===KB.netState.room, KA.netState.room+'/'+KB.netState.room);
-ok('the room code looks like a code', /^R[A-Z0-9]{6}$/.test(KA.netState.room), KA.netState.room);
-ok('they subscribed to the room topic', bus.log.some(e=>e.topic===KA.RELAY_TOPIC+'room/'+KA.netState.room),
-   bus.log.filter(e=>/room\//.test(e.topic)).length+' room packets');
+ok('both sit on the same private line', !!KA.netState.room&&KA.netState.room===KB.netState.room,
+   KA.netState.room+'/'+KB.netState.room);
+ok('the line is the pair of ids, sorted, with no code to make up',
+   /^p2p@/.test(KA.netState.room)&&KA.netState.room===KA.pairKey(KA.MY_ID,KB.MY_ID), KA.netState.room);
+ok('they subscribed to it', bus.log.some(e=>e.topic===KA.RELAY_TOPIC+KA.netState.room),
+   bus.log.filter(e=>/p2p@/.test(e.topic)).length+' packets on the line');
 ok('the game is running for both', KA.G.phase==='play'&&KB.G.phase==='play', KA.G.phase+'/'+KB.G.phase);
 ok('each page plays its own seat', KA.G.players.length===2&&KB.G.players.length===2);
 ok('host is P1, guest is P2', KA.G.host&&KB.G.host===false);

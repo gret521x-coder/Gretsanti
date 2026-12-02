@@ -168,7 +168,14 @@
   .codebox a{color:#8ec8ff;word-break:break-all;text-decoration:none;}
   .peer .who{display:flex;align-items:center;gap:.62em;min-width:0;}
   .peer .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .peer button.inv{background:#24405c;border-color:#3d6285;}
+  .peer button.inv{background:#24405c;border-color:#3d6285;font-weight:700;}
+  .peer.you{border-color:#2e5b3c;background:rgba(110,240,138,.06);}
+  .peer.you .dot{background:#6ef08a;}
+  .peer .tag-you{font-size:.72em;letter-spacing:.18em;color:#6ef08a;opacity:.8;}
+  .peer.empty{display:block;line-height:1.6;}
+  .peer .inmatch{font-size:.85em;color:#8b9bb0;letter-spacing:.06em;}
+  .peer .waiting{font-size:.85em;color:var(--amber);letter-spacing:.06em;}
+  .peer .who i{font-style:normal;color:#7f90a6;letter-spacing:.08em;}
   .title-online{margin-top:.77em;border-top:1px solid #1d2733;padding-top:.62em;}
   .title-online .peers{max-height:8em;}
   .title-online .peer{padding:.46em .62em;}
@@ -286,7 +293,7 @@ var PAL_CORE={ K:'#080a0e', A:'#8d95a6', B:'#4a5260', C:'#c8d4e2', S:'#8a97a8', 
 
 /* hero body: 12 wide, 22 tall, feet on the last row. Arms are drawn
    separately so the gun can point anywhere. */
-var BUILD='r6 · big ui · 10 stages · visible co-op lobby';
+var BUILD='r7 · one lobby · 10 stages · big ui';
 var ART={};
 ART.hero_idle=[
  '....KKKK....',
@@ -2914,7 +2921,7 @@ function showMenu(kind){
         '<button class="ustep" data-act="uiplus" title="bigger">A+</button>'+
         '<button class="ustep alt" data-act="uiauto" title="match the screen">AUTO</button>'+
       '</div>'+
-      '<div class="hint"><b>ONLINE CO-OP</b> — press <b>O</b>. See who is on, invite them, or host a room and send the link.<br>'+
+      '<div class="hint"><b>ONLINE CO-OP</b> — one lobby, no room codes. Press <b>O</b>, see who is on, and hit <b>INVITE</b> beside a name.<br>'+
       'Shoot a flying pod open (<b>S</b> spread · <b>M</b> machine · <b>L</b> laser · <b>F</b> fireball) then touch what falls out.</div>'+
       '<div class="credit" id="buildTag">BUILD '+BUILD+' · text size A− / A+</div>';
   } else if(kind==='over'){
@@ -2973,35 +2980,29 @@ function showMenu(kind){
         '<b>S</b> spread (wide fan) · <b>M</b> machine gun (hold to spray) · <b>L</b> laser (pierces, but a new shot drops the old beam) · <b>F</b> fireball (corkscrews, short range, heavy hit).'+
       '</div>'+
       '<div class="btns"><button class="btn ghost" data-act="menu"><b>BACK</b><span class="k"></span></button></div>';
-  } else if(kind==='online'||kind==='room'){
+  } else if(kind==='online'){
     ui.classList.add('on');
-    var roomNow=netState.on&&netState.room;
+    /* ONE lobby. Everyone who opens the game is on the same public channel, so
+       the list below is simply "who is playing right now" — no codes to make
+       up, nothing to paste. Pick a name and press INVITE beside it. */
     card.innerHTML=
       '<div class="brand">CO-OP LOBBY</div>'+
-      '<div class="sub">two players · one relay room</div>'+
+      '<div class="sub">one lobby · everyone on the relay</div>'+
       '<div class="credit" style="margin-top:2px">BUILD '+BUILD+'</div>'+
       '<div class="live"><span class="bulb" id="lobbyBulb"></span>'+
         '<span id="lobbyLive">connecting…</span></div>'+
       '<div class="sect">'+
-        '<div class="sect-t">your name</div>'+
-        '<div class="row"><input id="nickIn" maxlength="14" value="'+myName()+'">'+
-          '<button class="btn" style="padding:9px 12px" data-act="nick"><b>SET</b></button></div>'+
-      '</div>'+
-      '<div class="sect">'+
-        '<div class="sect-t">who is online · <span id="lobbyCount">1</span></div>'+
+        '<div class="sect-t">online now · <span id="lobbyCount">1</span></div>'+
         '<div class="peers" id="peerList"></div>'+
         '<div class="hint" id="netStatus">Opening the relay…</div>'+
+        '<div class="hint">One lobby, everyone in it. Hit <b>INVITE</b> beside a name — they get a banner and one tap to join, and the two of you are TISOY and KALOY.</div>'+
         '<div class="relay" id="relayList"></div>'+
       '</div>'+
       '<div class="sect">'+
-        '<div class="sect-t">invite with a room code</div>'+
-        '<div class="row"><input id="codeIn" maxlength="6" placeholder="ROOM CODE" style="text-transform:uppercase">'+
-          '<button class="btn online" style="padding:9px 12px" data-act="join"><b>JOIN</b></button>'+
-          '<button class="btn primary" style="padding:9px 12px" data-act="host"><b>HOST A ROOM</b></button></div>'+
-        '<div class="codebox" id="roomInfo">'+(roomNow?
-           ('room <b>'+netState.room+'</b> · '+(netState.host?'you are the host':'you are the guest')+
-            (netState.host?('<br>send a friend this link:<br><a href="'+roomLink(netState.room)+'">'+roomLink(netState.room)+'</a>'):'')):
-           'Press <b>HOST A ROOM</b> for a code and a link to send to a friend, or type the code they gave you and press <b>JOIN</b>.')+'</div>'+
+        '<div class="sect-t">your name</div>'+
+        '<div class="row"><input id="nickIn" maxlength="14" value="'+myName()+'">'+
+          '<button class="btn" style="padding:.69em .92em" data-act="nick"><b>SET</b></button></div>'+
+        '<div class="hint">Everyone in the lobby sees this name next to INVITE.</div>'+
       '</div>'+
       '<div class="btns">'+
         '<button class="btn ghost" data-act="refresh"><b>REFRESH THE LIST</b><span class="k">say hello again</span></button>'+
@@ -3028,8 +3029,6 @@ function uiAct(a){
   else if(a==='menu'){ quitToMenu(); }
   else if(a==='nick'){ var n=el('nickIn'); if(n) setMyName(n.value); }
   else if(a==='refresh'){ sendHi(); setNetStatus('Saying hello…'); }
-  else if(a==='host'){ hostRoom(); }
-  else if(a==='join'){ var ci=el('codeIn'); joinRoom(ci?ci.value:''); }
   else if(a==='uiplus'){ uiStep(1); }
   else if(a==='uimin'){ uiStep(-1); }
   else if(a==='uiauto'){ uiAutoReset(); }
@@ -3217,12 +3216,7 @@ function boot(){
   if(window.requestAnimationFrame) requestAnimationFrame(frame);
   setTimeout(function(){ relayStart(); },500);
   setTimeout(function(){ if(G.phase==='title') openLobby(); },900);   /* listen for players from the start */
-  var inviteCode=hashRoom();
-  if(inviteCode) setTimeout(function(){
-    if(G.phase!=='title') return;
-    G.phase='lobby'; showMenu('online'); openLobby(); joinRoom(inviteCode);
-  },700);
-  else if(hashWantsLobby()) setTimeout(function(){
+  if(hashWantsLobby()) setTimeout(function(){
     if(G.phase==='title') uiAct('online');
   },300);
 }
@@ -3391,8 +3385,6 @@ function onPacket(p){
     case 'IN': onRemoteInput(p); break;
     case 'SN': onSnapshot(p); break;
     case 'ROOMBYE': onRoomBye(p); break;
-    case 'JOIN': onRoomJoin(p); break;
-    case 'WAIT': onRoomWait(p); break;
   }
 }
 function sendHi(){
@@ -3444,19 +3436,26 @@ function paintPeers(){
   if(cnt) cnt.textContent=String(n+1);
   if(tcnt) tcnt.textContent=String(n+1);
   var ids=Object.keys(lobby.peers);
-  var html;
+  /* the list opens with you, so "online now" always adds up */
+  var html='<div class="peer you"><span class="who"><span class="dot"></span><span>'+myName()+
+    ' · you</span></span><span class="tag-you">THIS SCREEN</span></div>';
   if(!ids.length){
-    html='<div class="peer" style="opacity:.75"><span>Nobody else is on the relay right now. '+
-      'Press <b>HOST A ROOM</b> in the lobby to get a link you can send to a friend.</span></div>';
+    html+='<div class="peer empty"><span>Nobody else is on the relay yet. Leave this open — '+
+      'anyone who opens the game lands in this same lobby and shows up right here.</span></div>';
   } else {
-    html='';
     for(var i=0;i<ids.length;i++){
-      var p=lobby.peers[ids[i]];
-      var busy=p.inMatch?' · in a match':'';
-      var act=(lobby.challenge&&lobby.challenge.id===p.id)?
-        '<span style="color:#ffb347">waiting…</span>':
-        '<button class="inv" data-ch="'+p.id+'">INVITE</button>';
-      html+='<div class="peer"><span class="who"><span class="dot"></span><span>'+p.name+busy+'</span></span>'+act+'</div>';
+      var pr=lobby.peers[ids[i]];
+      var act;
+      if(pr.inMatch) act='<span class="inmatch">in a match</span>';
+      else if(lobby.challenge&&lobby.challenge.id===pr.id) act='<span class="waiting">invited…</span>';
+      else act='<button class="inv" data-ch="'+pr.id+'">INVITE</button>';
+      /* two people called "Player" are useless in a list — same name as you,
+         or the same name as someone above, gets a short id behind it */
+      var nm=String(pr.name||'Player').replace(/[<>&"]/g,'');
+      var mine=myName().toLowerCase();
+      if(nm.toLowerCase()===mine) nm+=' <i>#'+String(pr.id).slice(-3).toUpperCase()+'</i>';
+      html+='<div class="peer"><span class="who"><span class="dot"></span><span>'+
+        nm+'</span></span>'+act+'</div>';
     }
   }
   for(var b=0;b<boxes.length;b++){
@@ -3519,9 +3518,8 @@ function acceptInvite(){
   if(!inv) return false;
   lobby.invite=null; lobby.challenge=null;
   hideInvite(); paintPeers();
-  var code='R'+Math.random().toString(36).slice(2,8).toUpperCase();
-  relaySend({t:'ACC',to:inv.id,code:code,name:myName()});
-  enterRoom(code,1,inv.id,inv.name);
+  relaySend({t:'ACC',to:inv.id,name:myName()});
+  enterPair(inv.id,inv.name,1);
   netBegin(false);
   return true;
 }
@@ -3533,87 +3531,21 @@ function declineInvite(){
   relaySend({t:'DEC',to:inv.id});
   return true;
 }
-/* ---------------- room codes: invite without having to find each other ---------------- */
-var room={code:'',host:false,beat:null,tries:0};
-function roomLink(code){
-  var base='';
-  try{ base=location.href.split('#')[0]; }catch(e){ base='contra.html'; }
-  return base+'#room='+code;
+/* ---------------- the private line two players share ----------------
+   There is one lobby and nothing else to make up: an invite is answered, both
+   ends work out the same channel name from the two ids, and the match runs
+   there. Sorted, so the inviter and the answerer always agree on it. */
+function pairKey(a,b){
+  var x=[String(a||''),String(b||'')].sort();
+  return 'p2p@'+x[0]+'~'+x[1];
 }
-function makeCode(){
-  var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',out='';
-  for(var i=0;i<4;i++) out+=a[Math.floor(Math.random()*a.length)];
-  return out;
-}
-function roomStop(){ if(room.beat){ clearInterval(room.beat); room.beat=null; } }
-function hostRoom(){
-  if(netState.on) return false;
-  var code=makeCode();
-  room.code=code; room.host=true;
-  enterRoom(code,0);
-  netBegin(true);
-  roomStop();
-  var beat=function(){ if(netState.on&&netState.host&&!netState.peerId) relaySend({t:'WAIT',code:code}); };
-  beat();
-  room.beat=setInterval(beat,2000);
-  var info=el('roomInfo');
-  if(info) info.innerHTML='room <b>'+code+'</b> · you are the host<br>send a friend this link:<br>'+
-    '<a href="'+roomLink(code)+'">'+roomLink(code)+'</a>';
-  setNetStatus('Room '+code+' is open — waiting for a friend…');
-  toast('ROOM '+code+' OPEN');
-  return code;
-}
-function joinRoom(code){
-  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
-  if(!code) return false;
-  if(netState.on && netState.room!==code) leaveRoom(true);
-  room.code=code; room.host=false;
-  enterRoom(code,1);
-  G.mode='online'; G.host=false; G.frozen=true; LOCAL_PLAYER=1;
-  var info=el('roomInfo');
-  if(info) info.innerHTML='room <b>'+code+'</b> · joining…';
-  setNetStatus('Joining room '+code+'…');
-  roomStop();
-  room.tries=0;
-  var ping=function(){
-    if(!room.code||netState.host) return;
-    room.tries++;
-    relaySend({t:'JOIN',code:room.code,name:myName()});
-    if(room.tries>16){
-      roomStop();
-      setNetStatus('Nobody answered for room '+code+'. Check the code, then press JOIN again.');
-    }
-  };
-  ping();
-  room.beat=setInterval(ping,1500);
-  return true;
-}
-function onRoomWait(p){
-  if(netState.host||!netState.on) return;
-  if(p.code&&p.code!==netState.room) return;
-  if(netState.seat===1&&!G.host) relaySend({t:'JOIN',code:netState.room,name:myName()});
-}
-function onRoomJoin(p){
-  if(!netState.on||!netState.host) return;
-  if(p.code&&p.code!==netState.room) return;
-  if(p.id&&p.id===MY_ID) return;
-  var fresh=netState.peerId!==p.id;
-  netState.peerId=p.id;
-  netState.peerName=String(p.name||'Player').slice(0,14);
-  if(fresh){
-    roomStop();
-    toast(netState.peerName+' JOINED ROOM '+netState.room);
-    setNetStatus('Playing with '+netState.peerName);
-    netSend({t:'START',name:myName()});
-  }
-}
-function hashRoom(){
-  var m=null;
-  try{
-    m=/[#&]room=([A-Za-z0-9]{3,8})/.exec(location.hash||'')||
-      /[?&]room=([A-Za-z0-9]{3,8})/.exec(location.search||'');
-  }catch(e){ return ''; }
-  return m?m[1].toUpperCase():'';
+function enterPair(peerId,peerName,seat){
+  var key=pairKey(MY_ID,peerId);
+  netState.on=true; netState.room=key; netState.seat=seat;
+  netState.peerId=peerId||''; netState.peerName=String(peerName||'Player').slice(0,14);
+  netState.seq=0; netState.t=0; netState.inT=0; netState.snaps=0; netState.lastIn='';
+  relayJoin(key);
+  return key;
 }
 function hashWantsLobby(){
   try{ return /[#&?]lobby/.test(location.hash||'')||/[?&]lobby/.test(location.search||''); }catch(e){ return false; }
@@ -3622,7 +3554,7 @@ function onAccepted(p){
   if(!lobby.challenge||p.id!==lobby.challenge.id) return false;
   var name=lobby.challenge.name;
   lobby.challenge=null;
-  enterRoom(p.code,0,p.id,name);
+  enterPair(p.id,name,0);
   netBegin(true);
   return true;
 }
@@ -3633,20 +3565,12 @@ function onDeclined(p){
     paintPeers();
   }
 }
-function enterRoom(code,seat,peerId,peerName){
-  netState.on=true; netState.room=code; netState.seat=seat;
-  netState.peerId=peerId||''; netState.peerName=String(peerName||'Player').slice(0,14);
-  netState.seq=0; netState.t=0; netState.inT=0; netState.snaps=0; netState.lastIn='';
-  relayJoin('room/'+code);
-  return true;
-}
 function leaveRoom(quiet){
   if(!netState.on) return false;
-  roomStop(); room.code=''; room.host=false;
   relaySend({t:'ROOMBYE'});
   netState.on=false; netState.host=false; netState.room=''; netState.seat=0; netState.peerId=''; netState.peerName='';
   G.frozen=false;
-  if(String(subbed).indexOf('room/')===0) relayJoin('lobby');
+  if(String(subbed).indexOf('p2p@')===0) relayJoin('lobby');
   if(!quiet) toast('Left the co-op game');
   return true;
 }
@@ -3676,7 +3600,6 @@ function netBegin(host){
 }
 function onStart(p){
   if(netState.host) return;
-  roomStop();
   if(p.id&&!netState.peerId) netState.peerId=p.id;      /* so ROOMBYE reaches us */
   netState.peerName=String(p.name||netState.peerName||'Player').slice(0,14);
   if(G.phase!=='play') netBegin(false);
@@ -3840,9 +3763,9 @@ window.Kontra={
   boxOf:boxOf, hit:hit, groundYAt:groundYAt, solidAt:solidAt, inPit:inPit,
   nearestPlayer:nearestPlayer, aimFromInput:aimFromInput,
   lobby:lobby, netState:netState, onPacket:onPacket, relaySend:relaySend,
-  netBegin:netBegin, enterRoom:enterRoom, leaveRoom:leaveRoom,
+  netBegin:netBegin, enterPair:enterPair, leaveRoom:leaveRoom,
   challenge:challenge, onInvite:onInvite, acceptInvite:acceptInvite,
-  hostRoom:hostRoom, joinRoom:joinRoom, roomLink:roomLink, hashRoom:hashRoom, room:room,
+  pairKey:pairKey,
   declineInvite:declineInvite, openLobby:openLobby, stopLobby:stopLobby,
   netSnapshot:netSnapshot, onSnapshot:onSnapshot, predictGuest:predictGuest,
   netTick:netTick, paintPeers:paintPeers, paintRelays:paintRelays,

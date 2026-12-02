@@ -44,6 +44,24 @@
   .mode{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:14px;border-radius:12px;}
   .mode b{font-size:1rem;letter-spacing:.05em;color:#eafffd;}
   .mode span{font-family:inherit;font-size:.76rem;color:var(--dim);letter-spacing:0;line-height:1.35;}
+  .relays{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px;font-family:ui-monospace,monospace;font-size:.62rem;}
+  .chip{padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim);background:#0a1215;}
+  .chip.ok{border-color:#1c6f68;color:#9ff3e8;background:#08201d;}
+  .chip.wait{border-color:#4a3a17;color:#ffd166;background:#1d1708;}
+  .chip.bad{border-color:#5c2424;color:#ff9a9a;background:#1d0b0b;}
+  .onlinerow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-family:ui-monospace,monospace;font-size:.68rem;color:var(--dim);}
+  .onlinerow input{background:#0a1215;border:1px solid var(--line);color:var(--text);border-radius:8px;
+    padding:7px 9px;font-family:ui-monospace,monospace;font-size:.72rem;width:150px;}
+  .peers{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:240px;overflow:auto;}
+  .peer{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;
+    padding:8px 10px;background:#0a1215;font-family:ui-monospace,monospace;font-size:.72rem;color:var(--text);}
+  .peer small{color:var(--dim);font-size:.6rem;letter-spacing:.06em;}
+  .peer .me{color:var(--amber);}
+  .peer button{margin-left:auto;padding:5px 10px;font-size:.68rem;}
+  .invite{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px;
+    border:1px solid #1c6f68;border-radius:10px;background:#08201d;font-family:ui-monospace,monospace;font-size:.7rem;color:#9ff3e8;}
+  .invite button{padding:6px 10px;}
+  #netStatus{margin-top:10px;}
   .lvlrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-family:ui-monospace,monospace;font-size:.72rem;color:var(--dim);}
   .lvlrow button{padding:6px 10px;font-size:.7rem;}
   .lvlrow button.on{border-color:var(--cyan);color:#c8fff7;}
@@ -66,6 +84,21 @@
   canvas#table{display:block;width:100%;height:auto;touch-action:none;background:#0a0c0e;}
   .powerbar{height:12px;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:8px;background:#0a1215;}
   .powerbar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#2ec4a6,#ffd166,#ff6b6b);transition:width .05s linear;}
+  .ctlrow{display:flex;align-items:center;gap:10px;margin-top:8px;font-family:ui-monospace,monospace;}
+  .spinpad{position:relative;width:54px;height:54px;flex:0 0 auto;border-radius:50%;cursor:crosshair;touch-action:none;
+    background:radial-gradient(circle at 34% 28%,#ffffff,#e9ece7 58%,#b6bcb7 100%);
+    border:1px solid #23343a;box-shadow:0 3px 9px rgba(0,0,0,.45) inset,0 1px 0 rgba(255,255,255,.35);}
+  .spinpad:before,.spinpad:after{content:'';position:absolute;background:rgba(20,40,45,.16);}
+  .spinpad:before{left:50%;top:9%;width:1px;height:82%;margin-left:-.5px;}
+  .spinpad:after{top:50%;left:9%;height:1px;width:82%;margin-top:-.5px;}
+  .spinpad i{position:absolute;left:50%;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;
+    background:radial-gradient(circle at 34% 30%,#ff9a9a,#ff4b4b 70%,#c22525);border:1px solid #7a1d1d;
+    box-shadow:0 0 7px rgba(255,92,92,.55);}
+  .spininfo{flex:1 1 auto;min-width:0;color:var(--dim);font-size:.62rem;line-height:1.4;}
+  .spininfo b{color:var(--amber);letter-spacing:.06em;}
+  .spininfo span{display:block;}
+  .spinrow{display:flex;align-items:center;gap:8px;margin-top:4px;}
+  #spinTxt{color:var(--cyan);}
   .gameline{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;font-family:ui-monospace,monospace;font-size:.68rem;color:var(--dim);}
   .gameline .rgroup{display:flex;gap:6px;align-items:center;margin-left:auto;}
   #msg{min-height:18px;color:var(--cyan);}
@@ -133,6 +166,9 @@
         <button class="mode gold" id="btnCpu" type="button">
           <b>1 vs CPU</b><span>Laban sa bot. Pumipili ng tira, may pagkakamali pa rin.</span>
         </button>
+        <button class="mode" id="btnOnline" type="button">
+          <b>⚔ 1 vs 1 ONLINE</b><span>Relay: EMQX, HiveMQ, Mosquitto at ang mga tab sa device na ito. Walang room code.</span>
+        </button>
       </div>
       <div class="lvlrow">
         CPU LEVEL:
@@ -180,6 +216,16 @@
       </div>
     </div>
     <div class="powerbar"><i id="powerFill"></i></div>
+    <div class="ctlrow">
+      <div class="spinpad" id="spinPad" title="Where the tip hits the cue ball — drag the red dot">
+        <i id="spinDot"></i>
+      </div>
+      <div class="spininfo">
+        <span class="spinlabel" style="color:var(--cyan);letter-spacing:.08em;">STRIKE POINT · <b id="spinTxt">CENTER</b></span>
+        <span>Drag the dot: <b>TOP</b> = follow, <b>BOTTOM</b> = draw back, <b>LEFT/RIGHT</b> = english.</span>
+      </div>
+      <div class="spinrow"><button id="btnSpinReset" type="button" class="rbtn">CENTER</button></div>
+    </div>
     <div class="rotatehint">I-rotate ang phone pahalang para mas malaki ang mesa.</div>
     <div class="gameline">
       <span id="msg">Break mo. Hilahin ang cue, tapos bitawan para tumira.</span>
@@ -190,6 +236,32 @@
         <button id="btnAuto" type="button" class="rbtn on" title="Auto-replay pots and fouls">AUTO ⟲</button>
       </span>
       <button id="btnQuit" type="button" class="warn" style="padding:5px 10px;font-size:.66rem;">QUIT</button>
+    </div>
+  </section>
+
+  <!-- ================= ONLINE (relay) ================= -->
+  <section class="view" id="viewOnline">
+    <div class="card">
+      <h2>ONLINE · RELAY</h2>
+      <p class="sub">Isang lobby, tatlong public relay (EMQX, HiveMQ, Mosquitto) at ang mga tab sa device na ito.
+        Walang room code: pindutin ang ⚔ sa tabi ng pangalan para hamunin, tapos ACCEPT sa kabilang side.</p>
+      <div class="relays" id="relayChips"></div>
+      <div class="onlinerow">
+        <label for="netName">PANGALAN</label>
+        <input id="netName" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Player">
+        <button id="btnNetRefresh" type="button">REFRESH</button>
+      </div>
+      <div class="peers" id="netPeers"><p class="hint">Naghahanap ng kalaro…</p></div>
+      <div class="invite" id="netInvite" style="display:none">
+        <span id="netInviteTxt">…</span>
+        <button class="primary" id="btnNetAccept" type="button">ACCEPT</button>
+        <button id="btnNetDecline" type="button">DECLINE</button>
+      </div>
+      <p class="hint" id="netStatus"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <button class="primary" id="btnNetBack" type="button">BACK</button>
+        <button id="btnNetLeave" type="button" style="display:none">LEAVE TABLE</button>
+      </div>
     </div>
   </section>
 
@@ -343,6 +415,10 @@ var RP={on:false,list:[],idx:0,t:0,speed:0.55,auto:true,pending:null};
 var REC_MAX=900;         /* 15 s of shot at 60 fps — no shot runs longer than that */
 var handoff={text:'',t:0};   /* hot-seat: a beat of "P2 · YOUR SHOT" on the cloth */
 var racksWon=[0,0];          /* hot-seat series, kept across "play again" */
+/* where the tip meets the cue ball: x = right, y = up (follow), -y = draw */
+var spin={x:0,y:0};
+var SPIN_MAX=0.78;
+var SPIN_FOLLOW=250, SPIN_SIDE=170;   /* how much english takes hold on the first contact */
 
 function makeRack(){
   var arr=[{n:0,x:CUE_START.x,y:CUE_START.y,vx:0,vy:0,potted:false}];
@@ -364,10 +440,11 @@ function makeRack(){
 
 function newMatch(mode,cpuLevel){
   state={
-    mode:mode==='cpu'?'cpu':'pvp',
+    mode:(mode==='cpu'?'cpu':(mode==='online'?'online':'pvp')),
     cpuLevel:cpuLevel||save.cpu||'normal',
     turn:0,
     players:[{group:null,name:mode==='cpu'?'YOU':'P1'},{group:null,name:mode==='cpu'?'CPU':'P2'}],
+    mySeat:(net&&net.on?net.seat:0),
     open:true,
     phase:'aim',
     ballInHand:false,
@@ -382,12 +459,14 @@ function newMatch(mode,cpuLevel){
   aiming=false;
   aimPoint=null;
   shotLog=[]; REC=null; RP.pending=null; stopReplay(); syncReplayButtons(); handoff.t=0;
+  spin.x=0; spin.y=0; if(el('spinDot')) paintSpin();
   if(cpuTimer){ clearTimeout(cpuTimer); cpuTimer=null; }
   hideOverlay();
   save.match=null;
   persist();
   updateHud();
   say(mode==='cpu'?'Break mo. Laban sa CPU ('+state.cpuLevel.toUpperCase()+').':'Break mo. Hot-seat 1v1 — palitan lang ng turn.');
+  defaultAim();
   return state;
 }
 
@@ -501,6 +580,99 @@ function syncReplayButtons(){
   var re=el('btnReel'); if(re) re.disabled=!canReplay;
 }
 
+/* ---------------- strike point (english) ----------------
+   The pad under the table is the face of the cue ball seen from behind the stick.
+   x runs left/right, +y is top (follow), -y is bottom (draw). The spin only takes
+   hold on the cue ball's first contact — the object ball keeps the line. */
+function clampSpin(x,y){
+  var r=Math.hypot(x,y);
+  if(r>SPIN_MAX){ x=x/r*SPIN_MAX; y=y/r*SPIN_MAX; }
+  return {x:x,y:y};
+}
+function spinName(){
+  var x=spin.x, y=spin.y;
+  if(Math.hypot(x,y)<0.12) return 'CENTER';
+  var v=y>0.12?'TOP':(y<-0.12?'BOTTOM':'');
+  var h=x>0.12?'RIGHT':(x<-0.12?'LEFT':'');
+  if(v&&h) return v+' '+h;
+  return v||h;
+}
+function paintSpin(){
+  var dot=el('spinDot');
+  if(dot){
+    dot.style.left=(50+spin.x*36)+'%';
+    dot.style.top=(50-spin.y*36)+'%';
+  }
+  setText('spinTxt',spinName());
+}
+function setSpin(x,y){
+  var s=clampSpin(x,y);
+  spin.x=Math.round(s.x*100)/100;
+  spin.y=Math.round(s.y*100)/100;
+  paintSpin();
+  return spin;
+}
+function resetSpin(){ return setSpin(0,0); }
+function wireSpinPad(){
+  var pad=el('spinPad');
+  if(!pad) return;
+  var drag=false;
+  function put(ev){
+    var r=pad.getBoundingClientRect();
+    var px=(ev.touches&&ev.touches[0]?ev.touches[0].clientX:(ev.changedTouches&&ev.changedTouches[0]?ev.changedTouches[0].clientX:ev.clientX));
+    var py=(ev.touches&&ev.touches[0]?ev.touches[0].clientY:(ev.changedTouches&&ev.changedTouches[0]?ev.changedTouches[0].clientY:ev.clientY));
+    var cx=r.left+r.width/2, cy=r.top+r.height/2;
+    var nx=(px-cx)/(r.width/2), ny=-(py-cy)/(r.height/2);
+    setSpin(nx,ny);
+    if(ev.preventDefault) ev.preventDefault();
+  }
+  pad.addEventListener('pointerdown',function(e){ drag=true; put(e); });
+  pad.addEventListener('pointermove',function(e){ if(drag) put(e); });
+  pad.addEventListener('pointerup',function(e){ drag=false; put(e); });
+  pad.addEventListener('pointercancel',function(){ drag=false; });
+  pad.addEventListener('touchstart',function(e){ drag=true; put(e); },{passive:false});
+  pad.addEventListener('touchmove',function(e){ put(e); },{passive:false});
+  pad.addEventListener('touchend',function(e){ drag=false; put(e); },{passive:false});
+  var rb=el('btnSpinReset'); if(rb) rb.addEventListener('click',function(){ resetSpin(); });
+  paintSpin();
+}
+
+/* Every turn opens with the cue already on the cloth, pointed at something legal,
+   so the stick and the cue ball are always there to be moved. */
+function legalFor(player){
+  var g=player?player.group:null;
+  return function(b){
+    if(b.n===8) return !!(g&&remainingBalls(g)===0)||!g&&remainingBalls('solids')===0&&remainingBalls('stripes')===0;
+    return !g||groupOf(b.n)===g;
+  };
+}
+function defaultAim(){
+  if(!state||!balls.length) return null;
+  var cue=balls[0];
+  if(!cue||cue.potted) return null;
+  var pick=legalFor(state.players[state.turn]);
+  var target=null, best=1e9;
+  for(var i=1;i<balls.length;i++){
+    var b=balls[i];
+    if(b.potted||!pick(b)) continue;
+    var d=Math.hypot(b.x-cue.x,b.y-cue.y);
+    if(d<best){ best=d; target=b; }
+  }
+  if(!target){
+    for(var j=1;j<balls.length;j++){
+      var b2=balls[j];
+      if(b2.potted) continue;
+      var d2=Math.hypot(b2.x-cue.x,b2.y-cue.y);
+      if(d2<best){ best=d2; target=b2; }
+    }
+  }
+  var tx=target?target.x:WORLD.w/2, ty=target?target.y:WORLD.h/2;
+  var dx=tx-cue.x, dy=ty-cue.y, l=Math.hypot(dx,dy);
+  if(l<1){ dx=1; dy=0; l=1; }
+  aimPoint={x:cue.x+dx/l*150,y:cue.y+dy/l*150};
+  return aimPoint;
+}
+
 /* ---------------- physics ---------------- */
 function allStopped(){
   for(var i=0;i<balls.length;i++){
@@ -525,6 +697,13 @@ function potBall(b){
 }
 function registerContact(a,b){
   if(!shot) return;
+  /* english: the cue ball's first touch is where follow, draw and side spin bite */
+  if(shot.spin&&!shot.spin.done&&(a.n===0||b.n===0)){
+    var sp=shot.spin, cue=balls[0];
+    sp.done=true;
+    cue.vx+=sp.ux*sp.y*SPIN_FOLLOW + (-sp.uy)*sp.x*SPIN_SIDE;
+    cue.vy+=sp.uy*sp.y*SPIN_FOLLOW + ( sp.ux)*sp.x*SPIN_SIDE;
+  }
   if(shot.firstHit===null){
     if(a.n!==0&&b.n!==0) shot.firstHit=a.n;      /* two object balls — impossible, keep safe */
     else shot.firstHit=(a.n===0?b.n:a.n);
@@ -638,6 +817,7 @@ function update(dt){
   while(ACC>=SUB_DT&&n<MAX_SUBSTEPS){ substep(SUB_DT); ACC-=SUB_DT; n++; }
   if(n>=MAX_SUBSTEPS) ACC=0;          /* never let the clock run away */
   recFrame();
+  netFrames();
   if(allStopped()){ ACC=0; endShot(); }
 }
 
@@ -645,6 +825,7 @@ function update(dt){
 function gearForCpu(){ return {power:1,aim:1}; }
 function shoot(dir,power,opts){
   if(RP.on) return false;                 /* the table is showing a replay */
+  if(!myTurn()) return false;             /* online: the other side is to play */
   if(!state||state.phase!=='aim') return false;
   var cue=balls[0];
   if(!cue||cue.potted) return false;
@@ -656,13 +837,16 @@ function shoot(dir,power,opts){
   var speed=MIN_SPEED+(MAX_SPEED*gear.power-MIN_SPEED)*p;
   cue.vx=Math.cos(ang)*speed;
   cue.vy=Math.sin(ang)*speed;
-  shot={firstHit:null,potted:[]};
+  shot={firstHit:null,potted:[],
+        spin:{x:spin.x,y:spin.y,ux:Math.cos(ang),uy:Math.sin(ang),done:false}};
   state.phase='shooting';
+  aimPoint=null;
   state.ballInHand=false;
   state.shots++;
   state.turnShots=(state.turnShots||0)+1;
   aiming=false;
   recBegin();
+  netShot();
   beep(140,0.06,'sine');
   updateHud();
   return true;
@@ -791,6 +975,7 @@ function resolveShot(){
   state.phase='aim';
   state.turnShots=0;
   aimPoint=null; aiming=false;          /* the other human takes over */
+  defaultAim();
   if(state.turn!==shooterTurn) flashTurn(); else handoff.t=0;
   if(recEntry){
     recEntry.foul=foul?why:null;
@@ -798,6 +983,7 @@ function resolveShot(){
   }
   updateHud();
   saveMatchState();
+  netState();
   maybeCpu();
 }
 function coinsForWin(){
@@ -812,9 +998,10 @@ function finishGame(winnerIdx){
   state.phase='over';
   racksWon[winnerIdx===0?0:1]++;
   state.winner=winnerIdx;
-  var hotseat=state.mode!=='cpu';
-  var amIWinner=hotseat?true:(winnerIdx===0);
+  var hotseat=state.mode==='pvp';
+  var amIWinner=state.mode==='online'?(winnerIdx===state.mySeat):(hotseat?true:(winnerIdx===0));
   var reward=0;
+  netState();
   if(amIWinner){
     reward=coinsForWin();
     save.coins+=reward;
@@ -833,7 +1020,7 @@ function finishGame(winnerIdx){
   showResult(amIWinner,reward);
 }
 function saveMatchState(){
-  if(!state||state.phase==='over'){ return; }
+  if(!state||state.phase==='over'||state.mode==='online'){ return; }
   save.match={
     mode:state.mode,cpuLevel:state.cpuLevel,turn:state.turn,open:state.open,
     ballInHand:state.ballInHand,shots:state.shots,
@@ -1087,7 +1274,7 @@ var currentView='menu';
 function showView(name){
   if(name!=='game') stopReplay();
   currentView=name;
-  var ids={menu:'viewMenu',game:'viewGame',shop:'viewShop',help:'viewHelp'};
+  var ids={menu:'viewMenu',game:'viewGame',shop:'viewShop',help:'viewHelp',online:'viewOnline'};
   for(var k in ids){
     var n=el(ids[k]);
     if(n) n.classList.toggle('on',k===name);
@@ -1095,6 +1282,8 @@ function showView(name){
   if(name==='shop') renderShop();
   if(name==='menu') refreshMenu();
   if(name==='game'){ fitCanvas(); updateHud(); }
+  if(name==='online') lobbyOpen();
+  else if(lobby.open&&!net.on) lobbyClose();
 }
 function refreshMenu(){
   setText('statWins',String(save.wins||0));
@@ -1473,10 +1662,12 @@ function drawReplayBadge(e){
 }
 
 function drawAim(){
-  if(!state||state.phase!=='aim'||state.turn===1&&state.mode==='cpu') return;
+  if(!state||state.phase!=='aim') return;
   var cue=balls[0];
   if(!cue||cue.potted) return;
+  var mine=!(state.mode==='cpu'&&state.turn===1);   /* the bot gets a stick too, no guide */
   var target=aimPoint;
+  if(!target){ defaultAim(); target=aimPoint; }
   if(!target) return;
   var dx=target.x-cue.x, dy=target.y-cue.y;
   var len=Math.hypot(dx,dy);
@@ -1484,6 +1675,7 @@ function drawAim(){
   var ux=dx/len, uy=dy/len;
   var hit=rayHit(cue.x,cue.y,ux,uy);
 
+  if(mine){
   /* the line the cue ball travels, up to where it would meet another ball */
   ctx.strokeStyle='rgba(255,255,255,.42)';
   ctx.setLineDash([10,8]); ctx.lineWidth=1.4;
@@ -1506,12 +1698,25 @@ function drawAim(){
     ctx.setLineDash([]);
   }
 
-  /* the cue itself: maple shaft, wrapped butt, white ferrule, blue tip */
+  }
+  /* the strike point on the cue ball, and the stick lined up on it */
+  var nx=-uy, ny=ux;
   var power=aimPower();
   var gap=R+5+power*46;
-  var tipX=cue.x-ux*gap, tipY=cue.y-uy*gap;
-  var bx=cue.x-ux*(gap+300), by=cue.y-uy*(gap+300);
-  var nx=-uy, ny=ux;
+  /* the tip sits on the strike dot, so the stick shows exactly where it will hit */
+  var sx=spin.x*R*0.62, sy=-spin.y*R*0.62;
+  var tipX=cue.x-ux*gap+sx, tipY=cue.y-uy*gap+sy;
+  var bx=cue.x-ux*(gap+300)+sx, by=cue.y-uy*(gap+300)+sy;
+  var buttX=cue.x-ux*(gap+150)+sx, buttY=cue.y-uy*(gap+150)+sy;
+
+  /* off centre, the ball wears the same red dot the pad is showing */
+  if(Math.hypot(spin.x,spin.y)>=0.12){
+    ctx.beginPath();
+    ctx.arc(cue.x+spin.x*R*0.62, cue.y-spin.y*R*0.62, R*0.22, 0, Math.PI*2);
+    ctx.fillStyle='rgba(255,76,76,.92)'; ctx.fill();
+    ctx.strokeStyle='rgba(120,20,20,.7)'; ctx.lineWidth=0.8; ctx.stroke();
+  }
+
 
   /* its shadow on the cloth */
   ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=6; ctx.lineCap='round';
@@ -1525,7 +1730,6 @@ function drawAim(){
   ctx.strokeStyle=shaft; ctx.lineWidth=5.0; ctx.lineCap='round';
   ctx.beginPath(); ctx.moveTo(tipX,tipY); ctx.lineTo(bx,by); ctx.stroke();
   /* butt: darker wood with a wrap band */
-  var buttX=cue.x-ux*(gap+150), buttY=cue.y-uy*(gap+150);
   var butt=ctx.createLinearGradient(buttX+nx*2.6,buttY+ny*2.6,buttX-nx*2.6,buttY-ny*2.6);
   butt.addColorStop(0,'#5b3a20'); butt.addColorStop(0.5,'#3a2413'); butt.addColorStop(1,'#20140a');
   ctx.strokeStyle=butt; ctx.lineWidth=6.6;
@@ -1618,11 +1822,14 @@ function placeCue(pt){
   cue.x=x; cue.y=y; cue.vx=0; cue.vy=0;
   state.ballInHand=false;
   say('Cue ball placed. Aim at may tamaan.');
+  defaultAim();
+  netPlace(cue.x,cue.y);
   return true;
 }
 function onDown(ev){
   if(RP.on){ stopReplay(); syncReplayButtons(); if(ev.preventDefault) ev.preventDefault(); return; }
   if(!state||state.phase!=='aim') return;
+  if(!myTurn()){ toast('Turn ni '+(net.peerName||'kalaban')); return; }
   if(state.mode==='cpu'&&state.turn===1) return;
   var pt=toWorld(ev);
   if(!pt) return;
@@ -1637,6 +1844,7 @@ function onDown(ev){
 function onMove(ev){
   if(RP.on) return;
   if(!state||state.phase!=='aim') return;
+  if(!myTurn()) return;
   if(state.mode==='cpu'&&state.turn===1) return;
   var pt=toWorld(ev);
   if(!pt) return;
@@ -1646,6 +1854,7 @@ function onMove(ev){
 function onUp(ev){
   if(RP.on) return;
   if(!state||state.phase!=='aim') return;
+  if(!myTurn()) return;
   if(state.mode==='cpu'&&state.turn===1) return;
   if(!aiming) return;
   aiming=false;
@@ -1758,6 +1967,479 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 
+
+/* =====================================================================
+   the relays — one lobby, three public MQTT brokers and the tabs on this
+   device, the same idea as Pindutan's and Chess's brokers. Every packet
+   goes out on all of them at once, and duplicates are dropped by nonce.
+   The shooter owns the shot: it streams the ball positions it is playing,
+   then sends the settled state, so the other side watches rather than
+   simulating (two tables never drift apart).
+   ===================================================================== */
+var RELAY_TOPIC='kdl/8ball/v1/';
+var BUS_KEY='kdl_8ball_bus';
+var BROKERS=[
+  {name:'EMQX',url:'wss://broker.emqx.io:8084/mqtt',client:null,state:'off'},
+  {name:'HiveMQ',url:'wss://broker.hivemq.com:8884/mqtt',client:null,state:'off'},
+  {name:'Mosquitto',url:'wss://test.mosquitto.org:8081/mqtt',client:null,state:'off'}
+];
+var MY_ID='B-'+Math.random().toString(36).slice(2,8).toUpperCase();
+var seen={},seenOrder=[],nonceSeq=0;
+var subbed='',mqttLoading=false,loadQueue=[];
+var localChannel=null,localName='';
+var lobby={open:false,peers:{},beatTimer:null,pruneTimer:null,challenge:null,invite:null};
+var net={on:false,room:'',seat:-1,peerId:'',peerName:'',seq:0,remote:-1,frameSent:0,done:0};
+
+function myName(){
+  var n='';
+  try{ n=localStorage.getItem('kdl_8ball_nick')||localStorage.getItem('pinduntan_nick')||localStorage.getItem('pindutan_nick')||''; }catch(e){}
+  n=String(n||'Player').replace(/[<>&"]/g,'').slice(0,14).trim();
+  return n||'Player';
+}
+function setMyName(n){
+  var v=String(n||'').replace(/[<>&"]/g,'').slice(0,14).trim()||'Player';
+  try{ localStorage.setItem('kdl_8ball_nick',v); }catch(e){}
+  sendHi();
+  paintPeers();
+  return v;
+}
+function nextNonce(){ nonceSeq++; return MY_ID+'-'+nonceSeq+'-'+Math.random().toString(36).slice(2,5); }
+function remember(n){
+  if(!n||seen[n]) return false;
+  seen[n]=1; seenOrder.push(n);
+  if(seenOrder.length>1200) seenOrder.splice(0,600).forEach(function(k){ delete seen[k]; });
+  return true;
+}
+function setNetStatus(t){
+  var n=el('netStatus'); if(n) n.textContent=t||'';
+}
+
+/* ---------- brokers ---------- */
+function relayLoading(cb){
+  if(window.mqtt){ cb(true); return; }
+  loadQueue.push(cb);
+  if(mqttLoading) return;
+  mqttLoading=true;
+  var urls=['https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js',
+            'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js'];
+  var i=0;
+  function flush(ok){
+    mqttLoading=false;
+    var q=loadQueue.slice(); loadQueue.length=0;
+    q.forEach(function(f){ try{ f(ok); }catch(e){} });
+  }
+  function next(){
+    if(window.mqtt){ flush(true); return; }
+    if(i>=urls.length){ flush(false); return; }
+    var sc=document.createElement('script');
+    sc.src=urls[i++];
+    sc.onload=function(){ if(window.mqtt) flush(true); else next(); };
+    sc.onerror=next;
+    document.head.appendChild(sc);
+  }
+  next();
+}
+function relayStart(){
+  relayLoading(function(ok){
+    paintRelays();
+    if(!ok){
+      setNetStatus('Relay library blocked — the tabs on this device still see each other.');
+      return;
+    }
+    BROKERS.forEach(function(b){ if(b.state==='off'||b.state==='bad') relayConnect(b); });
+  });
+}
+function relayConnect(b){
+  b.state='wait'; paintRelays();
+  try{
+    b.client=window.mqtt.connect(b.url,{
+      clientId:'kdl8ball_'+MY_ID+'_'+b.name.toLowerCase()+'_'+Math.random().toString(36).slice(2,7),
+      keepalive:30,reconnectPeriod:6000,connectTimeout:9000,clean:true
+    });
+    b.client.on('connect',function(){
+      b.state='ok'; paintRelays();
+      if(subbed){ try{ b.client.subscribe(RELAY_TOPIC+subbed,{qos:0}); }catch(e){} }
+      sendHi();
+    });
+    b.client.on('reconnect',function(){ b.state='wait'; paintRelays(); });
+    b.client.on('close',function(){ b.state=b.state==='ok'?'wait':b.state; paintRelays(); });
+    b.client.on('error',function(){ b.state='bad'; paintRelays(); });
+    b.client.on('message',function(topic,payload){
+      if(topic!==RELAY_TOPIC+subbed) return;
+      var data=null;
+      try{ data=JSON.parse(payload.toString()); }catch(e){ return; }
+      onPacket(data);
+    });
+  }catch(e){ b.state='bad'; paintRelays(); }
+}
+function relayJoin(channel){
+  channel=channel||'';
+  if(subbed===channel) return;
+  if(subbed){
+    BROKERS.forEach(function(b){ if(b.client){ try{ b.client.unsubscribe(RELAY_TOPIC+subbed); }catch(e){} } });
+    if(localChannel){ try{ localChannel.close(); }catch(e){} localChannel=null; localName=''; }
+  }
+  subbed=channel;
+  if(!subbed) return;
+  BROKERS.forEach(function(b){
+    if(b.state==='ok'&&b.client){ try{ b.client.subscribe(RELAY_TOPIC+subbed,{qos:0}); }catch(e){} }
+  });
+  if(typeof BroadcastChannel!=='undefined'){
+    try{
+      localChannel=new BroadcastChannel('kdl_8ball_'+subbed);
+      localChannel.onmessage=function(e){ onPacket(e.data); };
+      localName=subbed;
+    }catch(e){ localChannel=null; }
+  }
+  paintRelays();
+}
+function relaySend(obj){
+  if(!subbed) return false;
+  obj.id=MY_ID;
+  obj.n=nextNonce();
+  remember(obj.n);                       /* our own echo comes back: drop it */
+  var payload=JSON.stringify(obj);
+  BROKERS.forEach(function(b){
+    if(b.state==='ok'&&b.client){ try{ b.client.publish(RELAY_TOPIC+subbed,payload,{qos:0}); }catch(e){} }
+  });
+  if(localChannel){ try{ localChannel.postMessage(obj); }catch(e){} }
+  try{ localStorage.setItem(BUS_KEY,JSON.stringify({ch:subbed,msg:obj,t:Date.now(),r:Math.random()})); }catch(e){}
+  return true;
+}
+if(window.addEventListener){
+  window.addEventListener('storage',function(e){
+    if(!e||e.key!==BUS_KEY||!e.newValue) return;
+    try{
+      var d=JSON.parse(e.newValue);
+      if(!d||d.ch!==subbed) return;
+      onPacket(d.msg);
+    }catch(err){}
+  });
+}
+
+/* ---------- packets ---------- */
+function onPacket(p){
+  if(!p||typeof p!=='object') return;
+  if(p.n&&!remember(p.n)) return;
+  if(p.id===MY_ID&&p.t!=='HI') return;
+  switch(p.t){
+    case 'HI': onHi(p); break;
+    case 'BYE': onPeerBye(p); break;
+    case 'INV': onInvite(p); break;
+    case 'ACC': onAccepted(p); break;
+    case 'DEC': onDeclined(p); break;
+    case 'SHOT': onNetShot(p); break;
+    case 'FR': onNetFrames(p); break;
+    case 'ST': onNetState(p); break;
+    case 'PLACE': onNetPlace(p); break;
+    case 'NEW': onNetNew(p); break;
+    case 'ROOMBYE': onRoomBye(p); break;
+  }
+}
+function sendHi(){
+  if(!lobby.open||net.on||!subbed) return;
+  relaySend({t:'HI',name:myName(),inMatch:false});
+}
+function onHi(p){
+  if(p.id===MY_ID) return;
+  if(!lobby.open&&!net.on) return;
+  if(net.on&&p.id!==net.peerId) return;
+  var fresh=!lobby.peers[p.id];
+  lobby.peers[p.id]={id:p.id,name:String(p.name||'Player').slice(0,14),inMatch:!!p.inMatch,at:Date.now()};
+  paintPeers();
+  /* answer the hello of somebody new, once, so both lobbies fill in together */
+  if(fresh&&!p.re&&lobby.open&&!net.on) relaySend({t:'HI',name:myName(),inMatch:false,re:1});
+}
+function onPeerBye(p){ delete lobby.peers[p.id]; paintPeers(); }
+function prunePeers(){
+  var now=Date.now(), gone=false;
+  for(var id in lobby.peers){ if(now-lobby.peers[id].at>12000){ delete lobby.peers[id]; gone=true; } }
+  if(lobby.challenge&&now-lobby.challenge.at>20000){ lobby.challenge=null; setNetStatus('Walang sagot — subukan ulit.'); }
+  if(lobby.invite&&now-lobby.invite.at>45000){ lobby.invite=null; paintInvite(); }
+  if(gone) paintPeers();
+}
+function challenge(id){
+  var peer=lobby.peers[id];
+  if(!peer||net.on) return false;
+  lobby.challenge={id:id,name:peer.name,at:Date.now()};
+  relaySend({t:'INV',to:id,name:myName()});
+  setNetStatus('Hinihintay ang ACCEPT ni '+peer.name+'…');
+  paintPeers();
+  return true;
+}
+function onInvite(p){
+  if(p.to&&p.to!==MY_ID) return;
+  if(net.on||!lobby.open){ relaySend({t:'DEC',to:p.id}); return; }
+  lobby.invite={id:p.id,name:String(p.name||'Player').slice(0,14),at:Date.now()};
+  paintInvite();
+  toast('⚔ Challenge mula kay '+lobby.invite.name);
+}
+function acceptInvite(){
+  var inv=lobby.invite;
+  if(!inv) return false;
+  lobby.invite=null; lobby.challenge=null;
+  paintInvite();
+  var code='R'+Math.random().toString(36).slice(2,8).toUpperCase();
+  relaySend({t:'ACC',to:inv.id,code:code,name:myName()});
+  enterRoom(code,1,inv.id,inv.name);
+  return true;
+}
+function declineInvite(){
+  var inv=lobby.invite;
+  if(!inv) return false;
+  lobby.invite=null;
+  paintInvite();
+  relaySend({t:'DEC',to:inv.id});
+  return true;
+}
+function onAccepted(p){
+  if(!lobby.challenge||p.id!==lobby.challenge.id) return false;
+  var name=lobby.challenge.name;
+  lobby.challenge=null;
+  enterRoom(p.code,0,p.id,name);
+  return true;
+}
+function onDeclined(p){
+  if(lobby.challenge&&p.id===lobby.challenge.id){
+    lobby.challenge=null;
+    setNetStatus(lobby.peers[p.id]?lobby.peers[p.id].name+' said no.':'Walang sagot.');
+    paintPeers();
+  }
+}
+
+/* ---------- a table of two ---------- */
+function namePlayers(){
+  if(!state) return;
+  state.players[net.seat].name=myName();
+  state.players[1-net.seat].name=net.peerName||'P2';
+}
+function enterRoom(code,seat,peerId,peerName){
+  net.on=true; net.room=code; net.seat=seat; net.peerId=peerId;
+  net.peerName=String(peerName||'Player').slice(0,14);
+  net.seq=0; net.remote=-1; net.frameSent=0; net.done=0;
+  lobby.open=true;
+  stopLobbyBeat();
+  relayJoin('room/'+code);
+  newMatch('online');
+  namePlayers();
+  showView('game');
+  fitCanvas(); updateHud();
+  say(seat===0?'Ikaw si P1 — break mo.':'Ikaw si P2 — hintayin ang break ni '+net.peerName+'.');
+  toast('TABLE · '+net.peerName+(seat===0?' (ikaw ang P1)':' (ikaw ang P2)'));
+  return true;
+}
+function leaveRoom(quiet){
+  if(!net.on) return false;
+  relaySend({t:'ROOMBYE'});
+  net.on=false; net.room=''; net.seat=-1; net.peerId=''; net.peerName=''; net.seq=0; net.remote=-1;
+  relayJoin('');
+  hideOverlay();
+  if(!quiet) toast('Umalis sa table.');
+  if(currentView==='game') showView('menu');
+  return true;
+}
+function onRoomBye(p){
+  if(!net.on||p.id!==net.peerId) return;
+  var who=net.peerName;
+  leaveRoom(true);
+  toast(who+' left the table');
+  setNetStatus(who+' left the table.');
+  showView('online');
+}
+function myTurn(){
+  return !net.on||(state&&state.turn===net.seat);
+}
+
+/* ---------- shot sync: the shooter is the authority ---------- */
+function netShot(){
+  if(!net.on||!state) return;
+  net.seq++;
+  net.frameSent=0;
+  relaySend({t:'SHOT',seq:net.seq,turn:state.turn,
+             x:Math.round(balls[0].x*10)/10,y:Math.round(balls[0].y*10)/10,
+             spin:{x:spin.x,y:spin.y}});
+}
+function netFrames(){
+  if(!net.on||!REC||!REC.frames.length) return;
+  /* one packet for every four recorded ticks — about 15 a second, and it never
+     depends on the wall clock, so a fast or a slow frame sends the same stream */
+  if(REC.frames.length-(net.frameSent||0)<4) return;
+  net.frameSent=REC.frames.length;
+  relaySend({t:'FR',seq:net.seq,f:REC.frames[REC.frames.length-1]});
+}
+function netState(){
+  if(!net.on||!state) return;
+  relaySend({t:'ST',seq:net.seq,s:{
+    turn:state.turn,open:!!state.open,ballInHand:!!state.ballInHand,phase:state.phase,
+    lastFoul:state.lastFoul||null,message:state.message||'',winner:state.winner,shots:state.shots,
+    groups:[state.players[0].group,state.players[1].group],
+    racks:racksWon.slice(),
+    balls:balls.map(function(b){ return [b.n,Math.round(b.x*10)/10,Math.round(b.y*10)/10,b.potted?1:0]; })
+  }});
+}
+function netPlace(x,y){
+  if(!net.on) return;
+  relaySend({t:'PLACE',x:Math.round(x*10)/10,y:Math.round(y*10)/10});
+}
+function netNew(){
+  if(!net.on) return;
+  relaySend({t:'NEW'});
+}
+function netRematch(){
+  if(!net.on) return false;
+  hideOverlay();
+  newMatch('online');
+  namePlayers();
+  showView('game');
+  fitCanvas(); updateHud();
+  netNew();
+  toast('Bagong rack — '+net.peerName+' kasama.');
+  return true;
+}
+function onNetShot(p){
+  if(!net.on||p.id!==net.peerId||!state) return;
+  if(typeof p.x==='number'&&balls[0]){
+    balls[0].x=p.x; balls[0].y=p.y; balls[0].vx=0; balls[0].vy=0;
+  }
+  if(p.spin){ spin.x=p.spin.x||0; spin.y=p.spin.y||0; paintSpin(); }
+  state.phase='shooting';
+  state.ballInHand=false;
+  REC=null;
+  recBegin();
+  net.remote=p.seq;
+  say(net.peerName+' is shooting…');
+  updateHud();
+}
+function onNetFrames(p){
+  if(!net.on||p.id!==net.peerId) return;
+  if(!Array.isArray(p.f)||p.f.length<48) return;
+  /* a frame that arrives after the settled state would drag the balls backwards */
+  if(p.seq<=net.done) return;
+  for(var i=0;i<16;i++){
+    var b=balls[i];
+    if(!b) continue;
+    b.x=p.f[i*3]; b.y=p.f[i*3+1];
+    b.potted=!!p.f[i*3+2];
+    if(b.potted){ b.vx=0; b.vy=0; }
+  }
+  if(REC&&REC.frames.length<REC_MAX) REC.frames.push(p.f.slice());
+}
+function onNetState(p){
+  if(!net.on||p.id!==net.peerId) return;
+  var st=p.s;
+  if(!st||!Array.isArray(st.balls)) return;
+  if(typeof p.seq==='number'){
+    if(p.seq<net.done) return;          /* an older state cannot undo a newer one */
+    net.done=p.seq;
+  }
+  var potted=[];
+  if(REC&&REC.frames.length>1){
+    var f0=REC.frames[0], fl=REC.frames[REC.frames.length-1];
+    for(var k=0;k<16&&k<balls.length;k++){
+      if(f0[k*3+2]===0&&fl[k*3+2]===1) potted.push(balls[k].n);
+    }
+  }
+  for(var i=0;i<st.balls.length&&i<balls.length;i++){
+    var r=st.balls[i], b=balls[i];
+    b.x=r[1]; b.y=r[2]; b.potted=!!r[3]; b.vx=0; b.vy=0;
+  }
+  state.turn=st.turn; state.open=!!st.open; state.ballInHand=!!st.ballInHand;
+  state.lastFoul=st.lastFoul||null; state.shots=st.shots;
+  state.players[0].group=st.groups[0]; state.players[1].group=st.groups[1];
+  if(Array.isArray(st.racks)&&st.racks.length===2) racksWon=[st.racks[0]|0,st.racks[1]|0];
+  aimPoint=null; aiming=false;
+  state.phase=st.phase==='over'?'over':'aim';
+  recEnd(potted,st.lastFoul);
+  defaultAim();
+  if(st.message) say(st.message);
+  updateHud();
+  if(st.phase==='over'&&st.winner!=null&&state.winner==null) finishGame(st.winner);
+}
+function onNetPlace(p){
+  if(!net.on||p.id!==net.peerId||!balls[0]) return;
+  balls[0].x=p.x; balls[0].y=p.y; balls[0].vx=0; balls[0].vy=0;
+  state.ballInHand=false;
+  aimPoint=null; defaultAim();
+}
+function onNetNew(p){
+  if(!net.on||p.id!==net.peerId) return;
+  hideOverlay();
+  newMatch('online');
+  namePlayers();
+  showView('game');
+  fitCanvas(); updateHud();
+  toast('Bagong rack mula kay '+net.peerName);
+}
+
+/* ---------- the lobby screen ---------- */
+function stopLobbyBeat(){
+  if(lobby.beatTimer){ clearInterval(lobby.beatTimer); lobby.beatTimer=null; }
+  if(lobby.pruneTimer){ clearInterval(lobby.pruneTimer); lobby.pruneTimer=null; }
+}
+function lobbyOpen(){
+  lobby.open=true;
+  relayJoin('lobby');
+  relayStart();
+  sendHi();
+  if(!lobby.beatTimer) lobby.beatTimer=setInterval(sendHi,4000);
+  if(!lobby.pruneTimer) lobby.pruneTimer=setInterval(prunePeers,3000);
+  var nm=el('netName');
+  if(nm&&!nm.value) nm.value=myName();
+  paintRelays(); paintPeers(); paintInvite();
+}
+function lobbyClose(){
+  if(net.on) return;                 /* still at a table: keep the channel */
+  lobby.open=false;
+  sendBye();
+  stopLobbyBeat();
+  relayJoin('');
+  lobby.peers={};
+}
+function sendBye(){
+  if(!subbed) return;
+  relaySend({t:'BYE'});
+}
+function paintRelays(){
+  var box=el('relayChips');
+  if(!box) return;
+  var html='';
+  BROKERS.forEach(function(b){
+    var cls=b.state==='ok'?'ok':(b.state==='bad'?'bad':(b.state==='wait'?'wait':''));
+    html+='<span class="chip '+cls+'">'+b.name+' · '+(b.state==='ok'?'live':(b.state==='wait'?'…':(b.state==='bad'?'×':'off')))+'</span>';
+  });
+  html+='<span class="chip '+(typeof BroadcastChannel!=='undefined'?'ok':'')+'">TABS</span>';
+  html+='<span class="chip ok">BUS</span>';
+  box.innerHTML=html;
+}
+function paintPeers(){
+  var box=el('netPeers');
+  if(!box) return;
+  var ids=Object.keys(lobby.peers);
+  if(!ids.length){
+    box.innerHTML='<p class="hint">Naghahanap ng kalaro… buksan ang 8 Ballers sa isa pang tab o device.</p>';
+    return;
+  }
+  var html='';
+  ids.forEach(function(id){
+    var p=lobby.peers[id];
+    var waiting=lobby.challenge&&lobby.challenge.id===id;
+    html+='<div class="peer"><b>'+p.name+'</b><small>'+(p.inMatch?'· nasa laban':'· bakante')+'</small>'+
+          '<button type="button" data-ch="'+id+'"'+(waiting||net.on?' disabled':'')+'>'+(waiting?'WAITING…':'⚔ CHALLENGE')+'</button></div>';
+  });
+  box.innerHTML=html;
+  var btns=box.querySelectorAll('button[data-ch]');
+  for(var i=0;i<btns.length;i++){
+    btns[i].addEventListener('click',function(){ challenge(this.getAttribute('data-ch')); });
+  }
+}
+function paintInvite(){
+  var box=el('netInvite'), txt=el('netInviteTxt');
+  if(!box) return;
+  if(!lobby.invite){ box.style.display='none'; return; }
+  box.style.display='';
+  if(txt) txt.textContent='⚔ '+lobby.invite.name+' wants a game';
+}
+
 /* ---------------- wiring ---------------- */
 function startMatch(mode){
   racksWon=[0,0];
@@ -1778,9 +2460,22 @@ function wire(){
     cv.addEventListener('touchmove',function(e){ onMove(e); },{passive:false});
     cv.addEventListener('touchend',function(e){ onUp(e); },{passive:false});
   }
+  wireSpinPad();
   var rb=el('btnReplay'); if(rb) rb.addEventListener('click',function(){ replayLast(); syncReplayButtons(); });
   var reel=el('btnReel'); if(reel) reel.addEventListener('click',function(){ replayReel(); syncReplayButtons(); });
   var auto=el('btnAuto'); if(auto) auto.addEventListener('click',function(){ setAutoReplay(!RP.auto); });
+  var on=el('btnOnline'); if(on) on.addEventListener('click',function(){ showView('online'); });
+  var nb=el('btnNetBack'); if(nb) nb.addEventListener('click',function(){ showView('menu'); });
+  var nl=el('btnNetLeave'); if(nl) nl.addEventListener('click',function(){ leaveRoom(); showView('online'); });
+  var na=el('btnNetAccept'); if(na) na.addEventListener('click',function(){ acceptInvite(); });
+  var nd=el('btnNetDecline'); if(nd) nd.addEventListener('click',function(){ declineInvite(); });
+  var nr=el('btnNetRefresh'); if(nr) nr.addEventListener('click',function(){ sendHi(); paintPeers(); setNetStatus('Nirefresh ang lobby.'); });
+  var nn=el('netName');
+  if(nn){
+    nn.value=myName();
+    nn.addEventListener('change',function(){ setMyName(nn.value); });
+    nn.addEventListener('blur',function(){ setMyName(nn.value); });
+  }
   var pvp=el('btnPvp'); if(pvp) pvp.addEventListener('click',function(){ startMatch('pvp'); });
   var cpu=el('btnCpu'); if(cpu) cpu.addEventListener('click',function(){ startMatch('cpu'); });
   var res=el('btnResume'); if(res) res.addEventListener('click',function(){ resumeMatch(); });
@@ -1793,12 +2488,15 @@ function wire(){
   var tabT=el('tabTako'); if(tabT) tabT.addEventListener('click',function(){ shopTab='tako'; renderShop(); });
   var menu=el('btnMenu'); if(menu) menu.addEventListener('click',function(){ showView('menu'); });
   var again=el('btnAgain'); if(again) again.addEventListener('click',function(){
+    if(net.on){ netRematch(); return; }
     var mode=state?state.mode:'cpu'; var lvl=state?state.cpuLevel:save.cpu;
+    if(mode==='online') mode='pvp';
     newMatch(mode,lvl); showView('game'); fitCanvas(); updateHud();
   });
   var tm=el('btnToMenu'); if(tm) tm.addEventListener('click',function(){ hideOverlay(); showView('menu'); });
   var quit=el('btnQuit'); if(quit) quit.addEventListener('click',function(){
     if(cpuTimer){ clearTimeout(cpuTimer); cpuTimer=null; }
+    if(net.on){ leaveRoom(); return; }
     hideOverlay(); showView('menu');
   });
   var lv=document.querySelectorAll('.lvlrow button[data-lvl]');
@@ -1821,6 +2519,7 @@ function wire(){
     }
     if(!state||state.phase!=='aim') return;
     if(state.mode==='cpu'&&state.turn===1) return;
+    if(!myTurn()) return;
     var cue=balls[0];
     if(e.key===' '&&aimPoint){
       shoot(Math.atan2(aimPoint.y-cue.y,aimPoint.x-cue.x),aimPower(),null);
@@ -1852,6 +2551,20 @@ window.Pool8={
   get shotLog(){ return shotLog; },
   get recording(){ return !!REC; },
   get handoff(){ return {text:handoff.text,t:handoff.t}; },
+  get spin(){ return {x:spin.x,y:spin.y,name:spinName()}; },
+  get net(){ return {on:net.on,seat:net.seat,room:net.room,peerId:net.peerId,peerName:net.peerName,
+                     seq:net.seq,channel:subbed,peers:Object.keys(lobby.peers),invite:lobby.invite,
+                     challenge:lobby.challenge,brokers:BROKERS.map(function(b){ return b.name+':'+b.state; }),
+                     lobby:lobby.open,name:myName(),myTurn:myTurn()}; },
+  onlineOpen:lobbyOpen,onlineClose:lobbyClose,onlineLeave:leaveRoom,
+  onlineChallenge:challenge,onlineAccept:acceptInvite,onlineDecline:declineInvite,
+  onlineEnter:enterRoom,onlineRematch:netRematch,setNick:setMyName,
+  onlineName:myName,
+  onlinePoke:function(){ prunePeers(); paintPeers(); },
+  onlineInject:function(p){ onPacket(p); },
+  onlineLobby:function(){ return {open:lobby.open,peers:Object.keys(lobby.peers)}; },
+  setSpin:setSpin,resetSpin:resetSpin,defaultAim:defaultAim,
+  get aimPoint(){ return aimPoint; },
   get racks(){ return racksWon.slice(); },
   get replay(){
     var e=RP.on?RP.list[RP.idx]:null;

@@ -8,7 +8,7 @@ const NM=path.join(__dirname,'..','.arena-tests','node_modules');
 const {createCanvas}=require(path.join(NM,'@napi-rs/canvas'));
 const {JSDOM,VirtualConsole}=require(path.join(NM,'jsdom'));
 
-const HTML=fs.readFileSync(path.join(__dirname,'..','contra.html'),'utf8');
+const DEFAULT_HTML=fs.readFileSync(path.join(__dirname,'..','contra.html'),'utf8');
 
 /* ---- a shared broker for every page in this process ---- */
 const bus={clients:[],byName:{},log:[]};
@@ -41,6 +41,9 @@ function resetBus(){ bus.clients.length=0; bus.log.length=0; for(const k in bus.
 
 function boot(opts){
   opts=opts||{};
+  /* opts.file lets a test boot any page that ships next to contra.html — c12 opens the
+     labs mirror the Alpha hub fetches, at the address the hub fetches it from */
+  const HTML=opts.file?fs.readFileSync(path.join(__dirname,'..',opts.file),'utf8'):DEFAULT_HTML;
   const errors=[];
   const vc=new VirtualConsole();
   vc.on('jsdomError',e=>errors.push(e.message.split('\n').slice(0,2).join(' ')));

@@ -25,9 +25,10 @@ Run one file:
 | `c8.js` | noclip player shots, exploding bridges, sniper bursts, divers, rising red turrets | 20 |
 | `c9.js` | ten stages: names/palettes, every build, gate + checkpoint footing, a real running jump over all 45 water gaps, stage 1→10→loop flow, ten-stage route on the title, render in every palette | 52 |
 | `c10.js` | the detail art: every pose of both heroes, six run frames, three somersault frames, the up-aim and prone-fire poses, five distinct guns, six lettered capsules, projectiles and five explosion frames, pose selection, per-weapon bullets, and the barrier capsule eating a hit | 42 |
-| `c11.js` | `labs/counter.html` is a byte-for-byte mirror of `contra.html` (the labs path was an older game and every link to it opened the wrong one), still carries the current build tag, no redirect, and the old build is preserved next to it | 8 |
+| `c11.js` | `labs/counter.html` is a byte-for-byte mirror of `contra.html` (the labs path was an older game and every link to it opened the wrong one), still carries the current build tag, no redirect, passes the Alpha hub's chair check (bytes, `</html>`, `COUNTER-APP`), and the old build is preserved next to it | 10 |
+| `c12.js` | the file the Alpha hub fetches: the hub's own three checks pass (`MIN_BYTES`, `</html>`, `COUNTER-APP`), the mirror is byte-for-byte `contra.html`, and that page boots, shows the title with all three ways in and the co-op roster, then runs and renders at the hub's own address | 11 |
 
-All eleven files exit 0 with `ALL GOOD` (344 checks).
+All twelve files exit 0 with `ALL GOOD` (357 checks).
 
 ## The labs path
 

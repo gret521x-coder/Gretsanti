@@ -63,7 +63,7 @@
   .hud b{color:var(--amber);}
   #tableWrap{position:relative;border-radius:16px;overflow:hidden;border:1px solid #23343a;
     background:#04120f;box-shadow:0 12px 30px rgba(0,0,0,.55) inset;}
-  canvas#table{display:block;width:100%;height:auto;touch-action:none;}
+  canvas#table{display:block;width:100%;height:auto;touch-action:none;background:#0a0c0e;}
   .powerbar{height:12px;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:8px;background:#0a1215;}
   .powerbar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#2ec4a6,#ffd166,#ff6b6b);transition:width .05s linear;}
   .gameline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-family:ui-monospace,monospace;font-size:.68rem;color:var(--dim);}
@@ -228,6 +228,10 @@ var R=11.5, POCKET_R=21;
 var POCKETS=[[0,0],[500,0],[1000,0],[0,500],[500,500],[1000,500]];
 var CUE_START={x:250,y:250};
 var FRICTION=520, STOP_V=7, REST=0.96, RAIL=0.9;
+var RAIL_TANGENT=0.982;      /* cloth drag along a cushion on contact */
+var BALL_THROW=0.045;        /* tangential grip between two balls */
+var SUB_DT=1/360, MAX_SUBSTEPS=40;   /* fixed physics clock — same feel on 60 and 144 Hz */
+var INSET=34;                /* the wooden rail, drawn around the playing surface */
 var MIN_SPEED=420, MAX_SPEED=1750;
 var BASE_WOBBLE=0.016;
 var SAVE_KEY='kdl_8ballers_v1';
@@ -395,16 +399,33 @@ function registerContact(a,b){
 }
 function substep(h){
   var i,b;
+  /* roll */
   for(i=0;i<balls.length;i++){
     b=balls[i];
     if(b.potted) continue;
-    b.x+=b.vx*h; b.y+=b.vy*h;
     var sp=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
     if(sp>0){
+      /* cloth is a constant drag, so a ball dies the way a real one does */
       var ns=sp-FRICTION*h;
       if(ns<=STOP_V){ b.vx=0; b.vy=0; }
       else { var k=ns/sp; b.vx*=k; b.vy*=k; }
     }
+    b.x+=b.vx*h; b.y+=b.vy*h;
+  }
+  /* cushions — but a ball inside a pocket mouth has no cushion to hit */
+  for(i=0;i<balls.length;i++){
+    b=balls[i];
+    if(b.potted) continue;
+    var x=b.x, y=b.y;
+    var mouth=Math.max(POCKET_R*0.94, R*1.35);
+    var inTopMouth = y < R && (x < mouth || x > WORLD.w-mouth || Math.abs(x-WORLD.w/2) < mouth);
+    var inBotMouth = y > WORLD.h-R && (x < mouth || x > WORLD.w-mouth || Math.abs(x-WORLD.w/2) < mouth);
+    var inLeftMouth = x < R && (y < mouth || y > WORLD.h-mouth);
+    var inRightMouth = x > WORLD.w-R && (y < mouth || y > WORLD.h-mouth);
+    if(!inLeftMouth && b.x<R){ b.x=R; if(b.vx<0){ b.vx=-b.vx*RAIL; b.vy*=RAIL_TANGENT; } }
+    if(!inRightMouth && b.x>WORLD.w-R){ b.x=WORLD.w-R; if(b.vx>0){ b.vx=-b.vx*RAIL; b.vy*=RAIL_TANGENT; } }
+    if(!inTopMouth && b.y<R){ b.y=R; if(b.vy<0){ b.vy=-b.vy*RAIL; b.vx*=RAIL_TANGENT; } }
+    if(!inBotMouth && b.y>WORLD.h-R){ b.y=WORLD.h-R; if(b.vy>0){ b.vy=-b.vy*RAIL; b.vx*=RAIL_TANGENT; } }
   }
   /* pockets */
   for(i=0;i<balls.length;i++){
@@ -415,26 +436,16 @@ function substep(h){
       if(Math.hypot(b.x-pk[0],b.y-pk[1])<POCKET_R-3){ potBall(b); break; }
     }
   }
-  /* rails */
-  for(i=0;i<balls.length;i++){
-    b=balls[i];
-    if(b.potted||nearPocket(b)) continue;
-    if(b.x<R){ b.x=R; if(b.vx<0) b.vx=-b.vx*RAIL; }
-    if(b.x>WORLD.w-R){ b.x=WORLD.w-R; if(b.vx>0) b.vx=-b.vx*RAIL; }
-    if(b.y<R){ b.y=R; if(b.vy<0) b.vy=-b.vy*RAIL; }
-    if(b.y>WORLD.h-R){ b.y=WORLD.h-R; if(b.vy>0) b.vy=-b.vy*RAIL; }
-  }
-  /* a ball only leaves the playing rectangle through a pocket mouth — drop it
-     there instead of letting it hang half outside the table */
+  /* a ball only leaves the table through a pocket */
   for(i=0;i<balls.length;i++){
     b=balls[i];
     if(b.potted) continue;
     if(b.x<0||b.x>WORLD.w||b.y<0||b.y>WORLD.h) potBall(b);
   }
-  /* ball-ball */
-  for(i=0;i<balls.length;i++){
-    for(var j=i+1;j<balls.length;j++){
-      collide(balls[i],balls[j]);
+  /* ball on ball — resolved twice so a break cannot leave a stuck overlap */
+  for(var pass=0;pass<2;pass++){
+    for(i=0;i<balls.length;i++){
+      for(var j=i+1;j<balls.length;j++) collide(balls[i],balls[j]);
     }
   }
 }
@@ -444,7 +455,7 @@ function collide(a,b){
   var d2=dx*dx+dy*dy, min=2*R;
   if(d2>min*min||d2===0) return;
   var d=Math.sqrt(d2), nx=dx/d, ny=dy/d;
-  var overlap=(min-d)+0.01;
+  var overlap=(min-d)+0.001;
   a.x-=nx*overlap/2; a.y-=ny*overlap/2;
   b.x+=nx*overlap/2; b.y+=ny*overlap/2;
   var rvx=b.vx-a.vx, rvy=b.vy-a.vy;
@@ -453,14 +464,23 @@ function collide(a,b){
   var imp=-(1+REST)*vn/2;
   a.vx-=imp*nx; a.vy-=imp*ny;
   b.vx+=imp*nx; b.vy+=imp*ny;
+  /* a little grip: the ball being hit drags the other one slightly off the line */
+  var tx=-ny, ty=nx;
+  var vt=rvx*tx+rvy*ty;
+  var f=vt*BALL_THROW;
+  a.vx+=tx*f; a.vy+=ty*f;
+  b.vx-=tx*f; b.vy-=ty*f;
   registerContact(a,b);
 }
+var ACC=0;
 function update(dt){
   if(!state||state.phase!=='shooting') return;
-  dt=clamp(dt,0,1/30);
-  var steps=6, h=dt/steps;
-  for(var s=0;s<steps;s++) substep(h);
-  if(allStopped()) endShot();
+  dt=clamp(dt,0,1/20);
+  ACC+=dt;
+  var n=0;
+  while(ACC>=SUB_DT&&n<MAX_SUBSTEPS){ substep(SUB_DT); ACC-=SUB_DT; n++; }
+  if(n>=MAX_SUBSTEPS) ACC=0;          /* never let the clock run away */
+  if(allStopped()){ ACC=0; endShot(); }
 }
 
 /* ---------------- shooting ---------------- */
@@ -897,7 +917,33 @@ function refreshMenu(){
 }
 
 /* ---------------- rendering ---------------- */
+/* A real table, drawn: wooden rail and brass sights in the margin (INSET), rubber
+   cushions with their nose at R, green cloth inside, leather-lined pockets, and
+   balls with a highlight and a shadow on the cloth. Physics still lives in
+   0..WORLD — INSET is presentation only, and toWorld() undoes it. */
 var cv=null, ctx=null;
+var clothTile=null;
+function makeClothTile(){
+  if(clothTile) return clothTile;
+  try{
+    var off=document.createElement('canvas');
+    off.width=24; off.height=24;
+    var octx=off.getContext('2d');
+    if(!octx) return null;
+    octx.clearRect(0,0,24,24);
+    for(var i=0;i<90;i++){
+      var ax=Math.floor(Math.random()*24), ay=Math.floor(Math.random()*24);
+      octx.fillStyle=(i%2?'rgba(255,255,255,.10)':'rgba(0,0,0,.10)');
+      octx.fillRect(ax,ay,1,1);
+    }
+    /* a faint twill, so the cloth has a direction under the light */
+    octx.strokeStyle='rgba(255,255,255,.035)'; octx.lineWidth=1;
+    for(var t2=-24;t2<24;t2+=4){ octx.beginPath(); octx.moveTo(t2,0); octx.lineTo(t2+24,24); octx.stroke(); }
+    clothTile=ctx.createPattern(off,'repeat');
+  }catch(e){ clothTile=null; }
+  return clothTile;
+}
+
 function fitCanvas(){
   if(!cv){ cv=el('table'); if(!cv) return; }
   if(!ctx){ try{ ctx=cv.getContext('2d'); }catch(e){ ctx=null; } }
@@ -910,91 +956,268 @@ function fitCanvas(){
   cv.height=Math.round(w*dpr*WORLD.h/WORLD.w);
 }
 function ballRadiusPx(){ return R; }
+
+function tableScale(){
+  return Math.min(cv.width/(WORLD.w+2*INSET), cv.height/(WORLD.h+2*INSET));
+}
+function setTable(){
+  var sc=tableScale();
+  ctx.setTransform(sc,0,0,sc,INSET*sc,INSET*sc);
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+function shade(hex,amt){
+  var h=String(hex).replace('#','');
+  if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var num=parseInt(h,16);
+  if(!isFinite(num)) return hex;
+  var r=(num>>16)&255, g=(num>>8)&255, b=num&255;
+  function mix(c){ var v=amt<0?c*(1+amt):c+(255-c)*amt; return Math.max(0,Math.min(255,Math.round(v))); }
+  return 'rgb('+mix(r)+','+mix(g)+','+mix(b)+')';
+}
+function diamond(x,y){
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.PI/4);
+  ctx.fillRect(-2.3,-2.3,4.6,4.6);
+  ctx.restore();
+}
+
+/* The table is a still picture: paint it once into an offscreen canvas and blit it
+   every frame, so all the frame time goes on the balls. Rebuilt when the canvas
+   changes size (rotation, resize, a different device pixel ratio). */
+var tableCache=null, tableKey='';
+function buildTableCache(){
+  var key=cv.width+'x'+cv.height;
+  if(tableCache&&tableKey===key) return true;
+  try{
+    var off=document.createElement('canvas');
+    off.width=cv.width; off.height=cv.height;
+    var octx=off.getContext('2d');
+    if(!octx||octx===ctx) return false;      /* a shared test context: just paint live */
+    var live=ctx; ctx=octx;
+    try{ paintTable(); } finally { ctx=live; }
+    tableCache=off; tableKey=key;
+    return true;
+  }catch(e){ tableCache=null; return false; }
+}
 function drawTable(){
   if(!ctx) return;
-  var sx=cv.width/WORLD.w, sy=cv.height/WORLD.h;
-  ctx.setTransform(sx,0,0,sy,0,0);
-  ctx.clearRect(0,0,WORLD.w,WORLD.h);
-  /* rails */
-  var grad=ctx.createLinearGradient(0,0,0,WORLD.h);
-  grad.addColorStop(0,'#4a2f1c'); grad.addColorStop(1,'#2a1a10');
-  ctx.fillStyle=grad; ctx.fillRect(0,0,WORLD.w,WORLD.h);
-  ctx.fillStyle='#241407';
-  ctx.fillRect(0,0,WORLD.w,10); ctx.fillRect(0,WORLD.h-10,WORLD.w,10);
-  ctx.fillRect(0,0,10,WORLD.h); ctx.fillRect(WORLD.w-10,0,10,WORLD.h);
-  /* felt */
-  var fg=ctx.createRadialGradient(WORLD.w/2,WORLD.h/2,60,WORLD.w/2,WORLD.h/2,620);
-  fg.addColorStop(0,'#12594a'); fg.addColorStop(1,'#083b32');
-  ctx.fillStyle=fg; ctx.fillRect(10,10,WORLD.w-20,WORLD.h-20);
-  ctx.strokeStyle='rgba(70,227,208,.16)'; ctx.lineWidth=1.5;
-  ctx.strokeRect(10,10,WORLD.w-20,WORLD.h-20);
-  /* head string */
-  ctx.strokeStyle='rgba(255,255,255,.07)'; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.moveTo(WORLD.w*0.25,12); ctx.lineTo(WORLD.w*0.25,WORLD.h-12); ctx.stroke();
-  /* rail diamonds */
-  ctx.fillStyle='rgba(255,255,255,.22)';
-  for(var dm=1;dm<=3;dm++){
-    var dxq=WORLD.w*dm/4, dyq=WORLD.h*dm/4;
-    if(dm!==2){ dab(dxq,5); dab(dxq,WORLD.h-5); }
-    dab(5,dyq); dab(WORLD.w-5,dyq);
+  if(!clothTile) makeClothTile();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(buildTableCache()){
+    try{ ctx.drawImage(tableCache,0,0); return; }catch(e){ }
   }
-  /* pockets: dark mouth with a rim */
-  for(var i=0;i<POCKETS.length;i++){
-    var p=POCKETS[i];
-    ctx.beginPath(); ctx.arc(p[0],p[1],POCKET_R+3.5,0,Math.PI*2);
-    ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(p[0],p[1],POCKET_R,0,Math.PI*2);
-    ctx.fillStyle='#04090a'; ctx.fill();
-    ctx.beginPath(); ctx.arc(p[0],p[1],POCKET_R,0,Math.PI*2);
-    ctx.strokeStyle='rgba(217,179,130,.25)'; ctx.lineWidth=1.6; ctx.stroke();
+  paintTable();
+}
+function paintTable(){
+  setTable();
+
+  /* the canvas itself is rail, so no letterbox shows at the edges */
+  ctx.fillStyle='#2c1a09';
+  ctx.fillRect(-INSET*3,-INSET*3,WORLD.w+INSET*6,WORLD.h+INSET*6);
+  /* ---- the rail: walnut, bevelled, with brass sights ---- */
+  var rail=ctx.createLinearGradient(0,-INSET,0,WORLD.h+INSET);
+  rail.addColorStop(0,'#7a4d29'); rail.addColorStop(0.35,'#5a3719');
+  rail.addColorStop(0.72,'#43280f'); rail.addColorStop(1,'#2c1a09');
+  ctx.fillStyle=rail;
+  roundRect(-INSET,-INSET,WORLD.w+2*INSET,WORLD.h+2*INSET,INSET*0.5);
+  ctx.fill();
+  /* grain, thin and irregular */
+  ctx.save();
+  ctx.globalAlpha=0.10; ctx.strokeStyle='#f4d3a6'; ctx.lineWidth=0.7;
+  for(var g=-INSET+3; g<WORLD.h+INSET; g+=6.5){
+    ctx.beginPath(); ctx.moveTo(-INSET,g);
+    ctx.bezierCurveTo(WORLD.w*0.3,g+1.6,WORLD.w*0.62,g-1.4,WORLD.w+INSET,g+0.6);
+    ctx.stroke();
   }
-  /* soft vignette so the middle looks lit */
-  var vg=ctx.createRadialGradient(WORLD.w/2,WORLD.h/2,120,WORLD.w/2,WORLD.h/2,700);
-  vg.addColorStop(0,'rgba(255,255,255,.05)'); vg.addColorStop(0.6,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.28)');
-  ctx.fillStyle=vg; ctx.fillRect(10,10,WORLD.w-20,WORLD.h-20);
+  ctx.restore();
+  /* bevels: light on the top edge, shadow under it */
+  ctx.strokeStyle='rgba(255,226,186,.28)'; ctx.lineWidth=1.6;
+  roundRect(-INSET+1.4,-INSET+1.4,WORLD.w+2*INSET-2.8,WORLD.h+2*INSET-2.8,INSET*0.46); ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,.55)'; ctx.lineWidth=2.2;
+  roundRect(-INSET*0.52,-INSET*0.52,WORLD.w+INSET*1.04,WORLD.h+INSET*1.04,INSET*0.3); ctx.stroke();
+  /* light falling across the wood, and the shadow the rail casts on the rubber */
+  var sheen=ctx.createLinearGradient(-INSET,-INSET,WORLD.w*0.55,WORLD.h+INSET);
+  sheen.addColorStop(0,'rgba(255,225,180,.16)'); sheen.addColorStop(0.5,'rgba(255,225,180,.03)');
+  sheen.addColorStop(1,'rgba(0,0,0,.24)');
+  ctx.fillStyle=sheen;
+  roundRect(-INSET,-INSET,WORLD.w+2*INSET,WORLD.h+2*INSET,INSET*0.5); ctx.fill();
+  /* sights: seven along each long rail (none at a pocket), three on each short one */
+  ctx.fillStyle='#ecc78b';
+  for(var i=1;i<=7;i++){ if(i===4) continue; diamond(WORLD.w*i/8,-INSET*0.5); diamond(WORLD.w*i/8,WORLD.h+INSET*0.5); }
+  for(i=1;i<=3;i++){ if(i===2) continue; diamond(-INSET*0.5,WORLD.h*i/4); diamond(WORLD.w+INSET*0.5,WORLD.h*i/4); }
+
+  /* ---- rubber cushions: dark rubber, a lit nose right at the ball line ---- */
+  function cushion(x,y,w,h,vert,flip){
+    var g = vert ? ctx.createLinearGradient(0,y,0,y+h) : ctx.createLinearGradient(x,0,x+w,0);
+    if(flip){ g.addColorStop(0,'#17603f'); g.addColorStop(0.55,'#0d3b26'); g.addColorStop(1,'#071d13'); }
+    else    { g.addColorStop(0,'#071d13'); g.addColorStop(0.45,'#0d3b26'); g.addColorStop(1,'#17603f'); }
+    ctx.fillStyle=g; ctx.fillRect(x,y,w,h);
+  }
+  cushion(0,0,WORLD.w,R,true,false);                 /* top    */
+  cushion(0,WORLD.h-R,WORLD.w,R,true,true);          /* bottom */
+  cushion(0,0,R,WORLD.h,false,false);                /* left   */
+  cushion(WORLD.w-R,0,R,WORLD.h,false,true);         /* right  */
+  /* the nose: a fine lit edge where the cushion meets the cloth */
+  ctx.strokeStyle='rgba(180,255,220,.20)'; ctx.lineWidth=1;
+  ctx.beginPath();
+  ctx.moveTo(R,R); ctx.lineTo(WORLD.w-R,R);
+  ctx.moveTo(R,WORLD.h-R); ctx.lineTo(WORLD.w-R,WORLD.h-R);
+  ctx.moveTo(R,R); ctx.lineTo(R,WORLD.h-R);
+  ctx.moveTo(WORLD.w-R,R); ctx.lineTo(WORLD.w-R,WORLD.h-R);
+  ctx.stroke();
+
+  /* ---- cloth ---- */
+  var cloth=ctx.createLinearGradient(0,R,WORLD.w*0.65,WORLD.h);
+  cloth.addColorStop(0,'#16794e'); cloth.addColorStop(0.45,'#116b43'); cloth.addColorStop(1,'#0b5636');
+  ctx.fillStyle=cloth; ctx.fillRect(R,R,WORLD.w-2*R,WORLD.h-2*R);
+  /* the weave: one small tile, built once and repeated */
+  if(clothTile){
+    try{
+      ctx.fillStyle=clothTile;
+      ctx.fillRect(R,R,WORLD.w-2*R,WORLD.h-2*R);
+    }catch(e){ }
+  }
+  /* light falling from above the middle of the table */
+  var lamp=ctx.createRadialGradient(WORLD.w*0.5,WORLD.h*0.42,40,WORLD.w*0.5,WORLD.h*0.5,620);
+  lamp.addColorStop(0,'rgba(255,255,235,.16)'); lamp.addColorStop(0.55,'rgba(255,255,235,.05)');
+  lamp.addColorStop(1,'rgba(0,0,0,.22)');
+  ctx.fillStyle=lamp; ctx.fillRect(R,R,WORLD.w-2*R,WORLD.h-2*R);
+  /* the shadow the cushion throws onto the cloth */
+  var n=18;
+  var sT=ctx.createLinearGradient(0,R,0,R+n);
+  sT.addColorStop(0,'rgba(0,0,0,.34)'); sT.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sT; ctx.fillRect(R,R,WORLD.w-2*R,n);
+  var sB=ctx.createLinearGradient(0,WORLD.h-R,0,WORLD.h-R-n);
+  sB.addColorStop(0,'rgba(0,0,0,.34)'); sB.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sB; ctx.fillRect(R,WORLD.h-R-n,WORLD.w-2*R,n);
+  var sL=ctx.createLinearGradient(R,0,R+n,0);
+  sL.addColorStop(0,'rgba(0,0,0,.34)'); sL.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sL; ctx.fillRect(R,R,n,WORLD.h-2*R);
+  var sR=ctx.createLinearGradient(WORLD.w-R,0,WORLD.w-R-n,0);
+  sR.addColorStop(0,'rgba(0,0,0,.34)'); sR.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sR; ctx.fillRect(WORLD.w-R-n,R,n,WORLD.h-2*R);
+  /* the markings a table really has: head string and the foot spot */
+  ctx.strokeStyle='rgba(255,255,255,.05)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(WORLD.w*0.25,R); ctx.lineTo(WORLD.w*0.25,WORLD.h-R); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.14)';
+  ctx.beginPath(); ctx.arc(690,WORLD.h/2,2.2,0,Math.PI*2); ctx.fill();
+
+  /* ---- pockets: a mouth cut into the rail, leather-lined, the hole sitting
+         mostly outside the cloth so you see a crescent of it, like a real table ---- */
+  for(i=0;i<POCKETS.length;i++){
+    var pk=POCKETS[i];
+    var pr=POCKET_R*0.98;
+    var ox=(pk[0]<WORLD.w/2?-1:(pk[0]>WORLD.w/2?1:0));
+    var oy=(pk[1]<WORLD.h/2?-1:(pk[1]>WORLD.h/2?1:0));
+    var ol=Math.hypot(ox,oy)||1;
+    var cx=pk[0]+(ox/ol)*pr*0.42, cy=pk[1]+(oy/ol)*pr*0.42;
+
+    /* the leather liner, sunk into the rail */
+    var liner=ctx.createRadialGradient(cx,cy,pr*0.5,cx,cy,pr*1.42);
+    liner.addColorStop(0,'#0d0906'); liner.addColorStop(0.62,'#241609');
+    liner.addColorStop(1,'rgba(28,17,8,0)');
+    ctx.beginPath(); ctx.arc(cx,cy,pr*1.42,0,Math.PI*2); ctx.fillStyle=liner; ctx.fill();
+
+    /* the felt is cut back around the mouth */
+    ctx.beginPath(); ctx.arc(cx,cy,pr*1.06,0,Math.PI*2);
+    ctx.fillStyle='#08130d'; ctx.fill();
+
+    /* the hole, seated in its own shadow */
+    var seat=ctx.createRadialGradient(cx,cy,pr*0.9,cx,cy,pr*1.22);
+    seat.addColorStop(0,'rgba(0,0,0,.55)'); seat.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(cx,cy,pr*1.22,0,Math.PI*2); ctx.fillStyle=seat; ctx.fill();
+    var hole=ctx.createRadialGradient(cx-pr*0.18,cy-pr*0.2,pr*0.1,cx,cy,pr);
+    hole.addColorStop(0,'#000000'); hole.addColorStop(0.66,'#040706'); hole.addColorStop(0.94,'#0a1210');
+    hole.addColorStop(1,'#141d19');
+    ctx.beginPath(); ctx.arc(cx,cy,pr,0,Math.PI*2); ctx.fillStyle=hole; ctx.fill();
+    /* chrome rim: a hard bright line with a dark one under it */
+    ctx.beginPath(); ctx.arc(cx,cy,pr+0.6,0,Math.PI*2);
+    ctx.strokeStyle='rgba(228,236,240,.55)'; ctx.lineWidth=1.3; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx,cy,pr+1.9,0,Math.PI*2);
+    ctx.strokeStyle='rgba(0,0,0,.45)'; ctx.lineWidth=1.6; ctx.stroke();
+
+    /* the cushions end in two little jaws that catch the light */
+    ctx.strokeStyle='rgba(190,255,225,.22)'; ctx.lineWidth=1.6;
+    var jaws = (ox&&oy) ? [Math.PI*0.25, Math.PI*1.25] : [(oy<0?-Math.PI:0), (oy<0?0:-Math.PI)];
+    for(var jw=0;jw<jaws.length;jw++){
+      ctx.beginPath();
+      ctx.arc(cx,cy,pr+1.2,jaws[jw]-0.55,jaws[jw]+0.55);
+      ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(cx,cy,pr,0,Math.PI*2);
+    ctx.strokeStyle='rgba(236,199,139,.18)'; ctx.lineWidth=1; ctx.stroke();
+  }
 }
-function dab(x,y){
-  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.PI/4);
-  ctx.fillRect(-2.6,-2.6,5.2,5.2); ctx.restore();
+
+function drawBallShadows(){
+  for(var i=0;i<balls.length;i++){
+    var b=balls[i];
+    if(b.potted) continue;
+    var g=ctx.createRadialGradient(b.x+3.2,b.y+4.4,R*0.25,b.x+3.2,b.y+4.4,R*1.25);
+    g.addColorStop(0,'rgba(0,0,0,.50)'); g.addColorStop(0.65,'rgba(0,0,0,.24)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(b.x+3.2,b.y+4.4,R*1.25,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+  }
 }
+
 function drawBall(b){
   if(b.potted) return;
-  var x=b.x, y=b.y, r=ballRadiusPx();
-  ctx.beginPath(); ctx.arc(x+2,y+3,r,0,Math.PI*2);
-  ctx.fillStyle='rgba(0,0,0,.32)'; ctx.fill();
-  if(b.n===0){
-    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
-    var g=ctx.createRadialGradient(x-r*0.35,y-r*0.35,r*0.2,x,y,r);
-    g.addColorStop(0,'#ffffff'); g.addColorStop(1,'#c9d4d6');
-    ctx.fillStyle=g; ctx.fill();
-    ctx.strokeStyle='rgba(0,0,0,.22)'; ctx.lineWidth=1; ctx.stroke();
-    return;
+  var x=b.x, y=b.y, r=ballRadiusPx(), n=b.n;
+  var col=(n===0?null:(COLORS[n]||'#888888'));
+
+  /* body: white for the cue ball, colour for solids, white with a band for stripes */
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle=(n===0||n>8)?'#f7f8f4':col;
+  ctx.fill();
+  if(n>8){
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.clip();
+    ctx.translate(x,y); ctx.rotate(-0.26);
+    ctx.fillStyle=col;
+    ctx.fillRect(-r*1.2,-r*0.52,r*2.4,r*1.04);
+    ctx.restore();
   }
-  var col=COLORS[b.n]||'#888';
-  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=col; ctx.fill();
-  if(b.n>8||true){
-    /* stripes get a white band */
-    if(b.n>8){
-      ctx.save();
-      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.clip();
-      ctx.fillStyle='#f2f6f6';
-      ctx.fillRect(x-r,y-r*0.42,r*2,r*0.84);
-      ctx.restore();
-      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
-      ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.lineWidth=1; ctx.stroke();
-    }
+  /* light from the lamp, dark under the ball */
+  ctx.save();
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.clip();
+  var sh=ctx.createRadialGradient(x-r*0.38,y-r*0.44,r*0.08,x+r*0.06,y+r*0.14,r*1.08);
+  sh.addColorStop(0,'rgba(255,255,255,.62)'); sh.addColorStop(0.35,'rgba(255,255,255,.10)');
+  sh.addColorStop(0.72,'rgba(0,0,0,.08)'); sh.addColorStop(1,'rgba(0,0,0,.46)');
+  ctx.fillStyle=sh; ctx.fillRect(x-r,y-r,r*2,r*2);
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.strokeStyle='rgba(0,0,0,.34)'; ctx.lineWidth=0.9; ctx.stroke();
+
+  /* the number, on its white disc */
+  if(n>0){
+    ctx.beginPath(); ctx.arc(x,y,r*0.50,0,Math.PI*2);
+    ctx.fillStyle='#ffffff'; ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.16)'; ctx.lineWidth=0.7; ctx.stroke();
+    ctx.fillStyle='#101820';
+    ctx.font='800 '+Math.round(r*0.66)+'px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(String(n),x,y+r*0.07);
+    ctx.textAlign='left'; ctx.textBaseline='alphabetic';
   }
-  var gg=ctx.createRadialGradient(x-r*0.4,y-r*0.45,r*0.15,x,y,r);
-  gg.addColorStop(0,'rgba(255,255,255,.5)'); gg.addColorStop(0.45,'rgba(255,255,255,0)');
-  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=gg; ctx.fill();
-  /* number disc */
-  ctx.beginPath(); ctx.arc(x,y,r*0.56,0,Math.PI*2); ctx.fillStyle='#f6f8f8'; ctx.fill();
-  ctx.fillStyle='#0b1418';
-  ctx.font='bold '+(r*0.72)+'px ui-monospace,monospace';
-  ctx.textAlign='center'; ctx.textBaseline='middle';
-  ctx.fillText(String(b.n),x,y+0.5);
-  ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  /* specular: one tight hot spot, one soft one — that is what makes it a sphere */
+  var hx=x-r*0.33, hy=y-r*0.39;
+  var hl=ctx.createRadialGradient(hx,hy,0,hx,hy,r*0.34);
+  hl.addColorStop(0,'rgba(255,255,255,1)'); hl.addColorStop(0.35,'rgba(255,255,255,.62)');
+  hl.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.beginPath(); ctx.arc(hx,hy,r*0.34,0,Math.PI*2); ctx.fillStyle=hl; ctx.fill();
+  var hx2=x+r*0.34, hy2=y+r*0.36;
+  var hl2=ctx.createRadialGradient(hx2,hy2,0,hx2,hy2,r*0.26);
+  hl2.addColorStop(0,'rgba(255,255,255,.14)'); hl2.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.beginPath(); ctx.arc(hx2,hy2,r*0.26,0,Math.PI*2); ctx.fillStyle=hl2; ctx.fill();
 }
+
 function drawAim(){
   if(!state||state.phase!=='aim'||state.turn===1&&state.mode==='cpu') return;
   var cue=balls[0];
@@ -1006,35 +1229,58 @@ function drawAim(){
   if(len<1) return;
   var ux=dx/len, uy=dy/len;
   var hit=rayHit(cue.x,cue.y,ux,uy);
-  ctx.strokeStyle='rgba(200,255,247,.55)';
-  ctx.setLineDash([9,7]); ctx.lineWidth=1.6;
-  ctx.beginPath(); ctx.moveTo(cue.x,cue.y);
+
+  /* the line the cue ball travels, up to where it would meet another ball */
+  ctx.strokeStyle='rgba(255,255,255,.42)';
+  ctx.setLineDash([10,8]); ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.moveTo(cue.x+ux*R,cue.y+uy*R);
   ctx.lineTo(cue.x+ux*hit.t,cue.y+uy*hit.t); ctx.stroke();
   ctx.setLineDash([]);
-  /* ghost ball */
-  ctx.beginPath();
-  ctx.arc(cue.x+ux*hit.t,cue.y+uy*hit.t,R,0,Math.PI*2);
-  ctx.fillStyle='rgba(255,255,255,.13)'; ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=1.4; ctx.stroke();
-  /* cue stick behind the ball, pulled back by power */
+  /* ghost ball where it lands, and the line the hit ball would take */
+  var gx=cue.x+ux*hit.t, gy=cue.y+uy*hit.t;
+  ctx.beginPath(); ctx.arc(gx,gy,R,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,255,255,.10)'; ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.2; ctx.stroke();
+  if(hit.ball){
+    var ox=hit.ball.x-gx, oy=hit.ball.y-gy;
+    var ol=Math.hypot(ox,oy)||1;
+    ox/=ol; oy/=ol;
+    ctx.strokeStyle='rgba(255,255,255,.34)';
+    ctx.setLineDash([5,7]); ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(hit.ball.x+ox*R,hit.ball.y+oy*R);
+    ctx.lineTo(hit.ball.x+ox*(R+96),hit.ball.y+oy*(R+96)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /* the cue itself: maple shaft, wrapped butt, white ferrule, blue tip */
   var power=aimPower();
-  var back=R+6+power*54;
-  ctx.strokeStyle='#d9b382';
-  ctx.lineWidth=5; ctx.lineCap='round';
-  ctx.beginPath();
-  ctx.moveTo(cue.x-ux*back,cue.y-uy*back);
-  ctx.lineTo(cue.x-ux*(back+132),cue.y-uy*(back+132));
-  ctx.stroke();
-  ctx.strokeStyle='#2c2013'; ctx.lineWidth=6;
-  ctx.beginPath();
-  ctx.moveTo(cue.x-ux*(back+132),cue.y-uy*(back+132));
-  ctx.lineTo(cue.x-ux*(back+176),cue.y-uy*(back+176));
-  ctx.stroke();
-  ctx.strokeStyle='#8fd6e0'; ctx.lineWidth=6;
-  ctx.beginPath();
-  ctx.moveTo(cue.x-ux*back,cue.y-uy*back);
-  ctx.lineTo(cue.x-ux*(back+7),cue.y-uy*(back+7));
-  ctx.stroke();
+  var gap=R+5+power*46;
+  var tipX=cue.x-ux*gap, tipY=cue.y-uy*gap;
+  var bx=cue.x-ux*(gap+300), by=cue.y-uy*(gap+300);
+  var nx=-uy, ny=ux;
+
+  /* its shadow on the cloth */
+  ctx.strokeStyle='rgba(0,0,0,.28)'; ctx.lineWidth=6; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(tipX+3,tipY+4); ctx.lineTo(bx+3,by+4); ctx.stroke();
+
+  /* shaft */
+  var shaft=ctx.createLinearGradient(tipX+nx*2,tipY+ny*2,tipX-nx*2,tipY-ny*2);
+  shaft.addColorStop(0,'#f0d9ae'); shaft.addColorStop(0.45,'#d9b382'); shaft.addColorStop(1,'#a37f4f');
+  ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=6; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(tipX,tipY); ctx.lineTo(buttX, buttY); ctx.stroke();
+  ctx.strokeStyle=shaft; ctx.lineWidth=5.0; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(tipX,tipY); ctx.lineTo(bx,by); ctx.stroke();
+  /* butt: darker wood with a wrap band */
+  var buttX=cue.x-ux*(gap+150), buttY=cue.y-uy*(gap+150);
+  var butt=ctx.createLinearGradient(buttX+nx*2.6,buttY+ny*2.6,buttX-nx*2.6,buttY-ny*2.6);
+  butt.addColorStop(0,'#5b3a20'); butt.addColorStop(0.5,'#3a2413'); butt.addColorStop(1,'#20140a');
+  ctx.strokeStyle=butt; ctx.lineWidth=6.6;
+  ctx.beginPath(); ctx.moveTo(buttX,buttY); ctx.lineTo(bx,by); ctx.stroke();
+  /* ferrule + tip */
+  ctx.strokeStyle='#f4f6f4'; ctx.lineWidth=4.6;
+  ctx.beginPath(); ctx.moveTo(tipX+ux*9,tipY+uy*9); ctx.lineTo(tipX,tipY); ctx.stroke();
+  ctx.strokeStyle='#5fa8c8'; ctx.lineWidth=4.2;
+  ctx.beginPath(); ctx.moveTo(tipX+ux*2.5,tipY+uy*2.5); ctx.lineTo(tipX-ux*1.5,tipY-uy*1.5); ctx.stroke();
   ctx.lineCap='butt';
 }
 function aimPower(){
@@ -1068,12 +1314,13 @@ function render(){
   if(!state||currentView!=='game') return;
   if(!ctx) return;
   drawTable();
+  drawBallShadows();
   for(var i=0;i<balls.length;i++) drawBall(balls[i]);
   drawAim();
   if(state.ballInHand&&state.phase==='aim'){
-    ctx.fillStyle='rgba(70,227,208,.9)';
+    ctx.fillStyle='rgba(255,246,224,.92)';
     ctx.font='13px ui-monospace,monospace';
-    ctx.fillText(state.mode==='cpu'&&state.turn===1?'CPU placing cue ball...':'BALL IN HAND — tap the table to place the cue ball',26,WORLD.h-22);
+    ctx.fillText(state.mode==='cpu'&&state.turn===1?'CPU placing cue ball...':'BALL IN HAND — tap the cloth to place the cue ball',R+12,WORLD.h-R-10);
   }
 }
 
@@ -1086,7 +1333,9 @@ function toWorld(ev){
   else if(ev.changedTouches&&ev.changedTouches.length){ px=ev.changedTouches[0].clientX; py=ev.changedTouches[0].clientY; }
   else { px=ev.clientX; py=ev.clientY; }
   if(!rect.width||!rect.height) return {x:0,y:0};
-  return { x:(px-rect.left)/rect.width*WORLD.w, y:(py-rect.top)/rect.height*WORLD.h };
+  /* the drawn rail is part of the picture, so take it back out of the mapping */
+  var sx=(WORLD.w+2*INSET)/rect.width, sy=(WORLD.h+2*INSET)/rect.height;
+  return { x:(px-rect.left)*sx-INSET, y:(py-rect.top)*sy-INSET };
 }
 function placeCue(pt){
   if(!state||state.phase!=='aim') return false;
@@ -1294,7 +1543,7 @@ window.Pool8={
   get state(){ return state; },
   get balls(){ return balls; },
   get shot(){ return shot; },
-  WORLD:WORLD,R:R,POCKETS:POCKETS,CUE_START:CUE_START,
+  WORLD:WORLD,R:R,POCKETS:POCKETS,CUE_START:CUE_START,INSET:INSET,
   CUES:CUES,TAKOS:TAKOS,
   newMatch:newMatch,resumeMatch:resumeMatch,shoot:shoot,update:update,
   planShot:planShot,cpuTurn:cpuTurn,placeCue:placeCue,legalTargets:legalTargets,

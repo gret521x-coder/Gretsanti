@@ -28,7 +28,22 @@ Run one file:
 | `c11.js` | `labs/counter.html` is a byte-for-byte mirror of `contra.html` (the labs path was an older game and every link to it opened the wrong one), still carries the current build tag, no redirect, passes the Alpha hub's chair check (bytes, `</html>`, `COUNTER-APP`), and the old build is preserved next to it | 10 |
 | `c12.js` | the file the Alpha hub fetches: the hub's own three checks pass (`MIN_BYTES`, `</html>`, `COUNTER-APP`), the mirror is byte-for-byte `contra.html`, and that page boots, shows the title with all three ways in and the co-op roster, then runs and renders at the hub's own address | 11 |
 
-All twelve files exit 0 with `ALL GOOD` (357 checks).
+| `c13.js` | the ui scale: `--ui` (menus), `--hud` (readout, sized to the drawn canvas) and `--pad` (touch buttons) all set and capped, the CSS wired to them, A+/A−/AUTO on the title, the 85%–240% limits, the saved preference, and the menus and a game still working afterwards | 25 |
+
+All thirteen files exit 0 with `ALL GOOD` (382 checks).
+
+## Text size
+
+Three knobs, all set from script, so nothing on screen is stuck at a desktop size:
+
+| var | what it sizes | how it is chosen |
+|---|---|---|
+| `--ui` | the menus — the card sets one `font-size:calc(13px * var(--ui))` and every size inside it is in `em` | `0.6 + min(screenw, screenh)/900`, clamped 1–1.75, then whatever the player picked with **A− / A+** (stored in `localStorage` as `kontra.ui`, 85%–240%) |
+| `--hud` | the in-game readout and the toast | the size the canvas is actually drawn at (`--game`) × the ui preference, capped at 2.8 |
+| `--pad` | the touch buttons | the same, capped at 2.0 so two players still fit on a phone |
+
+**A− / A+ / AUTO** sit on the title screen and on the pause screen; `−` and `=` do the same from the
+keyboard, and AUTO throws the saved value away and goes back to following the screen.
 
 ## The labs path
 

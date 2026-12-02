@@ -33,7 +33,7 @@
     return false;
   }
 
-  const BLOCK = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "KeyP", "KeyZ"]);
+  const BLOCK = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "KeyP"]);
   window.addEventListener("keydown", (e) => {
     if (BLOCK.has(e.code)) e.preventDefault();
     sound.ensure();
@@ -73,13 +73,13 @@
     sound.ensure();
     try { canvas.focus(); } catch (_) {}
     if (state === "play") {
-      keys.add("KeyX");
+      keys.add("KeyF");
       touchFire = true;
     } else if (state === "title" || state === "clear" || state === "over" || state === "win") {
       pressed.add("Enter");
     }
   });
-  const dropTouchFire = () => { if (touchFire) { keys.delete("KeyX"); touchFire = false; } };
+  const dropTouchFire = () => { if (touchFire) { keys.delete("KeyF"); touchFire = false; } };
   canvas.addEventListener("pointerup", dropTouchFire);
   canvas.addEventListener("pointercancel", dropTouchFire);
   canvas.addEventListener("pointerleave", dropTouchFire);

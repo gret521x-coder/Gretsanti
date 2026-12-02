@@ -476,8 +476,8 @@
     const right = keys.has("KeyD") || keys.has("ArrowRight");
     const up = keys.has("KeyW") || keys.has("ArrowUp");
     const down = keys.has("KeyS") || keys.has("ArrowDown");
-    const shooting = keys.has("KeyX") || keys.has("KeyJ") || keys.has("Space");
-    const jumpPressed = take("KeyZ", "KeyK", "ShiftLeft", "ShiftRight");
+    const shooting = keys.has("KeyF");
+    const jumpPressed = take("Space");
 
     player.anim += dt;
     player.fire -= dt;
@@ -512,7 +512,7 @@
       sound.sfx("jump");
     }
     /* let go early and the jump is cut short — but never into a stub hop */
-    if (player.jumpHeld && !keys.has("KeyZ") && !keys.has("KeyK") && player.vy < -170) {
+    if (player.jumpHeld && !keys.has("Space") && player.vy < -170) {
       player.vy = -170;
       player.jumpHeld = false;
     }

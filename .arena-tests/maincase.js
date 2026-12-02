@@ -32,6 +32,7 @@ function boot(page,opts){
         r=r||pick(MAIN+'/labs/pindutan-v21.html',read('labs/pindutan-v21.html'));
         r=r||pick(MAIN+'/labs/chess.html',read('labs/chess.html'));
         r=r||pick(MAIN+'/labs/zuma.html',read('labs/zuma.html'));
+        r=r||pick(MAIN+'/labs/counter.html',read('labs/counter.html'));
         r=r||pick(MAIN+'/labs/fortress.html',read('labs/fortress.html'));
       }
       if(!r && /^\.\//.test(url) && !opts.noLocal){
@@ -55,7 +56,7 @@ const names=doc=>[...doc.querySelectorAll('.tile .name')].map(n=>n.textContent.t
   ok('runner opens main\'s hub', A.hits.some(h=>h===MAIN+'/pindutan.html'));
   const n1=names(A.d);
   ok('six chairs', A.d.querySelectorAll('.tile').length===6, 'tiles='+A.d.querySelectorAll('.tile').length);
-  ok('hub reads m17', /m17/i.test(A.d.body.innerHTML));
+  ok('hub reads m18', /m18/i.test(A.d.body.innerHTML));
   ok('8 Ballers under Armstrong', n1.indexOf('8 Ballers')===n1.indexOf('Armstrong')+1, n1.join(' / '));
   ok('no errors', A.errors.length===0, A.errors.slice(0,2).join(' | '));
 
@@ -111,7 +112,7 @@ const names=doc=>[...doc.querySelectorAll('.tile .name')].map(n=>n.textContent.t
 
   /* 6. every chair the feed names is a whole file that is actually there */
   const feed=JSON.parse(read('labs/pindutan-build.json'));
-  const chairs={arena:'build',chess:'chessBuild',three:'threeBuild',fortress:'fortressBuild',armstrong:'armstrongBuild',ballers:'ballersBuild'};
+  const chairs={arena:'build',chess:'chessBuild',three:'threeBuild',counter:'counterBuild',armstrong:'armstrongBuild',ballers:'ballersBuild'};
   for(const [urlField,buildField] of Object.entries(chairs)){
     const url=String(feed[urlField]||''), tag=String(feed[buildField]||'');
     const path=url.replace(MAIN+'/','');
@@ -119,7 +120,7 @@ const names=doc=>[...doc.querySelectorAll('.tile .name')].map(n=>n.textContent.t
     const size=there?fs.statSync(ROOT+'/'+path).size:0;
     ok('feed chair '+urlField+' → '+path+' ('+tag+')', there && size>20000 && tag.length>0, size+' B');
   }
-  ok('feed says menuBuild m17', feed.menuBuild==='m17', feed.menuBuild);
+  ok('feed says menuBuild m18', feed.menuBuild==='m18', feed.menuBuild);
 
   console.log(fails===0?'ALL GOOD':fails+' FAILURES');
   process.exit(fails?1:0);

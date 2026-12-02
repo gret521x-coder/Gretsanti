@@ -40,24 +40,18 @@ function boot(page,opts){
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 (async()=>{
-  /* 1. the runner, from a cold start: branch feed -> branch hub -> m17 */
-  const A=boot('pindutan-run.html');
-  await sleep(400);
-  ok('runner read the branch feed', A.hits.some(h=>h.indexOf(BR+'/labs/pindutan-build.json')===0), A.hits.slice(0,3).join(' , '));
-  ok('runner opened the branch hub', A.hits.some(h=>h.indexOf(BR+'/pindutan.html')===0));
-  ok('page is the six-chair hub', A.d.querySelectorAll('.tile').length===6, 'tiles='+A.d.querySelectorAll('.tile').length);
-  ok('hub reads m17', /m17/i.test(A.d.getElementById('deckBuild')?A.d.getElementById('deckBuild').textContent:A.d.body.innerHTML));
-  const names=[...A.d.querySelectorAll('.tile .name')].map(n=>n.textContent);
-  ok('8 Ballers under Armstrong', names.indexOf('8 Ballers')===names.indexOf('Armstrong')+1, names.join(' / '));
-  ok('no errors', A.errors.length===0, A.errors.slice(0,2).join(' | '));
+  /* 1. the runner is the file the user shared, untouched */
+  const fsx=require('fs'), crypto=require('crypto');
+  const md5=crypto.createHash('md5').update(fsx.readFileSync(ROOT+'/pindutan-run.html')).digest('hex');
+  ok('pindutan-run.html is the file they shared, byte for byte', md5==='18b6321145101079ddab88a6e4d14b89' && fsx.statSync(ROOT+'/pindutan-run.html').size===7289, md5+' '+fsx.statSync(ROOT+'/pindutan-run.html').size+'B');
 
-  /* 2. tap 8 Ballers — the feed names it on the branch */
-  A.d.getElementById('pwInput').value='kupal'; A.d.getElementById('pwBtn').click();
-  await sleep(200);
-  A.d.getElementById('tile-ballers').click();
-  await sleep(400);
-  ok('8 Ballers opened', /8 BALLERS/i.test(A.d.title) || A.d.body.innerHTML.length>40000, 'len='+A.d.body.innerHTML.length+' title='+A.d.title);
-  ok('the game came from the folder first', A.hits.some(h=>/\.\/8-ballers\.html$/.test(h))||A.hits.some(h=>h.indexOf(BR+'/8-ballers.html')===0));
+  /* 2. and behaves exactly as it always has: main's feed, main's hub, m16, five chairs */
+  const A=boot('pindutan-run.html');
+  await sleep(500);
+  ok('runner still asks main for the feed', A.hits.some(h=>h.indexOf(MAIN+'/labs/pindutan-build.json')===0), A.hits.filter(h=>/build\.json/.test(h)).join(' , '));
+  ok('runner still opens the main hub', A.hits.some(h=>h.indexOf(MAIN+'/pindutan.html')===0), A.hits.filter(h=>/pindutan\.html/.test(h)).join(' , '));
+  ok('runner unchanged: five chairs, hub m16', A.d.querySelectorAll('.tile').length===5 && /m16/i.test(A.d.body.innerHTML), 'tiles='+A.d.querySelectorAll('.tile').length);
+  ok('runner load has no new errors', A.errors.length===0, A.errors.slice(0,2).join(' | '));
   A.close();
 
   /* 3. branch feed down -> falls back to main, never a dead end */

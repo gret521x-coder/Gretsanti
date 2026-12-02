@@ -24,8 +24,23 @@ Run one file:
 | `c7.js` | the visible lobby, the online roster on the title screen, relay lamps, HOST A ROOM, `#room=CODE` link auto-join, guest sync | 35 |
 | `c8.js` | noclip player shots, exploding bridges, sniper bursts, divers, rising red turrets | 20 |
 | `c9.js` | ten stages: names/palettes, every build, gate + checkpoint footing, a real running jump over all 45 water gaps, stage 1→10→loop flow, ten-stage route on the title, render in every palette | 52 |
+| `c10.js` | the detail art: every pose of both heroes, six run frames, three somersault frames, the up-aim and prone-fire poses, five distinct guns, six lettered capsules, projectiles and five explosion frames, pose selection, per-weapon bullets, and the barrier capsule eating a hit | 42 |
 
-All nine files exit 0 with `ALL GOOD` (294 checks).
+All ten files exit 0 with `ALL GOOD` (336 checks).
+
+## The art sheet
+
+    cd contra-tests && node sheet.js     # -> art/sheet.png
+
+`sheet.js` boots the page and lays every painted sprite out with labels: player 1
+and player 2 poses, the five weapons, the six power-up capsules, the projectiles
+and the five explosion frames. Like `maps.js` it draws from the game's own
+`Kontra.artFor()`, so the sheet cannot drift from what ships.
+
+Every sprite is still painted in code — no image files, no web fonts, no network.
+Heroes, guns, capsules, projectiles and explosions are painted with canvas
+primitives at 3x and sampled down, then snapped to a fixed console palette so
+they sit next to the hand-authored grid art without looking foreign.
 
 ## Stage maps
 

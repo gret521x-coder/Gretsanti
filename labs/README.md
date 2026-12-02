@@ -5,6 +5,8 @@ Experimental build area. Work in progress lives here so the shipped pages stay e
 Nothing in this folder is part of the launcher until it graduates — it is reachable at
 `/labs/index.html`, but no card on the launcher points here.
 
+TD v6 is the current tower-defense build; v5 moved to `../previous/td-v5.html`. Pindutan v18 graduated to `../pindutan-v18.html`; the v17 design references stay here. v14-v17, Fortress, Castle Defense and the Fortress art are in `../previous/`.
+
 ## What is in here
 
 | File | What it is |
@@ -38,7 +40,7 @@ Leave `file` out while it is still on paper — the card renders without a link.
 ## Graduating an experiment
 
 Promote it out of `labs/` when it is decided, keep the original file untouched as a fallback in the
-same way `index.html` sits behind `index-v5.html`, and add it to the README table.
+same way `index.html` sits behind `previous/index-v5.html`, and add it to the README table.
 
 ## Moving this folder into its own repo
 

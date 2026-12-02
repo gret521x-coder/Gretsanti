@@ -45,6 +45,25 @@ from there. The repository is public, which is what lets a hosted page read a bu
 
 ## Latest changes
 
+**The sixth chair — 8 Ballers — and a new Armstrong.** The hub is `m17`: six tiles, with **8 Ballers**
+directly under **Armstrong**. `8-ballers.html` is real 8-ball pool — break, open table, solids or stripes,
+fouls with ball in hand, and the 8 only counts once your group is cleared; **1v1** hot-seat or the **CPU** at
+three levels, coins for wins, and a shop selling cues and tako (chalk) you keep on the device, plus a rack you
+can resume later. `armstrong.html` is the newer Kingdom Rush defence, `a3` — one file, every image embedded.
+The feed names both, so nothing else has to move:
+
+```json
+"armstrong": "…/main/armstrong.html", "armstrongBuild": "a3",
+"ballers":   "…/main/8-ballers.html",  "ballersBuild":  "b1",  "menuBuild": "m17"
+```
+
+Both new chairs look for the file **beside the hub** before they ask GitHub, so a folder copy plays with no
+line at all, and the old five chairs are untouched. `armstrong.html` and `8-ballers.html` sit in the repo
+root next to `pindutan.html`; the launcher carries them as PLD-07 and PLD-08.
+
+**One-character fix on the labs page.** `labs/index.html` had an unescaped apostrophe in a single-quoted
+note (`Kupal's brain`), which stopped the whole script. It is escaped now, so the gallery paints.
+
 **Build numbers — v21 stops at nine.** A minor number is one digit, so a build after `v21.9` is `v22`, and the
 ones after that are `v22.1`, `v22.2` … up to `v22.9`, then `v23`. The file the board lives in keeps its old
 name, `labs/pindutan-v21.html`, so the feed and every saved copy keep working; only the tag on the page moves —

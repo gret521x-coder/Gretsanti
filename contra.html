@@ -242,6 +242,7 @@ var PAL_CORE={ K:'#080a0e', A:'#8d95a6', B:'#4a5260', C:'#c8d4e2', S:'#8a97a8', 
 
 /* hero body: 12 wide, 22 tall, feet on the last row. Arms are drawn
    separately so the gun can point anywhere. */
+var BUILD='r3 · co-op lobby · room codes · noclip shots';
 var ART={};
 ART.hero_idle=[
  '....KKKK....',
@@ -2170,7 +2171,8 @@ function showMenu(kind){
         '<button class="btn ghost" data-act="howto"><b>HOW TO PLAY</b><span class="k">controls</span></button>'+
         '<button class="btn ghost" data-act="sound"><b>SOUND</b><span class="k" id="sndState">'+(audioOn?'ON':'OFF')+'</span></button>'+
       '</div>'+
-      '<div class="hint">Shoot a flying pod open (<b>S</b> spread · <b>M</b> machine · <b>L</b> laser · <b>F</b> fireball) then touch what falls out.</div>';
+      '<div class="hint">Shoot a flying pod open (<b>S</b> spread · <b>M</b> machine · <b>L</b> laser · <b>F</b> fireball) then touch what falls out.</div>'+
+      '<div class="credit" id="buildTag">BUILD '+BUILD+'</div>';
   } else if(kind==='over'){
     ui.classList.add('on');
     card.innerHTML=
@@ -2225,6 +2227,7 @@ function showMenu(kind){
     card.innerHTML=
       '<div class="brand">CO-OP LOBBY</div>'+
       '<div class="sub">two players · one relay room</div>'+
+      '<div class="credit" style="margin-top:2px">BUILD '+BUILD+'</div>'+
       '<div class="live"><span class="bulb" id="lobbyBulb"></span>'+
         '<span id="lobbyLive">connecting…</span></div>'+
       '<div class="sect">'+

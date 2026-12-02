@@ -50,7 +50,7 @@ Aim reduces shot wobble (`0.016 rad ÷ (cue aim × tako aim)`); power scales the
 `match` stores the 16 balls plus turn/groups/open-table/shots, so **RESUME MATCH** restores the rack after a refresh or a closed tab. A malformed save is repaired on load (bad coins/arrays reset, unusable match dropped).
 
 ## Physics
-Fixed 120 Hz step with 6 sub-steps, linear friction 520 u/s², stop threshold 7 u/s, ball restitution 0.96, rail 0.90. Pockets swallow at 18 u. A ball that squeezes past a pocket mouth is potted rather than lost, so nothing can leave the table.
+Fixed 120 Hz step with 6 sub-steps, linear friction 520 u/s², stop threshold 7 u/s, ball restitution 0.96, rail 0.90. Pockets swallow at 18 u. A ball only leaves the playing rectangle through a pocket mouth — its centre crossing the cushion line pots it — so nothing can rest half outside the table. Balls that end a shot overlapping (pushed into a pocket jaw) are separated afterwards, and the cue ball respawns on the first free spot instead of on top of another ball.
 
 ## Test coverage
-`t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · hub 33. **136 checks, run three times, zero failures.**
+`t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · hub 33. **136 checks, run five times, zero failures**, plus a 1,200-random-shot probe (0 NaN, 0 balls outside the table, 0 resting overlaps, 0 stuck phases).

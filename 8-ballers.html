@@ -424,11 +424,12 @@ function substep(h){
     if(b.y<R){ b.y=R; if(b.vy<0) b.vy=-b.vy*RAIL; }
     if(b.y>WORLD.h-R){ b.y=WORLD.h-R; if(b.vy>0) b.vy=-b.vy*RAIL; }
   }
-  /* safety: a ball that squeezed past the pocket mouth is swallowed, never lost */
+  /* a ball only leaves the playing rectangle through a pocket mouth — drop it
+     there instead of letting it hang half outside the table */
   for(i=0;i<balls.length;i++){
     b=balls[i];
     if(b.potted) continue;
-    if(b.x<-26||b.x>WORLD.w+26||b.y<-26||b.y>WORLD.h+26) potBall(b);
+    if(b.x<0||b.x>WORLD.w||b.y<0||b.y>WORLD.h) potBall(b);
   }
   /* ball-ball */
   for(i=0;i<balls.length;i++){
@@ -495,8 +496,34 @@ function remainingBalls(group){
   }
   return n;
 }
+function relaxResting(){
+  /* two balls squeezed between a cushion and a pocket jaw can end up overlapping
+     once everything stops — push them apart with no velocity so the rack is clean */
+  for(var pass=0;pass<14;pass++){
+    var moved=false;
+    for(var i=0;i<balls.length;i++){
+      var a=balls[i];
+      if(a.potted) continue;
+      for(var j=i+1;j<balls.length;j++){
+        var b=balls[j];
+        if(b.potted) continue;
+        var dx=b.x-a.x, dy=b.y-a.y;
+        var d2=dx*dx+dy*dy, min=2*R;
+        if(d2>=min*min||d2===0) continue;
+        var d=Math.sqrt(d2), nx=dx/d, ny=dy/d, push=(min-d)/2+0.02;
+        a.x-=nx*push; a.y-=ny*push;
+        b.x+=nx*push; b.y+=ny*push;
+        a.x=clamp(a.x,R,WORLD.w-R); a.y=clamp(a.y,R,WORLD.h-R);
+        b.x=clamp(b.x,R,WORLD.w-R); b.y=clamp(b.y,R,WORLD.h-R);
+        moved=true;
+      }
+    }
+    if(!moved) break;
+  }
+}
 function endShot(){
   state.phase='resolving';
+  relaxResting();
   resolveShot();
 }
 function resolveShot(){
@@ -542,11 +569,11 @@ function resolveShot(){
     return;
   }
 
-  /* cue ball back on the table */
+  /* cue ball back on the table, on a free spot (never inside another ball) */
   if(cuePotted){
     balls[0].potted=false;
-    balls[0].x=CUE_START.x; balls[0].y=CUE_START.y;
     balls[0].vx=0; balls[0].vy=0;
+    placeCueFree();
   }
 
   var continueTurn=false;
@@ -734,19 +761,30 @@ function planShot(forTurn){
   }
   return best;
 }
+var CUE_SPOTS=[[250,250],[150,250],[850,250],[500,180],[500,320],[250,150],[250,350],[700,120],[700,380],[120,120],[120,380],[880,120],[880,380]];
+function spotFree(x,y){
+  for(var j=1;j<balls.length;j++){
+    if(balls[j].potted) continue;
+    if(Math.hypot(balls[j].x-x,balls[j].y-y)<2*R+2.5) return false;
+  }
+  return true;
+}
+/* drop the cue ball on the first free spot; returns false if the table is packed */
+function placeCueFree(){
+  var cue=balls[0];
+  cue.vx=0; cue.vy=0;
+  for(var i=0;i<CUE_SPOTS.length;i++){
+    var x=CUE_SPOTS[i][0], y=CUE_SPOTS[i][1];
+    if(spotFree(x,y)){ cue.x=x; cue.y=y; return true; }
+  }
+  cue.x=CUE_START.x; cue.y=CUE_START.y;
+  return false;
+}
 function cpuPlaceCue(){
   var cue=balls[0];
-  var cands=[[250,250],[150,250],[850,250],[500,180],[500,320],[250,150],[250,350]];
-  for(var i=0;i<cands.length;i++){
-    var x=cands[i][0], y=cands[i][1], ok=true;
-    for(var j=1;j<balls.length;j++){
-      if(balls[j].potted) continue;
-      if(Math.hypot(balls[j].x-x,balls[j].y-y)<2*R+4){ ok=false; break; }
-    }
-    if(ok){ cue.x=x; cue.y=y; cue.vx=0; cue.vy=0; state.ballInHand=false; return true; }
-  }
-  cue.x=CUE_START.x; cue.y=CUE_START.y; cue.vx=0; cue.vy=0; state.ballInHand=false;
-  return false;
+  placeCueFree();
+  state.ballInHand=false;
+  return true;
 }
 function cpuTurn(){
   if(!state||state.mode!=='cpu'||state.turn!==1||state.phase!=='aim') return null;

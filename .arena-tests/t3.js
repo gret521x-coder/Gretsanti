@@ -3,8 +3,8 @@ const {w,d,P,errors,close}=boot();
 let fails=0;
 function ok(n,c,x){console.log((c?'PASS':'FAIL')+' '+n+(x!=null?' :: '+x:''));if(!c)fails++;}
 function finite(){ return P.balls.every(b=>isFinite(b.x)&&isFinite(b.y)&&isFinite(b.vx)&&isFinite(b.vy)); }
-function inBounds(){ return P.balls.every(b=>b.potted||(b.x>=-1&&b.x<=P.WORLD.w+1&&b.y>=-1&&b.y<=P.WORLD.h+1)); }
-function overlaps(){ const a=P.balls.filter(b=>!b.potted); for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){ if(Math.hypot(a[i].x-a[j].x,a[i].y-a[j].y)<2*P.R-1.6) return true; } return false; }
+function inBounds(){ return P.balls.every(b=>b.potted||(b.x>=0&&b.x<=P.WORLD.w&&b.y>=0&&b.y<=P.WORLD.h)); }
+function overlaps(){ const a=P.balls.filter(b=>!b.potted); for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){ if(Math.hypot(a[i].x-a[j].x,a[i].y-a[j].y)<2*P.R-0.6) return true; } return false; }
 P.setAutoCpu(false);
 
 /* ---------- 300 random shots, invariants every time ---------- */

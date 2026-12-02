@@ -100,5 +100,6 @@ ok('no page errors', A.errors.length===0&&C.errors.length===0,
    A.errors.concat(C.errors).slice(0,2).join(' | '));
 A.close(); C.close();
 console.log(fails?fails+' FAILURES':'ALL GOOD');
-process.exit(fails?1:0);
+/* let stdout drain before leaving, so a FAIL line can never be swallowed */
+process.stdout.write('',function(){ process.exit(fails?1:0); });
 })();

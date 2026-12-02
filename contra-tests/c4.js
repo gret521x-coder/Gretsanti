@@ -23,10 +23,16 @@ const x0=s1.x;
 P.step(40);
 ok('a soldier walks its patrol', Math.abs(s1.x-x0)>6, 'moved '+(s1.x-x0).toFixed(1));
 ok('and stays on the ground', Math.abs(s1.y-232)<1, 'y '+s1.y.toFixed(1));
-let shots=0;
-for(let i=0;i<180;i++){ P.step(1); shots=Math.max(shots,G.bullets.filter(b=>b.owner==='e').length); }
+let shots=0, hurts=0;
+/* sample every frame: a bullet that hits the invulnerable test hero is removed
+   the same frame, so the last frame alone can be empty by luck */
+for(let i=0;i<180;i++){
+  P.step(1);
+  shots=Math.max(shots,G.bullets.filter(b=>b.owner==='e').length);
+  if(G.bullets.some(b=>b.owner==='e'&&b.dmg>=1)) hurts++;
+}
 ok('a soldier opens fire', shots>0, shots+' bullets in the air');
-ok('enemy bullets hurt', G.bullets.some(b=>b.owner==='e'&&b.dmg>=1));
+ok('enemy bullets hurt', hurts>0, 'seen on '+hurts+' frames');
 
 /* off screen enemies wait */
 p=arena(200);
@@ -131,4 +137,5 @@ ok('the respawn point follows the screen', G.lastCheck>=2, 'checkpoint '+G.lastC
 ok('no errors', P.errors.length===0, P.errors.slice(0,2).join(' | '));
 P.close();
 console.log(fails?fails+' FAILURES':'ALL GOOD');
-process.exit(fails?1:0);
+/* let stdout drain before leaving, so a FAIL line can never be swallowed */
+process.stdout.write('',function(){ process.exit(fails?1:0); });

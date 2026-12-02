@@ -192,7 +192,7 @@
     <div class="mark">Alpha</div>
     <div class="sub">the game hub · pick a game</div>
     <button class="strip" id="strip" title="Tap to look for a newer hub">
-      <span id="deckBuild">hub m16</span> · <span id="deckState">checking…</span> · arena <b id="arenaBuild">—</b>
+      <span id="deckBuild">hub m18</span> · <span id="deckState">checking…</span> · arena <b id="arenaBuild">—</b>
     </button>
 
     <div class="bar"><i id="bar"></i></div>
@@ -275,19 +275,75 @@
       <span class="go" id="counterGo">▶ Play</span>
     </button>
 
+    <button class="tile live" id="tile-armstrong">
+      <span class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <rect class="b1" x="5"  y="10" width="14" height="10" rx="1" />
+          <rect class="b1" x="5"  y="5"  width="4"  height="5" />
+          <rect class="b1" x="10" y="5"  width="4"  height="5" />
+          <rect class="b1" x="15" y="5"  width="4"  height="5" />
+          <rect class="b2" x="10.5" y="14" width="3" height="6" />
+          <circle cx="12" cy="8" r="1.6" fill="#fbbf24" />
+        </svg>
+      </span>
+      <span class="body">
+        <span class="name">Armstrong</span>
+        <span class="desc">Kingdom Rush-style tower defence — 28 towers, 4 heroes that walk and fly,
+            15 monsters, five campaign maps, and the whole 7-game tower codex</span>
+        <span class="meta"><span>28 TOWERS</span><span>4 HEROES</span><span>5 MAPS</span></span>
+      </span>
+      <span class="go" id="armstrongGo">▶ Play</span>
+    </button>
+
+    <button class="tile live" id="tile-ballers">
+      <span class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <circle cx="12" cy="12" r="9" fill="#f5c542" />
+          <ellipse cx="12" cy="12" rx="8.6" ry="3.1" fill="#f7f7f2" />
+          <circle cx="12" cy="12" r="3.4" fill="#0b1120" />
+          <text x="12" y="14.4" text-anchor="middle" font-size="4.4" font-weight="800"
+                font-family="ui-monospace, monospace" fill="#f5c542">8</text>
+        </svg>
+      </span>
+      <span class="body">
+        <span class="name">8 Ballers</span>
+        <span class="desc">8-ball pool — break, open table, solids or stripes, fouls with ball in hand, and
+            the 8 only counts once your group is cleared; 1v1 hot-seat or the CPU, coins and a cue/tako shop</span>
+        <span class="meta"><span>1v1</span><span>VS CPU</span><span>COINS</span><span>SHOP</span></span>
+      </span>
+      <span class="go" id="ballersGo">▶ Play</span>
+    </button>
+
     <section class="panelbox">
       <h2>What changed</h2>
-      <h3><span class="day">DEC 02</span></h3>
+      <h3><span class="day">TODAY</span></h3>
       <ul>
         <li><b>The fourth chair is Counter now.</b> A Contra-style run and gun took Fortress's seat: four
             missions — <b>beachhead</b>, <b>cinder foundry</b>, <b>verdant ruins</b>, <b>omega citadel</b> — a
             boss at the end of every road, and a weapon pod drifting over each stretch of it. Everything is
             drawn on a 320×180 screen except the four painted backdrops, which travel inside the file, so the
             game looks the same offline, in a blob, or straight off main. Fortress has not been deleted: the
-            file is still on main, it just is not one of the four chairs.</li>
+            file is still on main, it just is not one of the six chairs.</li>
         <li><b>The hub names it the way it names the rest.</b> <b>counterBuild</b> in the feed, the file
             introduces itself as <b>counter c1</b>, and the hub refuses anything that is not a whole game
             carrying its own tag.</li>
+        <li><b>The sixth chair opened: 8 Ballers.</b> Real 8-ball pool — break, open table, solids or
+            stripes, fouls with ball-in-hand, and the 8 only counts once your group is cleared. Play
+            <b>1v1</b> hot-seat or against the <b>CPU</b> at three levels. Wins pay coins, and the shop
+            sells <b>cue at tako</b> (chalk) — power and aim you keep on the device, along with your wins,
+            streak and a rack you can resume later.</li>
+        <li><b>Armstrong is the new build.</b> Same chair, same name — the Kingdom Rush defence is now the
+            newer single-file build, and the hub opens the copy sitting next to it.</li>
+        <li><b>The two new chairs open local first.</b> Armstrong and 8 Ballers ask for the file beside the
+            hub before they ask GitHub, so they still open with no line at all.</li>
+      </ul>
+      <h3><span class="day">NOV 29</span></h3>
+      <ul>
+        <li><b>The fifth chair opened: Armstrong.</b> A Kingdom Rush-style tower defence built from the
+            franchise wiki's own tower list — <b>28 towers</b> across four classes with level-4
+            specialisations, <b>4 heroes</b> (two that walk, two that fly), <b>15 monsters</b> including
+            flyers and two bosses, five campaign maps and the whole seven-game tower codex. It ships as
+            <b>one file with every picture embedded</b>, so it runs online with nothing else to download.</li>
       </ul>
       <h3><span class="day">NOV 30</span></h3>
       <ul>
@@ -421,11 +477,13 @@
       <p>If there is no signal, nothing breaks: the strip turns amber, the chairs still answer, and the chair
          that is built still opens the copy it already knows about.</p>
       <div class="rule"></div>
-      <p style="margin-top:10px;">One thing worth saying plainly: all four chairs are games now, in one file
+      <p style="margin-top:10px;">One thing worth saying plainly: all six chairs are games now, in one file
          each — <b>labs/pindutan-v21.html</b> for the arena, <b>labs/chess.html</b> for chess,
-         <b>labs/zuma.html</b> for Zumang and <b>labs/counter.html</b> for Counter. Each one carries its
-         own tag (<b>v29</b>, <b>c6</b>, <b>m3</b>, <b>f3</b>), and the file above is the only place those
-         tags are compared. Rename a chair here and you rename it everywhere.</p>
+         <b>labs/zuma.html</b> for Zumang, <b>labs/counter.html</b> for Counter,
+         <b>armstrong.html</b> for Armstrong and <b>8-ballers.html</b> for 8 Ballers (all images embedded
+         or drawn, so each one runs online with no extra files). Each one carries its own tag
+         (<b>v29</b>, <b>c6</b>, <b>m3</b>, <b>c1</b>, <b>a3</b>, <b>b1</b>), and the file above is the only
+         place those tags are compared. Rename a chair here and you rename it everywhere.</p>
     </section>
 
     <p class="tiny">
@@ -445,9 +503,13 @@
   var CHESS = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html";
   var ZUMANG = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/zuma.html";
   var COUNTER = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/counter.html";
+  var ARMSTRONG = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/armstrong-standalone.html";
   var HUB = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
+  /* the two newest chairs: the copy beside this page first, GitHub second */
+  var ARMSTRONG_NEW = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/armstrong.html";
+  var BALLERS = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/8-ballers.html";
   var MIN_BYTES = 20000;
-  var DECK = "m16";                /* this copy of the hub */
+  var DECK = "m18";                /* this copy of the hub */
   var DECK_APPLIED = "pindutan_deck_applied";   /* a hub that was just swapped in must not swap again */
   var MIN_DECK_BYTES = 3000;
 
@@ -465,6 +527,10 @@
   var threeGo = document.getElementById("threeGo");
   var counterTile = document.getElementById("tile-counter");
   var counterGo = document.getElementById("counterGo");
+  var armTile = document.getElementById("tile-armstrong");
+  var armGo = document.getElementById("armstrongGo");
+  var ballTile = document.getElementById("tile-ballers");
+  var ballGo = document.getElementById("ballersGo");
 
   /* ---------- the way in: the password moved here from the game ----------
      crypto.subtle only exists on https:// and localhost — over a plain-http LAN
@@ -546,6 +612,17 @@
     return viaXhr(url);
   }
 
+  /* try a list of addresses in order — the file next door, then the repo copy */
+  function fetchFirst(urls) {
+    var i = 0;
+    function next(err) {
+      if (i >= urls.length) return Promise.reject(err || new Error("no copy answered"));
+      var url = urls[i++];
+      return fetchText(url).catch(function (e) { return next(e); });
+    }
+    return next(null);
+  }
+
   function say(text, bad) {
     note.hidden = !text;
     note.textContent = text || "";
@@ -569,7 +646,10 @@
     say("Looking for " + opts.label + "…", false);
 
     var wanted = "";
-    fetchText(FEED).then(function (raw) {
+    var nowBuild = (opts && opts.tag) || "";
+
+    /* the feed names every chair: ask it which file this one is today */
+    function fromFeed() { return fetchText(FEED).then(function (raw) {
       var feed = {};
       try { feed = JSON.parse(raw) || {}; } catch (e) { feed = {}; }
       wanted = String(feed[opts.buildField] || "").trim();
@@ -581,7 +661,18 @@
       percent(56);
       say(opts.label + " " + (wanted || "newest") + " — opening…", false);
       return fetchText(url).then(function (text) { return { text: text, build: wanted }; });
-    }).then(function (got) {
+    }); }
+
+    /* a chair that sits in this folder opens from the folder, no feed, no line */
+    var chain;
+    if (opts.local) {
+      percent(34);
+      say(opts.label + " — opening…", false);
+      chain = fetchFirst([opts.local])
+        .then(function (text) { return { text: text, build: nowBuild }; })
+        .catch(function () { return fromFeed(); });
+    } else chain = fromFeed();
+    chain.then(function (got) {
       var text = got.text || "";
       if (text.length < MIN_BYTES ||
           text.indexOf("</html>") < 0 ||
@@ -620,11 +711,23 @@
     openGame({ tile: counterTile, go: counterGo, label: "counter", buildField: "counterBuild", urlField: "counter",
       fallback: COUNTER, marker: "COUNTER-APP" });
   }
+  function openArmstrong() {
+    openGame({ tile: armTile, go: armGo, label: "armstrong", marker: "Kingdom Rush",
+      local: "./armstrong.html", buildField: "armstrongBuild", urlField: "armstrong",
+      fallback: ARMSTRONG });
+  }
+  function openBallers() {
+    openGame({ tile: ballTile, go: ballGo, label: "8 ballers", marker: "8 BALLERS",
+      local: "./8-ballers.html", buildField: "ballersBuild", urlField: "ballers",
+      fallback: BALLERS });
+  }
 
   tile.addEventListener("click", openArena);
   chessTile.addEventListener("click", openChess);
   threeTile.addEventListener("click", openThree);
   counterTile.addEventListener("click", openCounter);
+  armTile.addEventListener("click", openArmstrong);
+  ballTile.addEventListener("click", openBallers);
 
   /* any chair still waiting for its game */
   Array.prototype.forEach.call(document.querySelectorAll(".tile.tbd"), function (el) {

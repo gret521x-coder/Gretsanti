@@ -725,7 +725,9 @@
         { code: "PLD-03", icon: "💎", title: "Collectibles", desc: "Collectibles vault", url: "https://aidekupal.unaux.com/Screenshot.html", newTab: true },
         { code: "PLD-04", icon: "💬", title: "Bardagulan", desc: "Online Rambulan", url: "https://aidekupal.unaux.com/gc.html", newTab: true, lock: true },
         { code: "PLD-05", icon: "🛰️", title: "OpenRouter Console", desc: "Telemetry & credits", url: "https://openrouter.ai/settings/keys", newTab: true },
-        { code: "PLD-06", icon: "🌌", title: "Aurora", desc: "Aurora command module", url: "aurora-v4.html", newTab: true }
+        { code: "PLD-06", icon: "🌌", title: "Aurora", desc: "Aurora command module", url: "aurora-v4.html", newTab: true },
+        { code: "PLD-07", icon: "🏰", title: "Armstrong", desc: "Kingdom defense · new build", url: "armstrong.html", newTab: true },
+        { code: "PLD-08", icon: "🎱", title: "8 Ballers", desc: "8-ball pool · 1v1 / vs CPU", url: "8-ballers.html", newTab: true }
     ];
 
     /* the wording the launcher shows for the game, kept in one place — no version
@@ -735,7 +737,7 @@
 
     // Saved grids keep whatever filenames they were stored with — every old Pindutan
     // target now opens the picker instead of a build that would age.
-    const APP_URL_UPGRADES = { "gc.html": "https://aidekupal.unaux.com/gc.html", "gc-v5.html": "https://aidekupal.unaux.com/gc.html", "Screenshot.html": "https://aidekupal.unaux.com/Screenshot.html", "Aurora.html": "aurora-v4.html", "pindutan.html": PINDUTAN_PICK, "https://aidekupal.unaux.com/pindutan.html": PINDUTAN_PICK, "https://aidekupal.unaux.com/pindutan-run.html": PINDUTAN_PICK, "pindutan-run.html": PINDUTAN_PICK, "labs/pindutan-v21.html": PINDUTAN_PICK, "labs/pindutan-v20.html": PINDUTAN_PICK, "labs/pindutan-v18.html": PINDUTAN_PICK, "pindutan-v21.html": PINDUTAN_PICK, "pindutan-v20.html": PINDUTAN_PICK, "pindutan-v18.html": PINDUTAN_PICK };
+    const APP_URL_UPGRADES = { "kingdom-rush.html": "armstrong.html", "gc.html": "https://aidekupal.unaux.com/gc.html", "gc-v5.html": "https://aidekupal.unaux.com/gc.html", "Screenshot.html": "https://aidekupal.unaux.com/Screenshot.html", "Aurora.html": "aurora-v4.html", "pindutan.html": PINDUTAN_PICK, "https://aidekupal.unaux.com/pindutan.html": PINDUTAN_PICK, "https://aidekupal.unaux.com/pindutan-run.html": PINDUTAN_PICK, "pindutan-run.html": PINDUTAN_PICK, "labs/pindutan-v21.html": PINDUTAN_PICK, "labs/pindutan-v20.html": PINDUTAN_PICK, "labs/pindutan-v18.html": PINDUTAN_PICK, "pindutan-v21.html": PINDUTAN_PICK, "pindutan-v20.html": PINDUTAN_PICK, "pindutan-v18.html": PINDUTAN_PICK };
 
     let missionStart = Date.now();
     let pendingBardagulanUrl = null;
@@ -1007,6 +1009,11 @@
                 app.url = APP_URL_UPGRADES[app.url];
                 touched = true;
             }
+            /* the old Kingdom Rush card is the Armstrong chair now */
+            if (app && app.url === "armstrong.html" && app.title !== "Armstrong") {
+                app.title = "Armstrong";
+                touched = true;
+            }
             /* a saved list keeps the old words otherwise: follow the game */
             if (app && /pindutan/i.test(app.url || "") &&
                 (app.title !== PINDUTAN_NAME || app.desc !== PINDUTAN_DESC)) {
@@ -1015,6 +1022,21 @@
                 touched = true;
             }
         });
+        /* the two newest chairs land in an older saved grid once — delete one later and it stays deleted */
+        if (localStorage.getItem("kdl_new_chairs_seeded") !== "1") {
+            const hasChair = u => apps.some(a => a && a.url === u);
+            const chairB = { code: "PLD-08", icon: "\u{1F3B1}", title: "8 Ballers", desc: "8-ball pool \u00b7 1v1 / vs CPU", url: "8-ballers.html", newTab: true };
+            if (!hasChair("armstrong.html")) {
+                apps.push({ code: "PLD-07", icon: "\u{1F3F0}", title: "Armstrong", desc: "Kingdom defense \u00b7 new build", url: "armstrong.html", newTab: true });
+                touched = true;
+            }
+            if (!hasChair("8-ballers.html")) {
+                const at = apps.findIndex(a => a && a.url === "armstrong.html");
+                if (at >= 0) apps.splice(at + 1, 0, chairB); else apps.push(chairB);
+                touched = true;
+            }
+            localStorage.setItem("kdl_new_chairs_seeded", "1");
+        }
         if (touched) localStorage.setItem("kdl_spacex_apps_v11", JSON.stringify(apps));
         return apps;
     }

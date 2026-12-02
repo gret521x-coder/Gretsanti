@@ -4,14 +4,18 @@
   "arena": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-v21.html",
   "chess": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html",
   "chessBuild": "c6",
+  "three": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/zuma.html",
+  "threeBuild": "m3",
   "fortress": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/fortress.html",
   "fortressBuild": "f5",
   "counter": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/counter.html",
   "counterBuild": "c1",
+  "armstrong": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/armstrong.html",
+  "armstrongBuild": "a3",
+  "ballers": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/8-ballers.html",
+  "ballersBuild": "b1",
   "menu": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html",
-  "menuBuild": "m16",
-  "note": "The first runner reads this file and opens html: the game hub, so the runner always lands on the games. All four chairs work the same way: arena/(build) is Pindutan, chess/(chessBuild) is Chess, three/(threeBuild) is Zumang, and counter/(counterBuild) is Counter — the fourth chair, in the seat Fortress used to keep. fortress/(fortressBuild) is still here for the old game, which keeps its file on main even though no chair points at it now. Each game updates itself from its own field. menu/menuBuild let the hub keep itself current. The hub asks for the password before any game opens; the games themselves start at the nickname. To publish a new build: put it on main, then bump the matching tag here. Set \"ladder\" to a full https address to move the leaderboard to a host of its own; leave it empty to keep api-leaderboard.php on aidekupal.unaux.com.",
-  "ladder": "https://pindutan-ladder.pindutan-ladder1x.workers.dev/",
-  "three": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/zuma.html",
-  "threeBuild": "m3"
+  "menuBuild": "m18",
+  "note": "main feed, ready to replace labs/pindutan-build.json. html/menu point at the six-chair hub (m18), armstrong at the Kingdom Rush defence (a3), ballers at 8 Ballers (b1). arena/(build) Pindutan, chess/(chessBuild) Chess, three/(threeBuild) Zumang, fortress/(fortressBuild) the retired Fortress (still on main, no chair points at it now), counter/(counterBuild) Counter — the fourth chair, armstrong/(armstrongBuild) a3, ballers/(ballersBuild) b1. menu/menuBuild keep the hub itself current. The hub asks for the password before any game opens. To publish a new build: upload it to main, then bump the matching tag here.",
+  "ladder": "https://pindutan-ladder.pindutan-ladder1x.workers.dev/"
 }

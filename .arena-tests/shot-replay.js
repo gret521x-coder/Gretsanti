@@ -63,4 +63,13 @@ console.log('hand-off:', JSON.stringify(P.handoff), '| turn', P.state.turn);
 P.render();
 fs.writeFileSync('/tmp/pool-handoff.png', main.toBuffer('image/png'));
 console.log('wrote /tmp/pool-handoff.png');
+
+/* the stick and the strike point, every turn */
+P.newMatch('pvp');
+P.setSpin(0.55,0.62);          /* top right: a touch of follow and right english */
+P.defaultAim();
+P.render();
+fs.writeFileSync('/tmp/pool-spin.png', main.toBuffer('image/png'));
+console.log('spin', JSON.stringify(P.spin), '| aim', JSON.stringify(P.aimPoint));
+console.log('wrote /tmp/pool-spin.png');
 dom.window.close();

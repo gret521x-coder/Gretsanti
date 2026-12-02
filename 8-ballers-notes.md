@@ -76,6 +76,45 @@ rounded to a tenth of a unit, dead tail trimmed — so playing it back is exact,
   and `shoot()` refuses outright while a recording is on the cloth, so no key, tap or bot can fire
   into one.
 
+## Online (the relay)
+`⚔ 1 vs 1 ONLINE` is the same idea as Pindutan's and Chess's relays, in this file only:
+
+- **Three public MQTT brokers over WebSocket** — `broker.emqx.io:8084`, `broker.hivemq.com:8884`,
+  `test.mosquitto.org:8081` — with `mqtt.min.js` loaded from a CDN on first use.
+- **The tabs on this device** over `BroadcastChannel`, and a `localStorage` bus for a browser that has
+  neither. Every packet goes out on all of them at once, and a repeated packet is dropped by nonce.
+- **One lobby, no room codes**: a heartbeat every 4 s puts you in everybody's list; tap `⚔ CHALLENGE`
+  beside a name and the two of you get a temporary `room/XXXXXX` channel. The challenger is P1 and
+  breaks, the one who accepts is P2.
+- **The shooter is the authority.** It publishes `SHOT` (cue position, spin), then one `FR` packet per
+  four recorded ticks (~15/s) carrying the same flat ball frame the replay recorder already makes, then
+  a settled `ST` with every ball, the turn, the groups, ball-in-hand, the racks and the winner. The
+  other side *watches* instead of simulating, so two tables can never drift apart, and the frames it
+  receives go into its own `shotLog` — the shot can be replayed on both devices.
+- `PLACE` carries a ball-in-hand drop, `NEW` re-racks a rematch on both sides, `ROOMBYE` ends the table
+  for whoever is left. A `FR` that arrives after its `ST` is ignored (`net.done`), and an older `ST`
+  cannot undo a newer one.
+- Only the side whose turn it is may aim, place, shoot or press space; the other gets "Turn ni <name>"
+  and nothing else. An online rack is never written to the save (the room is gone after a reload) and
+  coins are counted per device: the winner is paid on theirs, the loser's device counts the loss.
+
+If the CDN is blocked the relay says so and the tabs on the device still find each other.
+
+## The strike point, and the stick on every turn
+The pad under the table is the face of the cue ball: drag the red dot and the tip follows it (the ball
+wears the same dot at `.62R` when the strike is off centre). `x` is right english, `+y` is top (follow),
+`-y` is bottom (draw), and the dot cannot leave the ball (`SPIN_MAX 0.78`). The spin takes hold on the
+cue ball's **first contact only** — `SPIN_FOLLOW 250` along the shot line, `SPIN_SIDE 170` across it —
+so follow runs through, draw comes back and side english kicks the cue ball off the line while the
+object ball keeps the line it was given. A new rack puts the tip back in the centre.
+
+Every turn now opens with the cue already on the cloth: `defaultAim()` points the stick at the nearest
+legal ball (150 units out, about 60 % power) as soon as the rack is made, after every turn change and
+after a ball-in-hand drop, so the stick, the cue ball and a guide line are always there to be moved.
+The bot's turn shows the stick too, but never the guide line. `drawAim()` used to draw its shadow and
+shaft to `buttX/buttY` *before* those two were computed — the line segments were dropped, so the stick
+looked broken; the butt is now worked out first and the stick is drawn full length.
+
 ## Physics
 A fixed 360 Hz clock (`SUB_DT`) driven by an accumulator, so a 144 Hz phone and a 30 fps tab
 simulate the same table; at most 40 sub-steps per frame and the accumulator is dropped past that,
@@ -116,7 +155,7 @@ stick, which is exactly the bug that was reported. `t7` (transform + draw calls)
 pixels through the cached path) both fail loudly if it ever goes missing again.
 
 ## Test coverage
-`t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · `t7` frame-level drawing: table transform, rail margin, 16 balls, shadows, cue + guide 8 · `t8` stray-ball geometry: 400 random shots, 24 rail-into-corner shots, rail-hugging sweeps, 46 cushion pushes, straight-in pots at all six pockets 7 · `t9` real pixels off a real canvas through the table cache: wood rail, cloth, cue ball, rack, cue stick, aim line 8 · `t10` 1v1 (names, no bot takeover, both humans shoot, foul → opponent's ball-in-hand, P2 WINS board, hand-off banner, rack series) and replay (recording, last shot, reel, tap-to-skip, no shot into a replay, auto replay on/off, labels, pots kept in the recording) 44 · `t11` bug hunt: 60 hot-seat shots each replayed and checked for a moved ball / changed turn / stuck phase, the whole match as one reel, the bot refusing to shoot into a replay, the buttons and the auto setting 19 · hub 33. **222 checks, run three times back to back, zero failures**, plus a 1,200-random-shot probe (0 NaN, 0 balls outside the table, 0 resting overlaps, 0 stuck phases).
+`t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · `t7` frame-level drawing: table transform, rail margin, 16 balls, shadows, cue + guide 8 · `t8` stray-ball geometry: 400 random shots, 24 rail-into-corner shots, rail-hugging sweeps, 46 cushion pushes, straight-in pots at all six pockets 7 · `t9` real pixels off a real canvas through the table cache: wood rail, cloth, cue ball, rack, cue stick, aim line 8 · `t10` 1v1 (names, no bot takeover, both humans shoot, foul → opponent's ball-in-hand, P2 WINS board, hand-off banner, rack series) and replay (recording, last shot, reel, tap-to-skip, no shot into a replay, auto replay on/off, labels, pots kept in the recording) 44 · `t11` bug hunt: 60 hot-seat shots each replayed and checked for a moved ball / changed turn / stuck phase, the whole match as one reel, the bot refusing to shoot into a replay, the buttons and the auto setting 19 · `t12` the stick on every turn and the strike point (pad names, clamping, follow/draw/side physics, pixels for the stick, the dot and a clean centre) 21 · `t13` the relay with two devices over a fake broker: lobby, nonce dedupe, challenge/accept, seats, turn gating, a break syncing ball-for-ball, a shot back, ball-in-hand, rematch, the 8 for both sides, leaving 34 · `t14` the awkward corners: three devices, a decline, a rename, two players and a spectator, a stale frame, a broker reconnect, a peer walking out mid-rack 17 · hub 33. **294 checks, run three times back to back, zero failures**, plus a 1,200-random-shot probe (0 NaN, 0 balls outside the table, 0 resting overlaps, 0 stuck phases).
 
 `t7` and `t9` are the ones to keep: jsdom hands back one shared 2D context, which hides both the
 transform and the cache path, so `t7` records the calls and `t9` gives the table cache its own real
@@ -124,5 +163,10 @@ canvas and reads the pixels back. `t11` is the seam test: it plays real matches 
 system live, which is where a recording left open, a reel that never ends, or a bot shot into a
 paused table would show up.
 
-`shot.js` renders the aim frame and `shot-replay.js` renders a replay mid-flight plus the hot-seat
-hand-off to `/tmp/pool-replay.png` and `/tmp/pool-handoff.png`.
+`shot.js` renders the aim frame and `shot-replay.js` renders a replay mid-flight, the hot-seat hand-off
+and the strike point to `/tmp/pool-replay.png`, `/tmp/pool-handoff.png` and `/tmp/pool-spin.png`.
+
+`t13`/`t14` boot two and three real pages in one process and give them a fake `mqtt` module over a
+shared bus, so the relay's own code path (connect → subscribe → publish → onPacket) runs exactly as it
+does in a browser, without a network. What they cannot cover is the brokers themselves: the CDN and the
+three public WebSocket endpoints are only reachable from a real browser.

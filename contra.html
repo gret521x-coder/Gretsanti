@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
+<!-- never let a browser or proxy hand back an older build -->
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>KONTRA — Jungle Strike</title>
 <style>
   :root{
@@ -72,6 +76,8 @@
     background:linear-gradient(#fff,#ffb347 70%);-webkit-background-clip:text;background-clip:text;
     color:transparent;text-shadow:0 0 26px rgba(255,179,71,.25);}
   .sub{color:var(--mut);font-size:11px;letter-spacing:.24em;margin-top:6px;text-transform:uppercase;}
+  .buildline{display:inline-block;margin-top:8px;padding:4px 9px;border:1px solid #26333f;border-radius:6px;
+    background:#101823;color:#ffd24a;font-size:10.5px;letter-spacing:.06em;}
   .route{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:10px;
     font-size:9.5px;letter-spacing:.1em;color:#93a4b8;text-transform:uppercase;}
   .route span{background:#151e2b;border:1px solid #26333f;border-radius:5px;padding:3px 6px;white-space:nowrap;}
@@ -2852,6 +2858,7 @@ function showMenu(kind){
     card.innerHTML=
       '<div class="brand">KONTRA</div>'+
       '<div class="sub">jungle strike · run and gun · 10 stages</div>'+
+      '<div class="buildline">BUILD '+BUILD+'</div>'+
       '<div class="live"><span class="bulb" id="titleBulb"></span>'+
         '<span id="titleLive">checking the co-op relay…</span></div>'+
       '<div class="route">'+STAGE_DEFS.map(function(sd,si){

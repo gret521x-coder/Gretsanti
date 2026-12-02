@@ -19,18 +19,28 @@ Run one file:
 | `c2.js` | movement: run speed, jump apex, coyote time, ledges, crates, water, respawn, camera, clamping | 24 |
 | `c3.js` | weapons: R/M/S/L/F behaviour, aim in 8 directions, prone/air aim, pods, pickups, death reset | 34 |
 | `c4.js` | enemies: patrol/fire/wake-up, turret, drone, kills, the gate boss, stage clear, game over | 28 |
-| `c5.js` | menus, 1P/2P, lobby + CHALLENGE invite, host/guest co-op, input relay, leave/decline | 52 |
-| `c6.js` | three honest full runs, a cheat run through the gate clear, 3000-frame input fuzz | 18 |
-| `c7.js` | the visible lobby, the online roster on the title screen, relay lamps, HOST A ROOM, `#room=CODE` link auto-join, guest sync | 35 |
+| `c5.js` | menus, 1P/2P, the one lobby, INVITE → accept, guest sync, input relay, leave/decline | 52 |
+| `c6.js` | three honest full runs, a cheat run through the gate clear, 3000-frame input fuzz | 17 |
+| `c7.js` | **one lobby**: who is online on the title and in the lobby, INVITE beside each name, no room codes / HOST / JOIN anywhere, invite → accept → both on the same private line, guest sync, back to the lobby on leave | 38 |
 | `c8.js` | noclip player shots, exploding bridges, sniper bursts, divers, rising red turrets | 20 |
 | `c9.js` | ten stages: names/palettes, every build, gate + checkpoint footing, a real running jump over all 45 water gaps, stage 1→10→loop flow, ten-stage route on the title, render in every palette | 52 |
-| `c10.js` | the detail art: every pose of both heroes, six run frames, three somersault frames, the up-aim and prone-fire poses, five distinct guns, six lettered capsules, projectiles and five explosion frames, pose selection, per-weapon bullets, and the barrier capsule eating a hit | 42 |
+| `c10.js` | the detail art: every pose of both heroes, six run frames, three somersault frames, the up-aim and prone-fire poses, five distinct guns, six lettered capsules, projectiles and five explosion frames, pose selection, per-weapon bullets, and the barrier capsule eating a hit | 39 |
 | `c11.js` | `labs/counter.html` is a byte-for-byte mirror of `contra.html` (the labs path was an older game and every link to it opened the wrong one), still carries the current build tag, no redirect, passes the Alpha hub's chair check (bytes, `</html>`, `COUNTER-APP`), and the old build is preserved next to it | 10 |
 | `c12.js` | the file the Alpha hub fetches: the hub's own three checks pass (`MIN_BYTES`, `</html>`, `COUNTER-APP`), the mirror is byte-for-byte `contra.html`, and that page boots, shows the title with all three ways in and the co-op roster, then runs and renders at the hub's own address | 11 |
-
 | `c13.js` | the ui scale: `--ui` (menus), `--hud` (readout, sized to the drawn canvas) and `--pad` (touch buttons) all set and capped, the CSS wired to them, A+/A−/AUTO on the title, the 85%–240% limits, the saved preference, and the menus and a game still working afterwards | 25 |
 
-All thirteen files exit 0 with `ALL GOOD` (382 checks).
+All thirteen files exit 0 with `ALL GOOD` (381 checks).
+
+## The lobby
+
+There is **one** lobby and nothing to create. Every page that opens the game subscribes to the same
+public channel (`kdl/contra/v1/lobby`), says hello every 3 s, and lists everyone else in it. The title
+screen and the lobby screen show the same list — you at the top, then everyone online with an
+**INVITE** button beside the name.
+
+An invite is the only door into co-op: the other player gets a banner with **ACCEPT / NO**, and on
+accept both ends work out the same private channel from the two ids (`p2p@<id>~<id>`, sorted) and play
+TISOY and KALOY there. No room codes, no links to paste, no HOST button.
 
 ## Text size
 

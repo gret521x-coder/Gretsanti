@@ -1,0 +1,112 @@
+[
+ {
+  "i": 1,
+  "name": "stage-01.png",
+  "name_": "JUNGLE",
+  "len": 4600,
+  "ground": 9,
+  "enemies": 35,
+  "pods": 6,
+  "checks": 5,
+  "gate": 4300
+ },
+ {
+  "i": 2,
+  "name": "stage-02.png",
+  "name_": "RIVER RUN",
+  "len": 4800,
+  "ground": 11,
+  "enemies": 25,
+  "pods": 6,
+  "checks": 5,
+  "gate": 4500
+ },
+ {
+  "i": 3,
+  "name": "stage-03.png",
+  "name_": "RED CANYON",
+  "len": 4400,
+  "ground": 15,
+  "enemies": 20,
+  "pods": 5,
+  "checks": 3,
+  "gate": 4100
+ },
+ {
+  "i": 4,
+  "name": "stage-04.png",
+  "name_": "FROZEN PASS",
+  "len": 5000,
+  "ground": 11,
+  "enemies": 25,
+  "pods": 6,
+  "checks": 5,
+  "gate": 4700
+ },
+ {
+  "i": 5,
+  "name": "stage-05.png",
+  "name_": "STEEL BASE",
+  "len": 4600,
+  "ground": 12,
+  "enemies": 23,
+  "pods": 5,
+  "checks": 4,
+  "gate": 4300
+ },
+ {
+  "i": 6,
+  "name": "stage-06.png",
+  "name_": "HANGAR",
+  "len": 4700,
+  "ground": 11,
+  "enemies": 19,
+  "pods": 5,
+  "checks": 5,
+  "gate": 4400
+ },
+ {
+  "i": 7,
+  "name": "stage-07.png",
+  "name_": "ALIEN LAIR",
+  "len": 4900,
+  "ground": 13,
+  "enemies": 21,
+  "pods": 5,
+  "checks": 4,
+  "gate": 4600
+ },
+ {
+  "i": 8,
+  "name": "stage-08.png",
+  "name_": "SKY FORTRESS",
+  "len": 4500,
+  "ground": 13,
+  "enemies": 16,
+  "pods": 5,
+  "checks": 5,
+  "gate": 4200
+ },
+ {
+  "i": 9,
+  "name": "stage-09.png",
+  "name_": "FIRE ZONE",
+  "len": 4800,
+  "ground": 10,
+  "enemies": 22,
+  "pods": 5,
+  "checks": 4,
+  "gate": 4500
+ },
+ {
+  "i": 10,
+  "name": "stage-10.png",
+  "name_": "THE LAST WALL",
+  "len": 5200,
+  "ground": 12,
+  "enemies": 29,
+  "pods": 6,
+  "checks": 6,
+  "gate": 4900
+ }
+]

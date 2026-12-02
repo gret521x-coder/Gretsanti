@@ -34,7 +34,27 @@ ok('it has a room-code box', !!da.getElementById('codeIn')&&!!da.getElementById(
 ok('it has HOST and JOIN buttons', /HOST A ROOM/.test(card.textContent)&&/JOIN/.test(card.textContent));
 ok('the count counts the people here', +da.getElementById('lobbyCount').textContent>=1, da.getElementById('lobbyCount').textContent);
 
-/* A hosts a room */
+/* the title itself lists who is online, with invite buttons */
+KB.quitToMenu();
+await pump(120); await tick(A,B,6);
+const tpeers=db.getElementById('titlePeers');
+ok('returning from the lobby lands on the title', KB.G.phase==='title');
+ok('the title lists who is online', !!tpeers&&/class="peer"/.test(tpeers.innerHTML)&&/INVITE/.test(tpeers.innerHTML),
+   tpeers?tpeers.innerHTML.slice(0,90):'no #titlePeers');
+ok('with an INVITE button on the title', !!tpeers&&/INVITE/.test(tpeers.innerHTML));
+ok('and a live count of who is here', !!db.getElementById('titleCount')&&+db.getElementById('titleCount').textContent>=2,
+   (db.getElementById('titleCount')||{}).textContent);
+KB.lobby.challenge=null; KB.paintPeers();
+const tbtn=tpeers.querySelector('[data-ch]');
+ok('the title invite button is tappable', !!tbtn);
+if(tbtn){ tbtn.click(); await pump(120); await tick(A,B,4); }
+ok('inviting straight from the title reaches the other player', !!KA.lobby.invite||!!KB.lobby.challenge,
+   'A invite '+(KA.lobby.invite?'set':'none')+' / B challenge '+(KB.lobby.challenge?'set':'none'));
+if(KA.lobby.invite) KA.declineInvite();
+KB.lobby.challenge=null;
+KB.uiAct('online'); await pump(120); await tick(A,B,4);
+
+/* the lobby is a real screen with everything on it *//* A hosts a room */
 KA.hostRoom();
 const code=KA.room.code;
 ok('hosting makes a 4-character code', /^[A-Z0-9]{4}$/.test(code), code);

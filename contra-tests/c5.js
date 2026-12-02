@@ -54,7 +54,7 @@ ok('P2 walks left on ArrowLeft', b0.x<200, 'x '+b0.x.toFixed(1));
 ok('they do not share a body', Math.abs(a0.x-b0.x)>10, 'gap '+(a0.x-b0.x).toFixed(1));
 
 K.uiAct('menu');
-ok('quit to menu stops the lobby and returns home', G.phase==='title'&&!K.lobby.open);
+ok('quit to menu returns home and keeps listening', G.phase==='title'&&K.lobby.open);
 P.close();
 
 /* ================= two pages: lobby, invite, co-op ================= */

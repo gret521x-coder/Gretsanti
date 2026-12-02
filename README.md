@@ -27,6 +27,7 @@ Client-side checks — obstacles, not security.
 - `aurora-v4.html`, `Aurora.html`, `api-free.php`, `worker-free.js` — Aurora + FreeModel relay.
 - `pindutan-v18.html` — current Pindutan build; the human-vs-human rival board is finally visible.
 - `armstrong.html` — Kingdom Rush build, 12 MB self-contained (no CDN beacon), listed in the hub as **Armstrong**.
+- `pindutan.html` — the game hub (six chairs: Pindutan, Chess, Zumang, Fortress, Armstrong, 8 Ballers). Password `kupal`, feed-driven, and the two newest chairs open the file beside it first, so it works offline.
 - `8-ballers.html` — 8-ball pool: 1v1 hot-seat and vs CPU, coins, cue/tako shop, saved progress and resumable match.
 - `labs/td-v6.html` — current Pixel Orcs tower defense with embedded field-guide art, self-contained canvas game.
 - `labs/` — TD v6, TD v5/v6 design art, Pindutan design refs, Call Spider, transcript extension, auto-clicker APK.
@@ -36,6 +37,7 @@ Client-side checks — obstacles, not security.
 
 ## Changes
 
+- **Hub carries the new games.** `pindutan.html` (m17) adds the 8 Ballers chair under Armstrong and points the Armstrong chair at the new build, local file first then GitHub. `pindutan-run.html` still pulls whatever `main` names, so it shows these chairs once this hub is on `main`.
 - **Armstrong replaced, 8 Ballers added.** `armstrong.html` is the new Kingdom Rush build (the saved hub card keeps the name **Armstrong**), and `8-ballers.html` sits directly under it as **8 Ballers**. Both are injected into saved grids once, so a card you delete stays deleted.
 - **Launcher boots the saved grid now.** An already-unlocked launcher painted `DEFAULT_APPS` because the card tables are `const`s read before initialisation; the first paint is deferred one tick, so saved names/order (Armstrong included) survive a reload.
 - **Repo public, no Pages site.** `has_pages: false` — nothing published on `github.io`.

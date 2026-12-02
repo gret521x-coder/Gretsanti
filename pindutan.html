@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Alpha — pick a game</title>
+<!-- HUB-MENU -->
+<!-- SELF-UPDATE: this page keeps itself current from labs/pindutan-build.json (menuBuild/menu),
+     and the game it opens keeps itself current too (build/html/arena). No game code lives here. -->
+<style>
+  :root {
+    --bg: #04060c;
+    --panel: #08101c;
+    --line: rgba(140, 170, 210, 0.16);
+    --ink: #e8f1ff;
+    --mut: #7f93ad;
+    --cyan: #3dd6f5;
+    --lime: #4ade80;
+    --amber: #ffb020;
+    --violet: #a855f7;
+    --red: #ff4d6d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 26px 18px calc(30px + env(safe-area-inset-bottom));
+    background: radial-gradient(120% 70% at 50% 0%, rgba(61, 214, 245, 0.10), transparent 60%), var(--bg);
+    color: var(--ink);
+    font: 500 15px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  /* the same sky the index uses */
+  .grid, .horizon { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .grid {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .horizon {
+    top: -34vh; left: 50%; transform: translateX(-50%);
+    width: 150vw; height: 58vh; border-radius: 50%;
+    background: radial-gradient(ellipse at bottom, rgba(0, 82, 136, 0.22) 0%, transparent 70%);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.16);
+  }
+  main { position: relative; z-index: 1; width: min(460px, 100%); text-align: center; }
+  .mark {
+    font-size: 2rem; font-weight: 900; letter-spacing: 0.42em;
+    color: var(--cyan); text-shadow: 0 0 20px rgba(61, 214, 245, 0.5);
+    padding-left: 0.42em;
+  }
+  .sub { margin-top: 6px; font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--mut); }
+  .strip {
+    display: block; width: 100%; margin: 14px 0 20px; padding: 6px 8px; cursor: pointer;
+    font: inherit; font-size: 0.54rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mut);
+    background: transparent; border: 1px solid transparent; border-radius: 8px;
+  }
+  .strip:active { border-color: var(--line); }
+  .strip #deckState { color: var(--lime); font-weight: 800; }
+  .strip.warn #deckState { color: var(--amber); }
+  .strip.busy #deckState { color: var(--cyan); }
+  .strip.off { color: rgba(127, 147, 173, 0.6); }
+  .strip b { color: var(--ink); font-weight: 800; }
+
+  .bar { height: 3px; border-radius: 3px; background: rgba(140, 170, 210, 0.14); overflow: hidden; margin-bottom: 10px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width 0.25s ease; }
+  .bar i.bad { background: var(--red); }
+  .note {
+    margin: 0 0 16px; font-size: 0.62rem; line-height: 1.45; color: var(--mut);
+    letter-spacing: 0.02em; text-align: left;
+  }
+  .note.bad { color: var(--amber); }
+
+  /* the chairs */
+  .tile {
+    display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 10px;
+    padding: 13px 14px; text-align: left; cursor: pointer;
+    font: inherit; color: var(--ink);
+    background: linear-gradient(180deg, rgba(12, 22, 38, 0.9), rgba(6, 11, 20, 0.9));
+    border: 1px solid var(--line); border-radius: 13px;
+  }
+  .tile:active { transform: translateY(1px); }
+  .thumb {
+    width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center;
+    border-radius: 10px; overflow: hidden;
+    background: rgba(61, 214, 245, 0.07); color: var(--cyan);
+  }
+  .thumb svg { display: block; width: 34px; height: 34px; }
+  .thumb svg rect.b1 { fill: #ffb020; }
+  .thumb svg rect.b2 { fill: #3dd6f5; }
+  .thumb svg rect.b3 { fill: #a855f7; }
+  .thumb .q { font: 800 20px ui-monospace, monospace; fill: rgba(168, 85, 247, 0.75); }
+  .tile .body { flex: 1 1 auto; min-width: 0; }
+  .tile .name { display: block; font-size: 0.86rem; font-weight: 800; letter-spacing: 0.06em; }
+  .tile .desc { display: block; margin-top: 3px; font-size: 0.6rem; line-height: 1.4; color: var(--mut); }
+  .tile .meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .tile .meta span {
+    padding: 2px 6px; border-radius: 6px; font-size: 0.5rem; letter-spacing: 0.1em;
+    color: #9fd7e6; background: rgba(61, 214, 245, 0.08); border: 1px solid rgba(61, 214, 245, 0.16);
+  }
+  .tile.live { border-color: rgba(74, 222, 128, 0.34); box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.08) inset; }
+  .tile.tbd { border-style: dashed; opacity: 0.82; }
+  .tile.busy { opacity: 0.7; }
+  .tile .go, .tile .chip {
+    flex: 0 0 auto; padding: 6px 10px; border-radius: 9px;
+    font-size: 0.58rem; font-weight: 800; letter-spacing: 0.1em;
+  }
+  .tile .go { color: #04120a; background: var(--lime); }
+  .tile .chip { color: #cfc4ff; background: rgba(168, 85, 247, 0.14); border: 1px solid rgba(168, 85, 247, 0.3); }
+
+  /* the way in */
+  .gate {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    align-items: center; justify-content: center; padding: 22px;
+    background: radial-gradient(120% 70% at 50% 0%, rgba(61, 214, 245, 0.10), transparent 60%), #03060b;
+  }
+  .gate.open { display: flex; }
+  .gate-box {
+    width: min(360px, 100%); padding: 22px 18px 18px; text-align: center;
+    border: 1px solid var(--line); border-radius: 15px;
+    background: linear-gradient(180deg, #0a1421, #050a11);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+  .gate-box .mark { font-size: 1.5rem; }
+  .gate-box p { margin: 12px 0 10px; font-size: 0.62rem; line-height: 1.5; color: var(--mut); }
+  .gate-box p b { color: #cfe3f5; }
+  .gate-box input {
+    width: 100%; padding: 11px 12px; font: inherit; font-size: 0.8rem; color: var(--ink);
+    background: rgba(8, 16, 28, 0.9); border: 1px solid var(--line); border-radius: 10px;
+    letter-spacing: 0.2em; text-align: center;
+  }
+  .gate-box input:focus { outline: none; border-color: rgba(61, 214, 245, 0.5); }
+  .gate-row { display: flex; gap: 7px; margin-top: 10px; }
+  .gate-row button { flex: 1 1 auto; padding: 11px 8px; font-size: 0.66rem; font-weight: 800; }
+  .gate-hint { margin-top: 10px; font-size: 0.56rem; color: var(--amber); }
+  .gate-err { margin-top: 8px; min-height: 1.2em; font-size: 0.58rem; color: var(--red); }
+
+  /* what changed, and what this page is */
+  .panelbox {
+    margin-top: 20px; padding: 15px 15px 4px; text-align: left;
+    border: 1px solid var(--line); border-radius: 13px;
+    background: linear-gradient(180deg, rgba(8, 16, 28, 0.86), rgba(4, 8, 14, 0.86));
+  }
+  .panelbox h2 {
+    margin: 0 0 8px; font-size: 0.64rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--cyan);
+  }
+  .panelbox h3 {
+    margin: 14px 0 4px; font-size: 0.58rem; letter-spacing: 0.16em; text-transform: uppercase; color: #a9c0d8;
+  }
+  .panelbox p { margin: 0 0 8px; font-size: 0.6rem; line-height: 1.55; color: var(--mut); }
+  .panelbox p b { color: #cfe3f5; font-weight: 800; }
+  .panelbox ul { margin: 0 0 8px; padding-left: 15px; }
+  .panelbox li { margin-bottom: 5px; font-size: 0.6rem; line-height: 1.5; color: var(--mut); }
+  .panelbox li b { color: #cfe3f5; font-weight: 800; }
+  .panelbox .day {
+    display: inline-block; margin-bottom: 4px; padding: 1px 6px; border-radius: 5px;
+    font-size: 0.5rem; letter-spacing: 0.14em; color: var(--amber);
+    background: rgba(255, 176, 32, 0.10); border: 1px solid rgba(255, 176, 32, 0.22);
+  }
+  .panelbox .rule { height: 1px; margin: 12px 0 0; background: var(--line); }
+
+  .tiny {
+    margin: 18px 0 0; font-size: 0.58rem; line-height: 1.55; color: rgba(127, 147, 173, 0.8);
+  }
+  .tiny b { color: #a9c0d8; }
+
+</style>
+</head>
+<body>
+  <div class="grid" aria-hidden="true"></div>
+  <div class="horizon" aria-hidden="true"></div>
+
+  <!-- the way in: the password lives here now, before any game is opened -->
+  <div class="gate" id="gate">
+    <div class="gate-box">
+      <div class="mark">Alpha</div>
+      <p>Enter the secret password to open the hub.</p>
+      <input type="password" id="pwInput" placeholder="password" autocomplete="off" />
+      <div class="gate-row">
+        <button id="pwBtn" class="primary">Unlock</button>
+        <button id="pwHintBtn">Hint?</button>
+      </div>
+      <div class="gate-hint" id="pwHint" hidden>Hint: Ikaw ay isang?" 😉</div>
+      <div class="gate-err" id="pwError"></div>
+    </div>
+  </div>
+
+  <main>
+    <div class="mark">Alpha</div>
+    <div class="sub">the game hub · pick a game</div>
+    <button class="strip" id="strip" title="Tap to look for a newer hub">
+      <span id="deckBuild">hub m17</span> · <span id="deckState">checking…</span> · arena <b id="arenaBuild">—</b>
+    </button>
+
+    <div class="bar"><i id="bar"></i></div>
+    <p class="note" id="note" hidden></p>
+
+    <button class="tile live" id="tile-pindutan">
+      <span class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <rect class="b2" x="2"  y="16" width="6" height="6" rx="1" />
+          <rect class="b2" x="9"  y="16" width="6" height="6" rx="1" />
+          <rect class="b1" x="16" y="16" width="6" height="6" rx="1" />
+          <rect class="b1" x="2"  y="9"  width="6" height="6" rx="1" />
+          <rect class="b3" x="9"  y="9"  width="6" height="6" rx="1" />
+          <rect class="b3" x="16" y="9"  width="6" height="6" rx="1" />
+          <rect class="b2" x="9"  y="2"  width="6" height="6" rx="1" />
+        </svg>
+      </span>
+      <span class="body">
+        <span class="name">Pindutan</span>
+        <span class="desc">the neon block arena — stack, clear lines, fire the garbage at your rivals</span>
+        <span class="meta"><span>SOLO</span><span>VS CPU</span><span>1v1</span><span>GROUP</span></span>
+      </span>
+      <span class="go" id="arenaGo">▶ Play</span>
+    </button>
+
+    <button class="tile live" id="tile-chess">
+      <span class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <rect class="b1" x="3" y="3" width="6" height="6" />
+          <rect class="b2" x="15" y="3" width="6" height="6" />
+          <rect class="b2" x="3" y="15" width="6" height="6" />
+          <rect class="b1" x="15" y="15" width="6" height="6" />
+          <rect class="b3" x="9" y="9" width="6" height="6" />
+        </svg>
+      </span>
+      <span class="body">
+        <span class="name">Chess</span>
+        <span class="desc">the whole game — castling, en passant, promotion, mate, draws — against the CPU or a friend</span>
+        <span class="meta"><span>VS CPU</span><span>2 PLAYERS</span><span>THE ROOM</span></span>
+      </span>
+      <span class="go" id="chessGo">▶ Play</span>
+    </button>
+
+    <button class="tile live" id="tile-three">
+      <span class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <circle cx="6"  cy="7"  r="3.1" fill="#ff5b6e" />
+          <circle cx="13" cy="5"  r="2.6" fill="#4da6ff" />
+          <circle cx="18" cy="10" r="3"   fill="#5ee08a" />
+          <circle cx="8"  cy="15" r="2.8" fill="#ffd75e" />
+          <circle cx="15" cy="16" r="3.1" fill="#c58bff" />
+        </svg>
+      </span>
+      <span class="body">
+        <span class="name">Zumang</span>
+        <span class="desc">a zuma-style marble shooter — match three, clear the snake before it reaches the skull,
+            and a track of its own for every one of a hundred levels</span>
+        <span class="meta"><span>3+ TO POP</span><span>POWER-UPS</span><span>100 MAPS</span></span>
+      </span>
+      <span class="go" id="threeGo">▶ Play</span>
+    </button>
+
+    <button class="tile live" id="tile-fortress">
+      <span class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <rect class="b2" x="4"  y="9"  width="16" height="11" rx="1" />
+          <rect class="b1" x="4"  y="4"  width="4"  height="5" />
+          <rect class="b1" x="10" y="4"  width="4"  height="5" />
+          <rect class="b1" x="16" y="4"  width="4"  height="5" />
+          <rect class="b3" x="10.5" y="14" width="3" height="6" />
+        </svg>
+      </span>
+      <span class="body">
+        <span class="name">Fortress</span>
+        <span class="desc">pixel-orc tower defence — nine towers, thirteen monsters, five maps that swap every
+            five waves, and flyers the cannons cannot touch</span>
+        <span class="meta"><span>9 TOWERS</span><span>13 MONSTERS</span><span>5 MAPS</span></span>
+      </span>
+      <span class="go" id="fortressGo">▶ Play</span>
+    </button>
+
+    <button class="tile live" id="tile-armstrong">
+      <span class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <rect class="b1" x="5"  y="10" width="14" height="10" rx="1" />
+          <rect class="b1" x="5"  y="5"  width="4"  height="5" />
+          <rect class="b1" x="10" y="5"  width="4"  height="5" />
+          <rect class="b1" x="15" y="5"  width="4"  height="5" />
+          <rect class="b2" x="10.5" y="14" width="3" height="6" />
+          <circle cx="12" cy="8" r="1.6" fill="#fbbf24" />
+        </svg>
+      </span>
+      <span class="body">
+        <span class="name">Armstrong</span>
+        <span class="desc">Kingdom Rush-style tower defence — 28 towers, 4 heroes that walk and fly,
+            15 monsters, five campaign maps, and the whole 7-game tower codex</span>
+        <span class="meta"><span>28 TOWERS</span><span>4 HEROES</span><span>5 MAPS</span></span>
+      </span>
+      <span class="go" id="armstrongGo">▶ Play</span>
+    </button>
+
+    <button class="tile live" id="tile-ballers">
+      <span class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <circle cx="12" cy="12" r="9" fill="#f5c542" />
+          <ellipse cx="12" cy="12" rx="8.6" ry="3.1" fill="#f7f7f2" />
+          <circle cx="12" cy="12" r="3.4" fill="#0b1120" />
+          <text x="12" y="14.4" text-anchor="middle" font-size="4.4" font-weight="800"
+                font-family="ui-monospace, monospace" fill="#f5c542">8</text>
+        </svg>
+      </span>
+      <span class="body">
+        <span class="name">8 Ballers</span>
+        <span class="desc">8-ball pool — break, open table, solids or stripes, fouls with ball in hand, and
+            the 8 only counts once your group is cleared; 1v1 hot-seat or the CPU, coins and a cue/tako shop</span>
+        <span class="meta"><span>1v1</span><span>VS CPU</span><span>COINS</span><span>SHOP</span></span>
+      </span>
+      <span class="go" id="ballersGo">▶ Play</span>
+    </button>
+
+    <section class="panelbox">
+      <h2>What changed</h2>
+      <h3><span class="day">TODAY</span></h3>
+      <ul>
+        <li><b>The sixth chair opened: 8 Ballers.</b> Real 8-ball pool — break, open table, solids or
+            stripes, fouls with ball-in-hand, and the 8 only counts once your group is cleared. Play
+            <b>1v1</b> hot-seat or against the <b>CPU</b> at three levels. Wins pay coins, and the shop
+            sells <b>cue at tako</b> (chalk) — power and aim you keep on the device, along with your wins,
+            streak and a rack you can resume later.</li>
+        <li><b>Armstrong is the new build.</b> Same chair, same name — the Kingdom Rush defence is now the
+            newer single-file build, and the hub opens the copy sitting next to it.</li>
+        <li><b>The two new chairs open local first.</b> Armstrong and 8 Ballers ask for the file beside the
+            hub before they ask GitHub, so they still open with no line at all.</li>
+      </ul>
+      <h3><span class="day">NOV 29</span></h3>
+      <ul>
+        <li><b>The fifth chair opened: Armstrong.</b> A Kingdom Rush-style tower defence built from the
+            franchise wiki's own tower list — <b>28 towers</b> across four classes with level-4
+            specialisations, <b>4 heroes</b> (two that walk, two that fly), <b>15 monsters</b> including
+            flyers and two bosses, five campaign maps and the whole seven-game tower codex. It ships as
+            <b>one file with every picture embedded</b>, so it runs online with nothing else to download.</li>
+      </ul>
+      <h3><span class="day">NOV 30</span></h3>
+      <ul>
+        <li><b>The fourth chair opened: Fortress.</b> A pixel-orc tower defence sits beside the other three —
+            nine towers on a 15x10 grid, thirteen monsters, five maps that swap in every five waves, and
+            flyers that go straight over your walls, so the cannon and the mortar cannot touch them. After
+            wave twenty the stage loops with everything at <b>+50%</b>. Every sprite is drawn from a grid of
+            characters on the canvas, so the game carries <b>no pictures at all</b> — nothing to lose.</li>
+        <li><b>Every chair now has a tag in the file.</b> The feed names <b>fortressBuild</b> the way it
+            names the other three, the hub opens the copy the feed points at, and the game introduces
+            itself as <b>fortress f2</b> under its HUD — so the picker and the game can never quietly
+            disagree about which build is live.</li>
+        <li><b>The hall of fame is two boards.</b> The <b>All</b> tab is gone — it added two games together and
+            flattered nobody. <b>1V1</b> is the duel board it always was, and <b>Royale</b> is the group game,
+            named for the ladder it now keeps.</li>
+        <li><b>Royale ranks</b> — Unranked, Herald, Guardian, Crusader, Archon, Legend, Ancient, Divine and
+            Immortal. Every five Royale wins is one step, and the tier is read straight off the wins, so
+            <b>a match you lose never costs you a rank</b>. Every Royale row wears its tier beside the wins,
+            with five pips for the climb into the next one.</li>
+        <li><b>The ladder can be cleaned without a new season.</b> The maker's window now works on the boards
+            themselves: 1v1 and Royale are reset apart, for one name or for the whole board, and both ask
+            before anything goes. A Royale reset takes the wins, and the tier follows them back to Unranked.</li>
+      </ul>
+
+      <h3><span class="day">NOV 29</span></h3>
+      <ul>
+        <li><b>Zumang m3 — a shot that misses stays where it lands</b> — fire into bare stone and the marble
+            breaks on the wall with a puff of dust. It no longer caroms off the edge and comes back at the
+            snake, so a bad shot is a lost marble and not a lucky one.</li>
+        <li><b>A match shows itself</b> — when a colour pops, a white strike and a ring in that colour bloom out
+            of the spot, with a soft glow underneath. The bigger the run and the combo, the wider they go, and
+            from a three-chain the board gives a small shake.</li>
+        <li><b>The level plate is off the bar</b> — the ornate bar now carries the score, the lives and the
+            quota, nothing else. The level name still greets you where a level opens and is still in the grid.</li>
+        <li><b>Finished levels can be picked</b> — the save keeps the levels a name has cleared, and in the
+            level grid each one wears a green ✓ and can be started again from the picker; the ones you have not
+            reached stay locked. Saves from before this build read as finished up to where the name had got to.</li>
+      </ul>
+
+      <h3><span class="day">NOV 28</span></h3>
+      <ul>
+        <li><b>Marble is now Zumang</b> — the third chair has its own name, its own wordmark and its own tag.
+            Same game underneath: a marble shooter on a carved stone track that runs from the frog to a skull.</li>
+        <li><b>A hundred levels, a hundred maps</b> — ten temples of ten, and every level draws a board of its
+            own: spiral, serpent, corridor, rosette or ring, fixed by the level number so a board is the same
+            board every time you come back to it.</li>
+        <li><b>The board looks like the game it comes from</b> — carved grey stone, a sunken channel, marbles
+            cut from coloured stone, a gold skull at the end of the track, a jade frog flanked by two gold
+            sunbursts, and the quota and lives on a gold-trimmed bar over the board.</li>
+        <li><b>Zumang keeps its own score by name</b> — the name you give at the door, saved on this device and
+            posted to the ladder as a <b>solo</b> run: a score, never a battle, so nobody's win column moves.</li>
+      </ul>
+
+      <h3><span class="day">NOV 27</span></h3>
+      <ul>
+        <li><b>The third chair opened</b> with a marble shooter: match three or more of a colour and they pop;
+            cut the snake in two and the back half slides up to meet the front, which is how a chain reaction
+            starts.</li>
+        <li><b>Power-ups</b> ride on the odd ball: 🌀 reverse, 🐌 slow and 💣 bomb. They fire when their ball is
+            popped.</li>
+        <li><b>Chess</b> — the second chair, and a whole game: castling, en passant, promotion, mate,
+            stalemate, the fifty-move rule and repetition, against the CPU at three levels or a friend.
+            Six page themes, eight board palettes you can tint, three piece styles.</li>
+        <li><b>Chess is online.</b> One lobby, three relays (EMQX, HiveMQ, Mosquitto) plus this device's
+            tabs, and no room codes: tap <b>⚔</b> beside a name and the two of you get a temporary room.</li>
+        <li><b>The colours are tossed.</b> Both players put a coin in and neither can steer it, so White is
+            nobody's privilege — and the board turns round for the one who gets Black.</li>
+        <li><b>A clock if you want one.</b> 3+2, 5+0, 10+0, 15+10 or none at all, with the increment added as
+            you move and the clocks carried along with every move. When one runs out, the flag falls for both
+            of you.</li>
+        <li><b>Rematch</b>, with a second toss so the colours change hands; <b>PGN and FEN</b> to copy out;
+            tap any move on the scoresheet to look at that position, <b>coordinates</b> if you like them,
+            and the material lead beside the taken pieces.</li>
+        <li><b>The CPU actually plays to its level now.</b> Beginner one move ahead and blunders one in five;
+            intermediate two moves and takes a hanging piece; advanced three moves, follows every capture and
+            never slips.</li>
+        <li><b>Chess keeps itself current</b> like the arena does: it reads <code>chessBuild</code> from the
+            build file, checks the page it finds, and opens it — a line under the board says which copy you
+            are on.</li>
+        <li><b>A new season for the ladder.</b> The hall of fame has a <b>↺ New season</b> button: it asks
+            once, clears the board for everyone, and says so plainly when a host refuses.</li>
+        <li><b>The password moved here.</b> This page asks for it before anything opens, so the games get on
+            with it: Pindutan opens straight on the nickname.</li>
+        <li><b>The hub</b> — this page. Four chairs, and the games behind them keep themselves current.</li>
+        <li><b>Ranks</b> — Bronze, Silver, Gold, Diamond, three tiers each, three stars a tier and a fourth
+            that steps you up. Earned in <b>1v1</b> only, so a group win lifts nothing.</li>
+        <li>The tap card tells the truth: win rate worked out from what was played, the run of wins you are
+            on, and when they were last here. Your own row just says <b>(you)</b>.</li>
+        <li>Two new moods: <b>Space</b>, with satellites and ships flying over the page, and <b>Christmas</b>,
+            snowing across the whole page and stopped by the board.</li>
+        <li>The <b>arena</b> carries the same three chairs behind a <b>☰ Games</b> pill, so the picker is
+            never more than a tap away from the board.</li>
+        <li>The ladder shows ten names and no more, and the pill under the player count stays small — the
+            things that speak are the ones that have something to say.</li>
+      </ul>
+      <h3><span class="day">NOV 26</span></h3>
+      <ul>
+        <li>The game <b>updates itself</b> from main, and the first runner always opens the newest copy of
+            whatever this page names.</li>
+        <li>The <b>ladder</b> lives on Cloudflare, so scores no longer wait on one host.</li>
+        <li><b>Lobby chat</b> — not saved, and it costs nothing.</li>
+        <li>A three-second countdown, the <b>storm</b> with jagged lightning, and a fanfare when the maker
+            walks in.</li>
+      </ul>
+      <h3><span class="day">NOV 25</span></h3>
+      <ul>
+        <li>Your <b>opponent's board</b>, live, in 1v1 and group battles.</li>
+        <li><b>Hold ◀ / ▶</b> to slide, at Slow, Normal or Fast.</li>
+        <li>A <b>name gate</b> on the way in, and the hall of fame with crowns and a podium on the way out.</li>
+        <li>Wins that never reached the host are <b>kept and retried</b>, and phones carry each other's
+            results up.</li>
+      </ul>
+    </section>
+
+    <section class="panelbox">
+      <h2>About this page</h2>
+      <p>It is a picker and nothing more: it holds <b>no game code</b>, no scores and no names. Every chair
+         above is a door; the game you walk through is the one that keeps the score.</p>
+      <p>Before it opens anything it reads one small file on the <b>main</b> branch —
+         <b>labs/pindutan-build.json</b> — which says which build is current and where the game lives. That
+         is why a build you publish tonight is the build everybody plays: nothing here has to be re-uploaded
+         for it to reach them, and no old copy that happened to be sitting on a host can win.</p>
+      <p>The page keeps <b>itself</b> current the same way. On every open, and on every tap of the strip under
+         the wordmark, it compares the tag it carries with the one in that file, and if a newer hub is out it
+         fetches it, checks it (the <b>HUB-MENU</b> marker, a whole page, its own tag) and hands the page over
+         once. A hub that was just swapped in does not swap again in the same session, so there is no loop to
+         get stuck in.</p>
+      <p>The game does exactly the same thing one step further down, with the same file. In a chain where
+         every link checks itself, the only thing that has to be right is the file — and it is one line to
+         edit.</p>
+      <p>If there is no signal, nothing breaks: the strip turns amber, the chairs still answer, and the chair
+         that is built still opens the copy it already knows about.</p>
+      <div class="rule"></div>
+      <p style="margin-top:10px;">One thing worth saying plainly: all six chairs are games now, in one file
+         each — <b>labs/pindutan-v21.html</b> for the arena, <b>labs/chess.html</b> for chess,
+         <b>labs/zuma.html</b> for Zumang, <b>labs/fortress.html</b> for Fortress,
+         <b>armstrong.html</b> for Armstrong and <b>8-ballers.html</b> for 8 Ballers (all images embedded
+         or drawn, so each one runs online with no extra files). Each one carries its own tag
+         (<b>v29</b>, <b>c6</b>, <b>m3</b>, <b>f3</b>, <b>a3</b>, <b>b1</b>), and the file above is the only
+         place those tags are compared. Rename a chair here and you rename it everywhere.</p>
+    </section>
+
+    <p class="tiny">
+      <b>Alpha</b> — created by Alpha. This page holds no game code; it reads <b>labs/pindutan-build.json</b>,
+      opens the game named there, and checks for a newer hub of its own on every open.
+    </p>
+  </main>
+
+  <noscript><p>Alpha needs JavaScript. Turn it on, then reload this page.</p></noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  var FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
+  var ARENA = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-v21.html";
+  var CHESS = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html";
+  var ZUMANG = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/zuma.html";
+  var FORT = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/fortress.html";
+  var ARMSTRONG = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/armstrong-standalone.html";
+  var HUB = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
+  /* the two newest chairs: the copy beside this page first, GitHub second */
+  var ARMSTRONG_NEW = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/armstrong.html";
+  var BALLERS = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/8-ballers.html";
+  var MIN_BYTES = 20000;
+  var DECK = "m17";                /* this copy of the hub */
+  var DECK_APPLIED = "pindutan_deck_applied";   /* a hub that was just swapped in must not swap again */
+  var MIN_DECK_BYTES = 3000;
+
+  var strip = document.getElementById("strip");
+  var deckBuild = document.getElementById("deckBuild");
+  var deckState = document.getElementById("deckState");
+  var arenaBuild = document.getElementById("arenaBuild");
+  var note = document.getElementById("note");
+  var bar = document.getElementById("bar");
+  var tile = document.getElementById("tile-pindutan");
+  var go = document.getElementById("arenaGo");
+  var chessTile = document.getElementById("tile-chess");
+  var chessGo = document.getElementById("chessGo");
+  var threeTile = document.getElementById("tile-three");
+  var threeGo = document.getElementById("threeGo");
+  var fortTile = document.getElementById("tile-fortress");
+  var fortGo = document.getElementById("fortressGo");
+  var armTile = document.getElementById("tile-armstrong");
+  var armGo = document.getElementById("armstrongGo");
+  var ballTile = document.getElementById("tile-ballers");
+  var ballGo = document.getElementById("ballersGo");
+
+  /* ---------- the way in: the password moved here from the game ----------
+     crypto.subtle only exists on https:// and localhost — over a plain-http LAN
+     address it is undefined and the lock could never open. Both sides use this
+     same function, so the fallback still matches. */
+  function fallbackHash(str) {
+    var h1 = 0x811c9dc5, h2 = 0xc2b2ae35;
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+      h2 = Math.imul(h2 ^ c, 2654435761) >>> 0;
+    }
+    return (h1.toString(16) + h2.toString(16)).padStart(16, "0");
+  }
+
+  function sha256(str) {
+    if (!(window.crypto && crypto.subtle && crypto.subtle.digest)) return Promise.resolve(fallbackHash(str));
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return b.toString(16).padStart(2, "0");
+      }).join("");
+    });
+  }
+
+  var UNLOCKED = "kdl_hub_open";
+  var gate = document.getElementById("gate");
+  var pwInput = document.getElementById("pwInput");
+  var pwError = document.getElementById("pwError");
+  var pwBtn = document.getElementById("pwBtn");
+  var pwHintBtn = document.getElementById("pwHintBtn");
+  var pwHint = document.getElementById("pwHint");
+  var targetHash = "";
+
+  function openGate() { gate.classList.add("open"); pwError.textContent = ""; setTimeout(function () { pwInput.focus(); }, 40); }
+  function closeGate() { gate.classList.remove("open"); }
+
+  function attemptUnlock() {
+    var val = String(pwInput.value || "").trim().toLowerCase();
+    if (!val) return Promise.resolve(false);
+    return sha256(val).then(function (hashed) {
+      if (hashed === targetHash) {
+        pwInput.value = "";
+        pwError.textContent = "";
+        try { sessionStorage.setItem(UNLOCKED, "1"); } catch (e) { }
+        closeGate();
+        deckCheck();
+        return true;
+      }
+      pwError.textContent = "Wrong password! Try again.";
+      return false;
+    });
+  }
+
+  function bust(url) {
+    return url + (url.indexOf("?") < 0 ? "?" : "&") + "t=" + Date.now();
+  }
+
+  /* XHR second, for a browser that will not let a file:// page fetch */
+  function viaXhr(url) {
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open("GET", bust(url), true);
+      x.onload = function () {
+        if (x.status >= 200 && x.status < 300) resolve(x.responseText);
+        else reject(new Error("HTTP " + x.status));
+      };
+      x.onerror = function () { reject(new Error("network refused the request")); };
+      try { x.send(); } catch (e) { reject(e); }
+    });
+  }
+
+  function fetchText(url) {
+    if (typeof fetch === "function") {
+      return fetch(bust(url), { cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
+      }).catch(function () { return viaXhr(url); });
+    }
+    return viaXhr(url);
+  }
+
+  /* try a list of addresses in order — the file next door, then the repo copy */
+  function fetchFirst(urls) {
+    var i = 0;
+    function next(err) {
+      if (i >= urls.length) return Promise.reject(err || new Error("no copy answered"));
+      var url = urls[i++];
+      return fetchText(url).catch(function (e) { return next(e); });
+    }
+    return next(null);
+  }
+
+  function say(text, bad) {
+    note.hidden = !text;
+    note.textContent = text || "";
+    note.className = "note" + (bad ? " bad" : "");
+  }
+
+  function percent(p) { bar.style.width = p + "%"; }
+
+  function busy(on) {
+    tile.classList.toggle("busy", !!on);
+    go.textContent = on ? "…" : "▶ Play";
+  }
+
+  /* both chairs work the same way: ask the feed for the address, check the file, hand the page over */
+  function openGame(opts) {
+    if (opts.tile.classList.contains("busy")) return;
+    opts.tile.classList.add("busy");
+    opts.go.textContent = "…";
+    bar.classList.remove("bad");
+    percent(18);
+    say("Looking for " + opts.label + "…", false);
+
+    var wanted = "";
+    var chain;
+    if (opts.urls) {
+      /* a chair that carries its own addresses skips the feed */
+      percent(46);
+      say(opts.label + " — opening…", false);
+      chain = fetchFirst(opts.urls).then(function (text) {
+        return { text: text, build: (opts.tag || "") };
+      });
+    } else chain = fetchText(FEED).then(function (raw) {
+      var feed = {};
+      try { feed = JSON.parse(raw) || {}; } catch (e) { feed = {}; }
+      wanted = String(feed[opts.buildField] || "").trim();
+      var url = String(feed[opts.urlField] || "").trim() || opts.fallback;
+      if (wanted) {
+        arenaBuild.textContent = wanted;
+        strip.classList.remove("off");
+      }
+      percent(56);
+      say(opts.label + " " + (wanted || "newest") + " — opening…", false);
+      return fetchText(url).then(function (text) { return { text: text, build: wanted }; });
+    });
+    chain.then(function (got) {
+      var text = got.text || "";
+      if (text.length < MIN_BYTES ||
+          text.indexOf("</html>") < 0 ||
+          text.indexOf(opts.marker) < 0) {
+        throw new Error("the file that came back is not a whole game");
+      }
+      percent(100);
+      document.title = "Alpha " + (got.build || "");
+      document.open();
+      document.write(text);
+      document.close();
+    }).catch(function (e) {
+      opts.tile.classList.remove("busy");
+      opts.go.textContent = "▶ Play";
+      bar.classList.add("bad");
+      percent(100);
+      strip.classList.add("off");
+      say("Could not open " + opts.label.toLowerCase() + " (" + String((e && e.message) || e) +
+        "). Check your signal and tap it again — nothing is lost.", true);
+    });
+  }
+
+  function openArena() {
+    openGame({ tile: tile, go: go, label: "the arena", buildField: "build", urlField: "arena",
+      fallback: ARENA, marker: "SELF-UPDATE" });
+  }
+  function openChess() {
+    openGame({ tile: chessTile, go: chessGo, label: "chess", buildField: "chessBuild", urlField: "chess",
+      fallback: CHESS, marker: "CHESS-APP" });
+  }
+  function openThree() {
+    openGame({ tile: threeTile, go: threeGo, label: "zumang", buildField: "threeBuild", urlField: "three",
+      fallback: ZUMANG, marker: "ZUMANG-APP" });
+  }
+  function openFort() {
+    openGame({ tile: fortTile, go: fortGo, label: "fortress", buildField: "fortressBuild", urlField: "fortress",
+      fallback: FORT, marker: "FORTRESS-APP" });
+  }
+  function openArmstrong() {
+    /* new Kingdom Rush build: the file beside the hub, then the repo copy, then the old chair */
+    openGame({ tile: armTile, go: armGo, label: "armstrong", marker: "Kingdom Rush", tag: "a3",
+      urls: ["./armstrong.html", ARMSTRONG_NEW, ARMSTRONG] });
+  }
+  function openBallers() {
+    openGame({ tile: ballTile, go: ballGo, label: "8 ballers", marker: "8 BALLERS", tag: "b1",
+      urls: ["./8-ballers.html", BALLERS] });
+  }
+
+  tile.addEventListener("click", openArena);
+  chessTile.addEventListener("click", openChess);
+  threeTile.addEventListener("click", openThree);
+  fortTile.addEventListener("click", openFort);
+  armTile.addEventListener("click", openArmstrong);
+  ballTile.addEventListener("click", openBallers);
+
+  /* any chair still waiting for its game */
+  Array.prototype.forEach.call(document.querySelectorAll(".tile.tbd"), function (el) {
+    el.addEventListener("click", function () {
+      var name = el.querySelector(".name").textContent;
+      say(name + " is not built yet — the chair is wired and waiting for its game.", false);
+    });
+  });
+
+  /* ---------- the hub keeps itself current, like the game does ---------- */
+  function deckSays(text, mood) {
+    deckState.textContent = text;
+    strip.classList.remove("warn", "busy");
+    if (mood) strip.classList.add(mood);
+  }
+
+  function deckCheck() {
+    var applied = "";
+    try { applied = sessionStorage.getItem(DECK_APPLIED) || ""; } catch (e) { }
+    if (applied === DECK) { deckSays("just updated", ""); return Promise.resolve({ state: "skipped" }); }
+
+    deckSays("checking…", "busy");
+    return fetchText(FEED).then(function (raw) {
+      var feed = {};
+      try { feed = JSON.parse(raw) || {}; } catch (e) { feed = {}; }
+      var arena = String(feed.build || "").trim();
+      var want = String(feed.menuBuild || "").trim();
+      if (arena) {
+        arenaBuild.textContent = arena;
+        strip.classList.remove("off");
+      }
+      if (!want || want === DECK) { deckSays("newest", ""); return { state: "same" }; }
+      /* only ever move forwards: a feed still carrying an older tag must not pull this hub back */
+      var wantN = parseInt(String(want).replace(/[^0-9]/g, ""), 10);
+      var deckN = parseInt(String(DECK).replace(/[^0-9]/g, ""), 10);
+      if (!isNaN(wantN) && !isNaN(deckN) && wantN <= deckN) {
+        deckSays("newest", "");
+        return { state: "same" };
+      }
+
+      /* a newer hub is out: fetch it, check it, and hand the page over */
+      deckSays(want + " is out · opening…", "busy");
+      var url = String(feed.menu || "").trim() || HUB;
+      return fetchText(url).then(function (html) {
+        if (!html || html.length < MIN_DECK_BYTES ||
+            html.indexOf("</html>") < 0 ||
+            html.indexOf("HUB-MENU") < 0 ||
+            html.indexOf(want) < 0) {
+          deckSays(want + " came through broken · tap to retry", "warn");
+          return { state: "bad-page" };
+        }
+        try { sessionStorage.setItem(DECK_APPLIED, want); } catch (e) { }
+        deckSays("starting hub " + want + "…", "busy");
+        document.open();
+        document.write(html);
+        document.close();
+        return { state: "swapped", build: want };
+      });
+    }).catch(function (e) {
+      strip.classList.add("off");
+      arenaBuild.textContent = "offline";
+      deckSays("no line to GitHub · this hub still works", "warn");
+      return { state: "offline", error: String((e && e.message) || e) };
+    });
+  }
+
+  /* say which hub and which arena you are on, before anyone taps */
+  deckBuild.textContent = "hub " + DECK;
+  deckCheck();                       /* it keeps itself current whether or not the gate is open */
+  strip.addEventListener("click", deckCheck);
+
+  /* the password first, then the chairs */
+  sha256(atob("a3VwYWw=")).then(function (h) {
+    targetHash = h;
+    var already = "";
+    try { already = sessionStorage.getItem(UNLOCKED) || ""; } catch (e) { }
+    if (already === "1") closeGate();
+    else openGate();
+  });
+
+  pwBtn.addEventListener("click", attemptUnlock);
+  pwInput.addEventListener("keydown", function (e) { if (e.key === "Enter") attemptUnlock(); });
+  pwHintBtn.addEventListener("click", function () { pwHint.hidden = !pwHint.hidden; });
+
+})();
+</script>
+</body>
+</html>

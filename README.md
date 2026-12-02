@@ -25,9 +25,12 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | `api-free.php` | 10 KB | FreeModel relay — key typed once in a browser form, streamed answers |
 | `worker-free.js` | 5 KB | Same relay as a free Cloudflare Worker, for a host that blocks cross-site calls |
 | `aurora-v3.html` · `aurora-v2.html` · `Aurora.html` | 96 · 83 · 53 KB | Older Aurora builds, kept as fallback |
-| `pindutan.html` | 35 KB | **The game hub — Alpha** — the page the first runner opens: **the password gate**, then four chairs, all four live (Pindutan, Chess, Zumang, Fortress), what changed and a short about-this-page. Holds no game code, keeps itself current from `menuBuild`; its chairs load `feed.arena`, `feed.chess`, `feed.three` and `feed.fortress` |
+| `pindutan.html` | 35 KB | **The game hub — Alpha** — the page the first runner opens: **the password gate**, then six chairs, all six live (Pindutan, Chess, Zumang, Counter, Armstrong, 8 Ballers), what changed and a short about-this-page. Holds no game code, keeps itself current from `menuBuild`; its chairs load `feed.arena`, `feed.chess`, `feed.three`, `feed.counter`, `feed.armstrong` and `feed.ballers` |
 | `labs/zuma.html` | 108 KB | **Zumang, game three** — a zuma-style marble shooter on a carved stone board: a jade frog idol flanked by two gold sunbursts aims at your pointer (or your finger) and fires on click or **Space**, a chain that inserts where the marble lands, 3+ of a colour pops, a cut chain **pulls its back half up** to the front and chains the reaction, power-up marbles (🌀 reverse, 🐌 slow, 💣 bomb), a shot that misses breaks on the wall instead of bouncing, rings blooming where a colour pops, a gold quota gauge and green life gems on an ornate bar over the board (score, lives, quota — no level plate), a gold skull at the end of the track, the levels a name has **finished** ticked ✓ in the grid so they can be picked again, **100 levels in ten temples, each with a board of its own** (spiral, serpent, corridor, rosette or ring, fixed by the level number) with the pace, colours and quota tightening, Web Audio sound made from oscillators, a nickname door, and a score kept **by name** on the device with a **solo** post to the ladder when there is a signal |
-| `labs/fortress.html` | 60 KB | **Fortress, game four** — pixel-orc tower defence (TDv11, the Royal Knight build): a 15x10 tile board, **nine towers** (Archer, Cannon, Frost, Sniper, Poison, Tesla, Laser, Mortar, and a Bank that pays 8 gold every 4s), **eighteen monsters** — thirteen orcs, bats, gargoyles, wyverns, a warlord and a sky warlord, plus five classic archetypes (Goblin Sapper, Shielded Vanguard, Siege Ram, Dark Necromancer, Sky Harpy). Some **fly** straight over the walls, and the Cannon and the Mortar cannot touch them; shields eat steel and let magic through, the ram's armour eats steel and not fire. **The Royal Knight** is playable: tap him, tap the board, he holds the road; Royal Aura fires nearby towers 18% faster and Shield Bash stuns around him on a 12s button. It opens on a **boot screen** that caches `TD/resources/assets.json` behind a progress bar, and every sprite keeps a character-grid fallback, so a missing PNG is invisible. **Five maps** (Forest Trail, Serpent Pass, Swamp Loop, Frozen Canyon, Ashen Fortress) swap every five waves, refunding 60% of any tower the new road swallows; after wave 20 the stage loops at **+50%**. Tap a tower to upgrade (+35% dmg, +10% range a level), shift-tap to sell for 60%. Menu flashes, projectile trails, death bursts, floating damage numbers and a wave preview. Locked to 60 fps. **Every one of the 41 slots takes a PNG** — towers, the knight, the HUD portrait and a **painted background per map** included; the first map and the boot screen already wear one (`TD/images/maps/forest_trail.png`, 720×480), and the HUD shows a real knight portrait — and `TD/tools/install-sprite.js` refuses a picture with the wrong shape or no alpha before it ships. Build tag **f5**, opened from `fortress`/`fortressBuild` |
+| `labs/counter.html` | 212 KB | **Counter — the last road, game four** — a Contra-style run and gun on a 320×180 screen, crisp at any size because the canvas is scaled by whole pixels. **Four missions** — the beachhead, the cinder foundry, the verdant ruins and the omega citadel — 2600 to 3100 px of road each, ending in a **boss arena exactly 320 px long** and a boss that owns it (Dock Sentinel, Steel Mauler, Canopy Stalker, Omega Core; 46 to 92 HP, a faster second phase at half health). **Run, jump, and shoot up** — coyote time 0.1 s and a jump buffer of 0.12 s so the input never feels stiff, prone and aim-up, five hit points and three lives. **Four weapons** drift in pods over the road (rifle, machine gun, five-way spread, piercing laser), health pods heal two, and the shelves are generated so a **turret** sits on every third one. Enemies are grunts, turrets, drones and brutes; anything that falls in a pit stays there. Scoring: grunts 200, turrets 250, drones 220, brutes 450, pods 150, pickups 250, bosses 5000, plus a time bonus on the tally; `localStorage counter_hi` keeps the best. **Everything but the four painted backdrops is drawn by code** — the soldier, the guns, the bosses, the HUD, the title and the tally screens — and the backdrops travel **inside the page as data URIs**, so the file plays the same offline, from a blob, or straight off main. Web Audio sound made from oscillators (music per mission, no files), keyboard and touch pad. Build tag **c1**, opened from `counter`/`counterBuild`. Artwork lives in `labs/art/` and the source chunks in `labs/counter-src/` |
+| `labs/art/` | 100 KB | The four painted plates the counter reads — `beachhead.png`, `foundry.png`, `ruins.png`, `citadel.png`, 320×180 in 32 colours, cut from 1376×768 paintings. `labs/counter-src/build.py` inlines them as data URIs, so the game itself carries no path to this folder |
+| `labs/counter-src/` | 48 KB | The counter's source: `p1.js`–`p4.js` (input and sound, state and physics, enemies and bosses, renderer and test handle), `build.py` to put them back into `labs/counter.html`, and `test.js` — 46 checks on `jsdom` alone |
+| `labs/fortress.html` | 60 KB | **Fortress** — retired from the hub when Counter took the fourth chair, but the file is still here and still plays — pixel-orc tower defence (TDv11, the Royal Knight build): a 15x10 tile board, **nine towers** (Archer, Cannon, Frost, Sniper, Poison, Tesla, Laser, Mortar, and a Bank that pays 8 gold every 4s), **eighteen monsters** — thirteen orcs, bats, gargoyles, wyverns, a warlord and a sky warlord, plus five classic archetypes (Goblin Sapper, Shielded Vanguard, Siege Ram, Dark Necromancer, Sky Harpy). Some **fly** straight over the walls, and the Cannon and the Mortar cannot touch them; shields eat steel and let magic through, the ram's armour eats steel and not fire. **The Royal Knight** is playable: tap him, tap the board, he holds the road; Royal Aura fires nearby towers 18% faster and Shield Bash stuns around him on a 12s button. It opens on a **boot screen** that caches `TD/resources/assets.json` behind a progress bar, and every sprite keeps a character-grid fallback, so a missing PNG is invisible. **Five maps** (Forest Trail, Serpent Pass, Swamp Loop, Frozen Canyon, Ashen Fortress) swap every five waves, refunding 60% of any tower the new road swallows; after wave 20 the stage loops at **+50%**. Tap a tower to upgrade (+35% dmg, +10% range a level), shift-tap to sell for 60%. Menu flashes, projectile trails, death bursts, floating damage numbers and a wave preview. Locked to 60 fps. **Every one of the 41 slots takes a PNG** — towers, the knight, the HUD portrait and a **painted background per map** included; the first map and the boot screen already wear one (`TD/images/maps/forest_trail.png`, 720×480), and the HUD shows a real knight portrait — and `TD/tools/install-sprite.js` refuses a picture with the wrong shape or no alpha before it ships. Build tag **f5**; the feed still names it `fortress`/`fortressBuild` |
 | `TD/` | 2 KB | **The tower defence's art root** — `images/{towers,troops,monsters,heroes,ui}/` (36 keys), `resources/assets.json` (the manifest: key → path), `assets/` and `audio/` reserved. The game reads the manifest from `../TD/`, then from `main`, then from the copy written into the page; every key keeps a drawn canvas fallback, so a missing PNG never blanks a sprite or throws. `TD_OVERHAUL_NOTES.md` holds the prompt and filename for all 36 |
 | `labs/chess.html` | 96 KB | **Chess, game two** — complete rules (castling, en passant, promotion, mate, stalemate, fifty-move, threefold, dead positions), VS CPU at three levels, two players on one page, **an online lobby over three relays with tap-to-challenge, a coin toss for colours, chess clocks, rematch, PGN/FEN and a scoresheet you can tap back through**, keeps itself current from `chessBuild`, six page themes, eight board palettes with a tint slider, three piece styles |
 | `Screenshot.html` · `save.php` | 3 · 1 KB | Collectibles vault — password-gated image board |
@@ -35,7 +38,7 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | `agent-widget.js` · `api-ai.php` · `agent-demo.html` | 22 · 13 · 4 KB | Floating agent bubble any page can load |
 | `diag.html` | 8 KB | Link diagnostic — says whether the PHP host answers, and why not |
 | `pindutan-run.html` | 7 KB | **The first runner, frozen at the Nov 26 file** — no game code and no menu; reads the feed and opens `feed.html`, the hub. Left alone on purpose: every change since lives in the hub and the game |
-| `labs/pindutan-v21.html` | 301 KB | Pindutan v32 — the game: the arena, its four chairs behind ☰ Games (**Chess**, **Zumang** and **Fortress** each open from the feed by their own field, checked before they run), a hall of fame with two boards (**1V1** and **Royale**, no **All**), Royale tiers read off Royale wins, and a **new season** button, and the build that keeps itself current. **God mode** (the maker's `++v` name) has two tabs now — **Ban / Kick**, and a **History** of every phone that walked into the lobby with the time this phone saw it, kept across reloads. The gate opens straight on the nickname now. The **GLIDE** panel sets how a held piece moves, for the arrow keys and the on-screen ◀ ▶ ▼ alike |
+| `labs/pindutan-v21.html` | 301 KB | Pindutan v33 — the game: the arena, its four chairs behind ☰ Games (**Chess**, **Zumang** and **Counter** each open from the feed by their own field, checked before they run), a hall of fame with two boards (**1V1** and **Royale**, no **All**), Royale tiers read off Royale wins, and a **new season** button, and the build that keeps itself current. **God mode** (the maker's `++v` name) has two tabs now — **Ban / Kick**, and a **History** of every phone that walked into the lobby with the time this phone saw it, kept across reloads. The gate opens straight on the nickname now. The **GLIDE** panel sets how a held piece moves, for the arrow keys and the on-screen ◀ ▶ ▼ alike |
 | `labs/pindutan-v20.html` | 192 KB | Previous Pindutan build, kept as the tested copy |
 | `labs/pindutan-build.json` | 1 KB | The build pointer — which Pindutan is newest, where the deck lives (`menu` / `menuBuild`), and the ladder's address |
 | `labs/worker-leaderboard.js` | 14 KB | The ladder as a Cloudflare Worker, for when a PHP host is not wanted |
@@ -44,6 +47,19 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | `labs/` | 7 KB + | Experiments: Castle Defense, Call Spider (one file), the transcript extension, the auto clicker APK |
 
 ## Latest changes
+
+**The fourth chair is Counter — the last road.** Fortress has stepped down and a Contra-style run and gun has
+taken its tile: four missions, four bosses, four guns, and a weapon pod drifting over every stretch of road.
+The hub is **`m18`** and still six tiles. `labs/counter.html` is one file with every picture inside it; the
+feed names it the way it names the rest:
+
+```json
+"counter": "…/main/labs/counter.html", "counterBuild": "c1", "menuBuild": "m18"
+```
+
+Fortress keeps its file, its `f5` tag and its feed fields — no chair points at it any more. The arena is
+**v33** for the same reason: its ☰ Games sheet lists Counter in Fortress's seat. Everything else on this page
+describes Counter below, and Fortress is kept as the retired build it now is.
 
 **The sixth chair — 8 Ballers — and a new Armstrong.** The hub is `m17`: six tiles, with **8 Ballers**
 directly under **Armstrong**. `8-ballers.html` is real 8-ball pool — break, open table, solids or stripes,
@@ -77,7 +93,7 @@ too, and `pindutan-run.html` is left exactly as it was. No signal, and it says s
 hosted copy. Both launchers carry it, `index.html` and `index-v5.html`, and a saved grid moves with it —
 `pindutan.html`, `pindutan-v18/20/21.html`, `labs/pindutan-v21.html`, the hosted copies and even
 `pindutan-run.html` all open the list now. To fill an empty row, give it a `url` in `PINDUTAN_SLOTS`. The deck
-at `pindutan.html` keeps its own four chairs for the runner and for anyone who opens it directly; nothing
+at `pindutan.html` keeps its own six chairs for the runner and for anyone who opens it directly; nothing
 here changes it. Also fixed in both launchers: the wording and upgrade tables were declared below the
 "still unlocked" check, so a reload hit a dead zone inside `getApps()`, the `catch` swallowed it and the
 player's saved grid was thrown away — they are declared above that check now.
@@ -94,32 +110,84 @@ never goes stale. If the repo cannot be reached it says so, offers a retry and a
    if it cannot get one it says why, offers a retry and a link to the hosted copy. **This file is frozen**:
    it is byte-for-byte the version from Nov 26 and is not to be touched again — which is exactly why the hub
    below is 29 KB and still carries that marker.
-2. `pindutan.html` — the **game hub (m15)**, wordmark **Alpha**, 35 KB, no game code. It asks for **the
-   password** first — that is where the lock lives now — and then shows four chairs: **Pindutan** opens the
-   build the feed calls `arena`, **Chess** opens `chess`, **Zumang** opens `three`, and **Fortress**
-   opens `fortress`. Under the chairs:
+2. `pindutan.html` — the **game hub (m18)**, wordmark **Alpha**, 35 KB, no game code. It asks for **the
+   password** first — that is where the lock lives now — and then shows six chairs: **Pindutan** opens the
+   build the feed calls `arena`, **Chess** opens `chess`, **Zumang** opens `three`, **Counter**
+   opens `counter`, **Armstrong** opens `armstrong`, and **8 Ballers** opens `ballers`. Under the chairs:
    **what changed** and a short **about this page**. The hub keeps *itself* current
    from `menuBuild`/`menu`, and it checks the feed on every open and on every tap of its strip.
-3. `labs/pindutan-v21.html` — the **arena** (v32): the game. It carries the same four chairs behind a
+3. `labs/pindutan-v21.html` — the **arena** (v33): the game. It carries the same four chairs behind a
    **☰ Games** pill in its header, and it updates itself from `arena` in the feed. A chair reads its own field
-   (`arena`, `chess`, `three`, `fortress`), fetches that file, refuses anything that is not a whole page with
-   the right marker, and only then hands the tab over to it — so the pill opens the newest Fortress, not a copy
+   (`arena`, `chess`, `three`, `counter`), fetches that file, refuses anything that is not a whole page with
+   the right marker, and only then hands the tab over to it — so the pill opens the newest Counter, not a copy
    kept inside the arena. Its gate opens **straight on
    the nickname**: the password step is gone, because it is asked one page earlier, in the hub.
 
-![Fortress — the pixel-orc tower defence](labs/assets/fortress-cover.png)
+![Counter — the last road](labs/assets/counter-cover.png)
 
-`labs/fortress.html` is game four: **Fortress**, 60 KB, build tag **f5**, opened from `fortress`/`fortressBuild`
-in the feed. It is a pixel-orc tower defence on a 15x10 grid: nine towers, **eighteen** monsters, five maps that
-swap every five waves, flyers that the cannon and mortar cannot reach, and a loop after wave twenty at +50%.
-It opens on a **boot screen** — crest, progress bar, three of its own sprites — that caches the art from
-**`TD/resources/assets.json`** before the first frame, and every sprite still has a drawn fallback, so a missing
-PNG is invisible and the page never waits on the network. **The Royal Knight** is playable: tap him, tap the
-board and he holds that ground; his *Royal Aura* fires nearby towers 18% faster, and *Shield Bash* stuns the
-horde around him on a 12-second button. Five classic archetypes joined the horde — the **Goblin Sapper**
-(swarm), the **Shielded Vanguard** (shields eat steel, magic goes through), the **Siege Ram** (armour, six
-lives), the **Dark Necromancer** (heals, raises, wards) and the **Sky Harpy** (anti-air only). All of the art
-in `TD/` is scaffolded and mapped; `TD_OVERHAUL_NOTES.md` carries the image prompts and the exact filenames.
+`labs/counter.html` is game four: **Counter — the last road**, 212 KB, build tag **c1**, opened from
+`counter`/`counterBuild` in the feed. It is a Contra-style run and gun on a **320×180** screen — one soldier,
+one rifle, four roads, and a boss waiting at the end of each. The canvas is scaled by whole pixels, so it is
+crisp on a phone and crisp on a desktop instead of soft.
+
+**The run.** Arrow keys or the pad move, **Z** jumps, **X** fires, **W** aims up, **S** goes prone, **P**
+pauses. Coyote time is 0.1 s and the jump is buffered 0.12 s, so a jump that is a frame early or a frame late
+still happens — a held jump lifts 33 px, a tapped one 27, and no pit on any road is wider than 42. Five hit
+points, three lives, and a pod of health every so often.
+
+**The guns.** Four weapons drift over the road in pods: the **rifle** (0.15 s, two damage), the **machine
+gun** (0.07 s, one), the **spread** (five ways, 0.24 s) and the **laser** (three damage, pierces two). Rounds
+that leave the screen cost nothing, so the spread gun is worth chasing.
+
+**The roads.** Four missions, and each one is a little longer and a little meaner than the last:
+
+| Mission | Road | Boss | HP |
+| --- | --- | --- | --- |
+| 1 | **Beachhead** — 2600 px | Dock Sentinel | 46 |
+| 2 | **Cinder Foundry** — 2800 px | Steel Mauler | 62 |
+| 3 | **Verdant Ruins** — 2900 px | Canopy Stalker | 74 |
+| 4 | **Omega Citadel** — 3100 px | Omega Core | 92 |
+
+The last **320 px** of every road is the boss arena, and the camera stops scrolling there — every boss fight
+is the same size on screen, whatever the road behind it. Bosses drop into a faster second phase at half
+health. The shelves are generated per mission rather than authored by hand: a low shelf, a high one and
+occasionally a third, spaced 186 px apart on the beach and 150 by the citadel, with a **turret** on every
+third one. Enemies are grunts, turrets, drones and brutes; anything that walks off the edge of a shelf falls
+and is gone for good.
+
+**The scoring.** Grunts 200, turrets 250, drones 220, brutes 450, pods 150, weapon pickups 250, bosses 5000,
+and a time bonus on the tally — `(120 − seconds) × 20`. The best is kept in `localStorage counter_hi`, and
+the tally screens carry it forward.
+
+**What is art and what is code.** The soldier, the guns, all four bosses, the enemies, the HUD, the title
+screen and every panel are **drawn by code** — no sprite sheets to keep in sync. The four backdrops are
+painted at 1376×768 and cut down to 320×180 in 32 colours — the finished plates sit in `labs/art/`, twenty-odd
+kilobytes each — and they travel **inside the page as data URIs**, so the single file plays the same offline,
+from a blob, or straight off `main`. Sound is made from oscillators, music included, with a mute button.
+
+**Where the source lives.** The page is assembled, not hand-kept: `labs/counter-src/p1…p4.js` hold the
+game in four chunks (input and sound, state and physics, enemies and bosses, renderer and the test handle) and
+
+```
+python3 labs/counter-src/build.py     # inlines the plates, rewrites labs/counter.html
+```
+
+puts them back together. The build is deterministic — the same chunks and the same PNGs give byte-identical
+HTML — and it is what wrote the 212 KB file that ships. `labs/counter-src/test.js` holds the game's 46 checks
+(geometry of all four roads, the bosses, the guns, the deaths, the return) and runs on `jsdom` alone:
+
+```
+npm i -D jsdom && node labs/counter-src/test.js
+```
+
+`window.KDL_COUNTER` is the handle the tests hold: `start(i)`, `step(n)`, `toBoss()`, `hitBoss(n)`,
+`kill()`, `map()`, `warp(x, y)`, `info()`, plus plain getters for state, mission, score, lives, hp and the
+boss's health. Every screen in this README's artwork was taken through it.
+
+**Fortress is retired, not deleted.** It was game four until Counter took the chair and stayed out of
+the six when Armstrong and 8 Ballers arrived: the file is still on
+`main` at `labs/fortress.html` (build **f5**), the feed still names it, and it still plays — it is simply not
+one of the six chairs any more. What follows describes it, and the `TD/` art root it reads.
 
 **The `TD/` art root.** Everything the tower defence draws lives in one folder, mapped key by key in
 `TD/resources/assets.json`:
@@ -246,15 +314,16 @@ win straight back.
 
 The feed names an address per link: `html` (the hub the runner opens), `arena` (the game the hub
 opens, and the file the game updates itself from), `chess`/`chessBuild`, `three`/`threeBuild` for Zumang,
-`fortress`/`fortressBuild` for Fortress, and `menu`/`menuBuild` (the hub's own address and tag).
+`counter`/`counterBuild` for Counter (and `fortress`/`fortressBuild`, which the retired Fortress still keeps),
+and `menu`/`menuBuild` (the hub's own address and tag).
 Pointing `html` at the game instead takes the runner straight to Pindutan and skips the hub — one field, no
 upload.
 
 **And the hub keeps itself current too.** On opening — and on a tap of its strip — the hub compares its own
-tag with `menuBuild` in the feed (currently `m15`). If a newer hub is out it fetches it, checks it (`HUB-MENU` marker, `</html>`,
+tag with `menuBuild` in the feed (currently `m18`). If a newer hub is out it fetches it, checks it (`HUB-MENU` marker, `</html>`,
 size, and that it really calls itself that build), then hands the page over; `sessionStorage` stops a hub that
-was just swapped in from swapping again. The strip says which copy you are on in one line — `hub m4 · newest ·
-arena v22.9` — turns cyan while it looks, amber when it cannot, and admits `offline` without losing the menu.
+was just swapped in from swapping again. The strip says which copy you are on in one line — `hub m18 · newest ·
+arena v33` — turns cyan while it looks, amber when it cannot, and admits `offline` without losing the menu.
 
 **Pindutan v22 — the page keeps itself current.** Open a copy and it reads one small file from this repo,
 `labs/pindutan-build.json`; if that names something newer, it runs that instead. A hosted copy moves to the
@@ -307,11 +376,13 @@ All suites run in Node with jsdom, no browser needed.
 - **Chat v5** — 71 · **v4 features** 37 · **v3 features** 41 · **API errors** 14 · **Pages** 11
 - **Chat skin and sky** — 31: palette, square corners, mono caps, storm on send and arrival, canvas seeds
   stars and satellites, loop runs, survives a missing canvas, gone under reduced motion
-- **Pindutan hub and the two new chairs** — `chain` 30 (the shipped wiring: the feed names six chairs on
-  `main`, `hub m17` reads it, `pindutan-run.html` opens it, six whole game files), `maincase` 23 (main as the
-  only source: runner → six chairs, 8 Ballers and Armstrong fetched from `main`, the password gate, a folder
-  copy opening the file next door first), `hub2` 22 (both launchers, fresh and saved grids), `hub3` 16,
-  `localrun` 9, and 8 Ballers' own t1-t6 (136 checks × 5 runs)
+- **Pindutan hub and its six chairs** — `chain` 33 (the shipped wiring: the feed names six chairs on
+  `main`, `hub m18` reads it, `pindutan-run.html` opens it, six whole game files, Counter carries its marker,
+  the retired Fortress keeps its own fields), `maincase` 23 (main as the only source: runner → six chairs,
+  8 Ballers, Armstrong and Counter fetched from `main`, the password gate, a folder copy opening the file
+  next door first), `hub2` 22 (both launchers, fresh and saved grids), `hub3` 19 (six tiles, the fourth is
+  Counter, Fortress gone), `localrun` 9, `counter` 46 (the game's own suite, run from `labs/counter-src/`),
+  and 8 Ballers' own t1-t6 (136 checks × 5 runs)
 - **Launcher** — 70: every card resolves to the PHP host, `Aurora.html` found when `aurora-v4.html` is
   missing, refused probe never read as missing, chosen name remembered
 - **Pindutan v22** — 236: engine, glance rules, rooms over four paths, the lobby (created by KDL under the
@@ -350,7 +421,7 @@ All suites run in Node with jsdom, no browser needed.
   feed, a half download is refused, an offline start offers retry and the hosted copy, and a saved grid from
   any old Pindutan target lands on the list
 - **Pindutan v17** — 48 · **Pindutan v18** — 273 · **Chess** — 84 · **Zumang** — 53 · **hub and runner** — 30 · **sprite installer** — 32 · **fortress** — 104 · **labs pages** — 20 · **leaderboard PHP** — 36 · **leaderboard worker** — 26
-- **Fortress** — 97 · **Castle Defense** — 34
+- **Counter** — 46 · **Fortress** — 97 · **Castle Defense** — 34
 - **Aurora v4** — 49 + 54: only FreeModel survives, proxy sends no key, CORS wall named, dead relay gets its
   own message, Test connection proves a chat request
 - `api-free.php` and `api-v5.php` are parsed with a real PHP grammar (no PHP binary in the sandbox), and

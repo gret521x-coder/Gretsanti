@@ -10,3 +10,6 @@ image-search/
 
 # generation masters (regenerable, not runtime assets)
 armstrong/images/units/raw/
+
+# the painted sources the counter plates were cut from — working files, never shipped
+labs/art/raw_*.png

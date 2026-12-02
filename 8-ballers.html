@@ -66,10 +66,17 @@
   canvas#table{display:block;width:100%;height:auto;touch-action:none;background:#0a0c0e;}
   .powerbar{height:12px;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:8px;background:#0a1215;}
   .powerbar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#2ec4a6,#ffd166,#ff6b6b);transition:width .05s linear;}
-  .gameline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-family:ui-monospace,monospace;font-size:.68rem;color:var(--dim);}
+  .gameline{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-top:8px;font-family:ui-monospace,monospace;font-size:.68rem;color:var(--dim);}
+  .gameline .rgroup{display:flex;gap:6px;align-items:center;margin-left:auto;}
   #msg{min-height:18px;color:var(--cyan);}
   #savedFlash{color:var(--green);opacity:0;transition:opacity .25s ease;font-size:.62rem;}
   #savedFlash.on{opacity:1;}
+  .gameline .rbtn{padding:5px 9px;font-size:.62rem;border-radius:7px;background:#132126;
+    border:1px solid var(--line);color:var(--dim);letter-spacing:.06em;}
+  .gameline .rbtn:hover{color:var(--text);border-color:#2b4d52;}
+  .gameline .rbtn.on{color:#0b1416;background:var(--amber);border-color:var(--amber);}
+  .gameline .rbtn[disabled]{opacity:.32;cursor:default;}
+  #msg{flex:1 1 160px;}
   .overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;
     background:rgba(4,8,10,.82);backdrop-filter:blur(3px);}
   .overlay.on{display:flex;}
@@ -157,6 +164,7 @@
       <span class="grp" id="hudGroupMe">GROUP: —</span>
       <span class="grp" id="hudGroupOpp">OPP: —</span>
       <span class="grp">SHOTS <b id="hudShots">0</b></span>
+      <span class="grp" id="hudRacks" style="display:none">RACKS <b>0–0</b></span>
     </div>
     <div id="tableWrap">
       <canvas id="table" width="1000" height="500"></canvas>
@@ -176,6 +184,11 @@
     <div class="gameline">
       <span id="msg">Break mo. Hilahin ang cue, tapos bitawan para tumira.</span>
       <span id="savedFlash">SAVED ✓</span>
+      <span class="rgroup">
+        <button id="btnReplay" type="button" class="rbtn" title="Replay the last shot (R)">⟲ REPLAY</button>
+        <button id="btnReel" type="button" class="rbtn" title="Every shot of this match (Shift+R)">▤ REEL</button>
+        <button id="btnAuto" type="button" class="rbtn on" title="Auto-replay pots and fouls">AUTO ⟲</button>
+      </span>
       <button id="btnQuit" type="button" class="warn" style="padding:5px 10px;font-size:.66rem;">QUIT</button>
     </div>
   </section>
@@ -205,6 +218,8 @@
         <b>Group:</b> bukas ang mesa sa simula. Ang unang legal na malubog (hindi 8) ang magbibigay sa iyo ng solids (1–7) o stripes (9–15).<br><br>
         <b>Turn:</b> tuloy ka ulit kapag may napasok kang sariling bola. Mababangga ng mali ang unang tira, walang tamaan, o malubog ang cue ball = foul, at ball-in-hand ang kalaban (i-tap ang mesa para ilagay).<br><br>
         <b>8 ball:</b> kapag naubos na ang group mo, puwede nang tunguhin ang 8. Malubog ang 8 nang maaga, o kasabay ng foul = talo.<br><br>
+        <b>Replay:</b> may ⟲ REPLAY (huling tira) at ▤ REEL (lahat ng tira sa laban) sa ilalim ng mesa. ⏎ R = huling tira, Shift+R = buong laban, tap o space para laktawan. Naka-on ang AUTO ⟲ para awtomatikong slow-mo kapag may napasok o may foul.<br><br>
+        <b>1v1 hot-seat:</b> P1 at P2, isang device. Ipapakita sa mesa kung kanino na ang tira.<br><br>
         <b>Barya:</b> panalo = 120 + 15 kada natirang bola ng kalaban + streak bonus. Naka-save sa device ang barya, item, at ang kasalukuyang laban.
       </p>
       <button id="btnHelpBack" type="button" class="primary" style="margin-top:12px;">BACK</button>
@@ -254,7 +269,7 @@ function randn(){ var u=0,v=0; while(u===0)u=rnd(); while(v===0)v=rnd();
 /* ---------------- save ---------------- */
 var DEFAULT_SAVE={v:1,coins:0,wins:0,losses:0,streak:0,bestStreak:0,
   ownedCues:['kawayan'],ownedTakos:['tindahan'],cue:'kawayan',tako:'tindahan',
-  cpu:'normal',sound:true,match:null};
+  cpu:'normal',sound:true,autoReplay:true,match:null};
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function loadSave(){
   try{
@@ -268,6 +283,7 @@ function loadSave(){
     if(typeof s.coins!=='number'||!isFinite(s.coins)) s.coins=0;
     if(typeof s.wins!=='number') s.wins=0;
     if(typeof s.losses!=='number') s.losses=0;
+    if(typeof s.autoReplay!=='boolean') s.autoReplay=true;
     return s;
   }catch(e){ return clone(DEFAULT_SAVE); }
 }
@@ -320,6 +336,13 @@ var cpuTimer=null;
 var autoCpu=true;      /* tests turn this off and drive the CPU by hand */
 var aiming=false;
 var aimPoint=null;
+/* replay: every shot is recorded as it happens, so it can be shown again */
+var shotLog=[];          /* the finished shots of this match, oldest first */
+var REC=null;            /* the shot being recorded right now */
+var RP={on:false,list:[],idx:0,t:0,speed:0.55,auto:true,pending:null};
+var REC_MAX=900;         /* 15 s of shot at 60 fps — no shot runs longer than that */
+var handoff={text:'',t:0};   /* hot-seat: a beat of "P2 · YOUR SHOT" on the cloth */
+var racksWon=[0,0];          /* hot-seat series, kept across "play again" */
 
 function makeRack(){
   var arr=[{n:0,x:CUE_START.x,y:CUE_START.y,vx:0,vy:0,potted:false}];
@@ -344,7 +367,7 @@ function newMatch(mode,cpuLevel){
     mode:mode==='cpu'?'cpu':'pvp',
     cpuLevel:cpuLevel||save.cpu||'normal',
     turn:0,
-    players:[{group:null,name:'YOU'},{group:null,name:mode==='cpu'?'CPU':'P2'}],
+    players:[{group:null,name:mode==='cpu'?'YOU':'P1'},{group:null,name:mode==='cpu'?'CPU':'P2'}],
     open:true,
     phase:'aim',
     ballInHand:false,
@@ -358,6 +381,7 @@ function newMatch(mode,cpuLevel){
   shot=null;
   aiming=false;
   aimPoint=null;
+  shotLog=[]; REC=null; RP.pending=null; stopReplay(); syncReplayButtons(); handoff.t=0;
   if(cpuTimer){ clearTimeout(cpuTimer); cpuTimer=null; }
   hideOverlay();
   save.match=null;
@@ -365,6 +389,116 @@ function newMatch(mode,cpuLevel){
   updateHud();
   say(mode==='cpu'?'Break mo. Laban sa CPU ('+state.cpuLevel.toUpperCase()+').':'Break mo. Hot-seat 1v1 — palitan lang ng turn.');
   return state;
+}
+
+/* ---------------- replay: recorder and player ----------------
+   One frame per rendered tick while a shot runs: 16 balls × (x, y, potted), rounded
+   to a tenth of a unit. A shot is a few tens of kB, and playing it back is exact. */
+function recBegin(){
+  REC={frames:[],shooter:state?state.turn:0,mode:state?state.mode:'pvp',
+       n:state?state.shots:0,potted:[],foul:null};
+  recFrame();
+}
+function recFrame(){
+  if(!REC||REC.frames.length>=REC_MAX) return;
+  var f=new Array(48);
+  for(var i=0;i<16;i++){
+    var b=balls[i];
+    if(!b){ f[i*3]=f[i*3+1]=0; f[i*3+2]=1; continue; }
+    f[i*3]=Math.round(b.x*10)/10;
+    f[i*3+1]=Math.round(b.y*10)/10;
+    f[i*3+2]=b.potted?1:0;
+  }
+  REC.frames.push(f);
+}
+function sameFrame(a,b){
+  for(var i=0;i<a.length;i++){ if(a[i]!==b[i]) return false; }
+  return true;
+}
+function recEnd(potted,foul){
+  if(!REC) return null;
+  recFrame();
+  /* drop the dead tail where the cloth is already still — a replay should be the
+     shot, not five seconds of nothing */
+  var fr=REC.frames;
+  while(fr.length>3&&sameFrame(fr[fr.length-1],fr[fr.length-2])) fr.pop();
+  REC.potted=(potted||[]).slice();
+  REC.foul=foul||null;
+  var entry=REC; REC=null;
+  if(entry.frames.length<3) return null;         /* nothing moved — nothing to show */
+  shotLog.push(entry);
+  while(shotLog.length>24) shotLog.shift();
+  syncReplayButtons();
+  return entry;
+}
+function replayWho(entry){
+  var cpu=entry.mode==='cpu';
+  if(entry.shooter===0) return cpu?'YOU':'P1';
+  return cpu?'CPU':'P2';
+}
+function replayLabel(entry){
+  if(!entry) return '';
+  var t='SHOT '+entry.n+' · '+replayWho(entry);
+  if(entry.potted&&entry.potted.length) t+=' · POTTED '+entry.potted.length;
+  if(entry.foul) t+=' · '+entry.foul;
+  return t;
+}
+function flashTurn(){
+  if(!state||state.mode==='cpu'){ handoff.t=0; return; }
+  handoff.text=state.players[state.turn].name+' · YOUR SHOT';
+  handoff.t=1.3;
+}
+function replayEntry(){ return RP.on?RP.list[RP.idx]:null; }
+function replayFrameOf(entry,t){
+  if(!entry||!entry.frames.length) return null;
+  var i=Math.floor((t||0)*60);
+  if(i<0) i=0;
+  if(i>entry.frames.length-1) i=entry.frames.length-1;
+  return entry.frames[i];
+}
+function startReplay(list,idx,speed){
+  if(!state||currentView!=='game') return false;
+  if(state.phase==='shooting'||state.phase==='resolving') return false;
+  if(!list||!list.length) return false;
+  RP.on=true; RP.list=list; RP.idx=clamp(idx||0,0,list.length-1);
+  RP.t=0; RP.speed=speed||0.55; RP.pending=null;
+  aiming=false; aimPoint=null;
+  return true;
+}
+function stopReplay(){ RP.on=false; RP.list=[]; RP.idx=0; RP.t=0; }
+function replayTick(dt){
+  if(!RP.on) return false;
+  var e=RP.list[RP.idx];
+  if(!e){ stopReplay(); return false; }
+  RP.t+=(dt||1/60)*RP.speed;
+  var dur=(e.frames.length-1)/60;
+  if(RP.t>=dur){
+    if(RP.idx+1<RP.list.length){ RP.idx++; RP.t=0; }
+    else { stopReplay(); syncReplayButtons(); return false; }
+  }
+  return RP.on;
+}
+function replayLast(){
+  if(REC||!shotLog.length) return false;
+  toast('REPLAY · '+replayLabel(shotLog[shotLog.length-1]));
+  return startReplay([shotLog[shotLog.length-1]],0,0.55);
+}
+function replayReel(){
+  if(REC||!shotLog.length) return false;
+  toast('REEL · '+shotLog.length+' shots');
+  return startReplay(shotLog.slice(),0,1.9);
+}
+function setAutoReplay(v){
+  RP.auto=!!v; save.autoReplay=RP.auto; persist();
+  syncReplayButtons();
+  toast('AUTO REPLAY '+(RP.auto?'ON':'OFF'));
+  return RP.auto;
+}
+function syncReplayButtons(){
+  var ab=el('btnAuto'); if(ab) ab.classList.toggle('on',!!RP.auto);
+  var canReplay=!!(shotLog&&shotLog.length&&!REC);
+  var rb=el('btnReplay'); if(rb) rb.disabled=!canReplay;
+  var re=el('btnReel'); if(re) re.disabled=!canReplay;
 }
 
 /* ---------------- physics ---------------- */
@@ -503,12 +637,14 @@ function update(dt){
   var n=0;
   while(ACC>=SUB_DT&&n<MAX_SUBSTEPS){ substep(SUB_DT); ACC-=SUB_DT; n++; }
   if(n>=MAX_SUBSTEPS) ACC=0;          /* never let the clock run away */
+  recFrame();
   if(allStopped()){ ACC=0; endShot(); }
 }
 
 /* ---------------- shooting ---------------- */
 function gearForCpu(){ return {power:1,aim:1}; }
 function shoot(dir,power,opts){
+  if(RP.on) return false;                 /* the table is showing a replay */
   if(!state||state.phase!=='aim') return false;
   var cue=balls[0];
   if(!cue||cue.potted) return false;
@@ -526,6 +662,7 @@ function shoot(dir,power,opts){
   state.shots++;
   state.turnShots=(state.turnShots||0)+1;
   aiming=false;
+  recBegin();
   beep(140,0.06,'sine');
   updateHud();
   return true;
@@ -571,6 +708,7 @@ function endShot(){
 }
 function resolveShot(){
   var s=shot||{firstHit:null,potted:[]};
+  var shooterTurn=state.turn;
   shot=null;
   var potted=s.potted.slice();
   var cuePotted=potted.indexOf(0)>=0;
@@ -579,6 +717,9 @@ function resolveShot(){
   var opp=state.players[1-state.turn];
   var wasOpen=state.open;
   var foul=false, why='';
+
+  /* the recording ends here, whoever wins the rack, so the reel never gets stuck */
+  var recEntry=recEnd(potted,(cuePotted?'CUE BALL IN THE POCKET':(s.firstHit===null?'NO BALL HIT':null)));
 
   if(cuePotted){ foul=true; why='CUE BALL IN THE POCKET'; }
   else if(s.firstHit===null){ foul=true; why='NO BALL HIT'; }
@@ -649,6 +790,12 @@ function resolveShot(){
 
   state.phase='aim';
   state.turnShots=0;
+  aimPoint=null; aiming=false;          /* the other human takes over */
+  if(state.turn!==shooterTurn) flashTurn(); else handoff.t=0;
+  if(recEntry){
+    recEntry.foul=foul?why:null;
+    if(RP.auto&&currentView==='game'&&(potted.length||foul)) RP.pending=[recEntry];
+  }
   updateHud();
   saveMatchState();
   maybeCpu();
@@ -661,7 +808,9 @@ function coinsForWin(){
   return 120+left*15+bonus;
 }
 function finishGame(winnerIdx){
+  stopReplay();
   state.phase='over';
+  racksWon[winnerIdx===0?0:1]++;
   state.winner=winnerIdx;
   var hotseat=state.mode!=='cpu';
   var amIWinner=hotseat?true:(winnerIdx===0);
@@ -830,6 +979,7 @@ function cpuPlaceCue(){
   return true;
 }
 function cpuTurn(){
+  if(RP.on) return null;                 /* a replay is on the table: wait it out */
   if(!state||state.mode!=='cpu'||state.turn!==1||state.phase!=='aim') return null;
   if(state.ballInHand) cpuPlaceCue();
   var plan=planShot(1);
@@ -843,7 +993,12 @@ function maybeCpu(){
   if(!autoCpu) return;
   if(!state||state.mode!=='cpu'||state.turn!==1||state.phase!=='aim') return;
   if(cpuTimer) clearTimeout(cpuTimer);
-  cpuTimer=setTimeout(function(){ cpuTimer=null; try{ cpuTurn(); }catch(e){} },700);
+  cpuTimer=setTimeout(function(){
+    cpuTimer=null;
+    /* never shoot while the replay is still on screen */
+    if(RP.on){ maybeCpu(); return; }
+    try{ cpuTurn(); }catch(e){}
+  },700);
 }
 
 /* ---------------- audio ---------------- */
@@ -889,12 +1044,29 @@ function updateHud(){
   setText('hudGroupMe','GROUP: '+groupLabel(me.group));
   setText('hudGroupOpp','OPP: '+groupLabel(opp.group));
   setText('hudShots',String(state.shots));
+  var hr=el('hudRacks');
+  if(hr){
+    if(state.mode==='cpu'){ hr.style.display='none'; }
+    else{
+      hr.style.display='';
+      hr.innerHTML='RACKS <b>'+racksWon[0]+'–'+racksWon[1]+'</b>';
+    }
+  }
   setText('coinsTop',String(save.coins));
   setText('shopCoins',String(save.coins));
+  syncReplayButtons();
 }
 function showResult(win,reward){
   var ov=el('overlay');
   var t=el('resultTitle'), p=el('resultText');
+  /* hot-seat: nobody "lost" to a machine, so name the human who cleared the table */
+  if(state&&state.mode!=='cpu'&&state.winner!=null){
+    if(t){ t.textContent=state.players[state.winner].name+' WINS'; t.style.color='var(--green)'; }
+    if(p) p.innerHTML='Hot-seat 1v1 — racks <b>'+racksWon[0]+'–'+racksWon[1]+'</b>. <span class="coins">+'+reward+' coins</span> sa device · streak '+save.streak+'<br>Barya ngayon: <span class="coins">'+save.coins+'</span>';
+    if(ov) ov.classList.add('on');
+    updateHud();
+    return;
+  }
   if(win){ t.textContent='WIN'; t.style.color='var(--green)'; }
   else { t.textContent='LOSE'; t.style.color='var(--red)'; }
   if(p){
@@ -913,6 +1085,7 @@ function hideOverlay(){
 /* ---------------- views ---------------- */
 var currentView='menu';
 function showView(name){
+  if(name!=='game') stopReplay();
   currentView=name;
   var ids={menu:'viewMenu',game:'viewGame',shop:'viewShop',help:'viewHelp'};
   for(var k in ids){
@@ -1184,9 +1357,10 @@ function paintTable(){
   }
 }
 
-function drawBallShadows(){
-  for(var i=0;i<balls.length;i++){
-    var b=balls[i];
+function drawBallShadows(list){
+  list=list||balls;
+  for(var i=0;i<list.length;i++){
+    var b=list[i];
     if(b.potted) continue;
     var g=ctx.createRadialGradient(b.x+3.2,b.y+4.4,R*0.25,b.x+3.2,b.y+4.4,R*1.25);
     g.addColorStop(0,'rgba(0,0,0,.50)'); g.addColorStop(0.65,'rgba(0,0,0,.24)'); g.addColorStop(1,'rgba(0,0,0,0)');
@@ -1243,6 +1417,59 @@ function drawBall(b){
   var hl2=ctx.createRadialGradient(hx2,hy2,0,hx2,hy2,r*0.26);
   hl2.addColorStop(0,'rgba(255,255,255,.14)'); hl2.addColorStop(1,'rgba(255,255,255,0)');
   ctx.beginPath(); ctx.arc(hx2,hy2,r*0.26,0,Math.PI*2); ctx.fillStyle=hl2; ctx.fill();
+}
+
+/* A replayed frame is just a list of ball positions — the same drawBall() paints it,
+   so what you watch back is exactly what happened. */
+function drawReplay(){
+  var e=replayEntry(), f=replayFrameOf(e,RP.t);
+  if(f){
+    var list=[];
+    for(var i=0;i<16;i++){
+      if(f[i*3+2]) continue;                       /* potted in this frame */
+      list.push({n:i,x:f[i*3],y:f[i*3+1],potted:false});
+    }
+    drawBallShadows(list);
+    for(var j=0;j<list.length;j++) drawBall(list[j]);
+  }
+  drawReplayBadge(e);
+}
+function drawReplayBadge(e){
+  /* one thin bar in the top-left corner of the cloth — a corner bug, like a
+     broadcast, so it never sits on the pocket the shot is heading for */
+  var tag='● REPLAY';
+  var sub=replayLabel(e);
+  if(RP.list.length>1) sub+=' · '+(RP.idx+1)+'/'+RP.list.length;
+  var skip='TAP OR SPACE TO SKIP';
+  ctx.save();
+  ctx.font='bold 11px ui-monospace,monospace';
+  var w1=ctx.measureText(tag).width;
+  ctx.font='10px ui-monospace,monospace';
+  var w2=ctx.measureText(sub).width+12;
+  ctx.font='9px ui-monospace,monospace';
+  var w3=ctx.measureText(skip).width+12;
+  var bh=21, bw=Math.min(WORLD.w-2*(R+10), 28+w1+w2+w3);
+  var bx=R+10, by=R+7, x=bx+11, ty=by+14;
+  ctx.globalAlpha=.82; ctx.fillStyle='#0b171b';
+  roundRect(bx,by,bw,bh,7); ctx.fill();
+  ctx.globalAlpha=1; ctx.strokeStyle='rgba(255,198,90,.5)'; ctx.lineWidth=1;
+  roundRect(bx,by,bw,bh,7); ctx.stroke();
+  ctx.textAlign='left';
+  ctx.font='bold 11px ui-monospace,monospace'; ctx.fillStyle='#ffc65a';
+  ctx.fillText(tag,x,ty); x+=w1+12;
+  if(x+w2<bx+bw-6){
+    ctx.font='10px ui-monospace,monospace'; ctx.fillStyle='rgba(223,241,242,.88)';
+    ctx.fillText(sub,x,ty); x+=w2;
+  }
+  if(x+w3<bx+bw-2){
+    ctx.font='9px ui-monospace,monospace'; ctx.fillStyle='rgba(223,241,242,.45)';
+    ctx.fillText(skip,x,ty);
+  }
+  var dur=(e&&e.frames.length>1)?(e.frames.length-1)/60:1;
+  var pr=clamp(RP.t/dur,0,1);
+  ctx.fillStyle='rgba(255,255,255,.14)'; ctx.fillRect(bx+8,by+bh-3.5,bw-16,1.5);
+  ctx.fillStyle='#ffc65a'; ctx.fillRect(bx+8,by+bh-3.5,(bw-16)*pr,1.5);
+  ctx.restore();
 }
 
 function drawAim(){
@@ -1341,9 +1568,22 @@ function render(){
   if(!state||currentView!=='game') return;
   if(!ctx) return;
   drawTable();
+  if(RP.on){ drawReplay(); return; }
   drawBallShadows();
   for(var i=0;i<balls.length;i++) drawBall(balls[i]);
   drawAim();
+  if(handoff.t>0&&state.phase!=='shooting'&&state.phase!=='resolving'){
+    ctx.save();
+    ctx.globalAlpha=Math.min(1,handoff.t/0.35);
+    ctx.font='bold 17px ui-monospace,monospace';
+    ctx.textAlign='center';
+    var tw=ctx.measureText(handoff.text).width+30;
+    var hx=WORLD.w/2-tw/2, hy=R+15;
+    ctx.fillStyle='rgba(8,18,22,.80)'; roundRect(hx,hy,tw,30,9); ctx.fill();
+    ctx.strokeStyle='rgba(70,227,208,.45)'; ctx.lineWidth=1; roundRect(hx,hy,tw,30,9); ctx.stroke();
+    ctx.fillStyle='#9ff3e8'; ctx.fillText(handoff.text,WORLD.w/2,hy+20);
+    ctx.restore();
+  }
   if(state.ballInHand&&state.phase==='aim'){
     ctx.fillStyle='rgba(255,246,224,.92)';
     ctx.font='13px ui-monospace,monospace';
@@ -1381,6 +1621,7 @@ function placeCue(pt){
   return true;
 }
 function onDown(ev){
+  if(RP.on){ stopReplay(); syncReplayButtons(); if(ev.preventDefault) ev.preventDefault(); return; }
   if(!state||state.phase!=='aim') return;
   if(state.mode==='cpu'&&state.turn===1) return;
   var pt=toWorld(ev);
@@ -1394,6 +1635,7 @@ function onDown(ev){
   if(ev.preventDefault) ev.preventDefault();
 }
 function onMove(ev){
+  if(RP.on) return;
   if(!state||state.phase!=='aim') return;
   if(state.mode==='cpu'&&state.turn===1) return;
   var pt=toWorld(ev);
@@ -1402,6 +1644,7 @@ function onMove(ev){
   else if(state.ballInHand) aimPoint=pt;
 }
 function onUp(ev){
+  if(RP.on) return;
   if(!state||state.phase!=='aim') return;
   if(state.mode==='cpu'&&state.turn===1) return;
   if(!aiming) return;
@@ -1487,26 +1730,37 @@ function buyItem(kind,id){
 
 /* ---------------- main loop ---------------- */
 var lastT=0, running=false;
+function stepFrame(dt){
+  dt=dt||1/60;
+  if(RP.on){ replayTick(dt); }
+  else {
+    if(RP.pending){
+      var pend=RP.pending; RP.pending=null;
+      if(RP.auto&&currentView==='game') startReplay(pend,0,0.6);
+    }
+    update(dt);
+  }
+  if(!RP.on&&handoff.t>0) handoff.t=Math.max(0,handoff.t-dt);
+  if(!RP.on){
+    var pf=el('powerFill');
+    if(pf){
+      if(state&&state.phase==='shooting') pf.style.width='0%';
+      else if(state&&state.phase==='aim') pf.style.width=Math.round(aimPower()*100)+'%';
+    }
+  }
+  render();
+}
 function frame(t){
   if(!running) return;
   var dt=lastT?Math.min((t-lastT)/1000,0.05):0.016;
   lastT=t;
-  try{
-    update(dt);
-    if(state&&state.phase==='shooting'){
-      /* live power meter off */
-      var pf=el('powerFill'); if(pf) pf.style.width='0%';
-    } else if(state&&state.phase==='aim'){
-      var pf2=el('powerFill');
-      if(pf2) pf2.style.width=Math.round(aimPower()*100)+'%';
-    }
-    render();
-  }catch(e){ /* never let one bad frame kill the loop */ }
+  try{ stepFrame(dt); }catch(e){ /* never let one bad frame kill the loop */ }
   requestAnimationFrame(frame);
 }
 
 /* ---------------- wiring ---------------- */
 function startMatch(mode){
+  racksWon=[0,0];
   newMatch(mode,save.cpu);
   showView('game');
   fitCanvas();
@@ -1524,6 +1778,9 @@ function wire(){
     cv.addEventListener('touchmove',function(e){ onMove(e); },{passive:false});
     cv.addEventListener('touchend',function(e){ onUp(e); },{passive:false});
   }
+  var rb=el('btnReplay'); if(rb) rb.addEventListener('click',function(){ replayLast(); syncReplayButtons(); });
+  var reel=el('btnReel'); if(reel) reel.addEventListener('click',function(){ replayReel(); syncReplayButtons(); });
+  var auto=el('btnAuto'); if(auto) auto.addEventListener('click',function(){ setAutoReplay(!RP.auto); });
   var pvp=el('btnPvp'); if(pvp) pvp.addEventListener('click',function(){ startMatch('pvp'); });
   var cpu=el('btnCpu'); if(cpu) cpu.addEventListener('click',function(){ startMatch('cpu'); });
   var res=el('btnResume'); if(res) res.addEventListener('click',function(){ resumeMatch(); });
@@ -1555,7 +1812,14 @@ function wire(){
   }
   window.addEventListener('resize',function(){ fitCanvas(); });
   window.addEventListener('keydown',function(e){
-    if(!state||state.phase!=='aim'||currentView!=='game') return;
+    if(currentView!=='game') return;
+    if(RP.on){ stopReplay(); syncReplayButtons(); if(e.preventDefault) e.preventDefault(); return; }
+    if(e.key==='r'||e.key==='R'){
+      if(e.shiftKey) replayReel(); else replayLast();
+      if(e.preventDefault) e.preventDefault();
+      return;
+    }
+    if(!state||state.phase!=='aim') return;
     if(state.mode==='cpu'&&state.turn===1) return;
     var cue=balls[0];
     if(e.key===' '&&aimPoint){
@@ -1581,6 +1845,20 @@ window.Pool8={
   getSave:function(){ return save; },
   setCoins:function(v){ save.coins=Math.max(0,Math.round(v)); persist(); updateHud(); refreshMenu(); renderShop(); },
   render:render,
+  replayLast:replayLast,replayReel:replayReel,replayStop:stopReplay,
+  replayTick:function(dt){ return replayTick(dt); },
+  stepFrame:stepFrame,
+  setAutoReplay:setAutoReplay,
+  get shotLog(){ return shotLog; },
+  get recording(){ return !!REC; },
+  get handoff(){ return {text:handoff.text,t:handoff.t}; },
+  get racks(){ return racksWon.slice(); },
+  get replay(){
+    var e=RP.on?RP.list[RP.idx]:null;
+    return {on:RP.on,idx:RP.idx,count:RP.list.length,t:RP.t,speed:RP.speed,
+            auto:RP.auto,pending:!!RP.pending,entry:e,label:replayLabel(e),
+            frame:e?replayFrameOf(e,RP.t):null};
+  },
   settle:function(maxSteps){
     var n=0; maxSteps=maxSteps||9000;
     while(state&&state.phase==='shooting'&&n<maxSteps){ update(1/120); n++; }
@@ -1597,12 +1875,14 @@ window.Pool8={
 
 /* ---------------- boot ---------------- */
 function boot(){
+  RP.auto=save.autoReplay!==false;
   wire();
   fitCanvas();
   refreshMenu();
   updateHud();
   setText('coinsTop',String(save.coins));
   showView('menu');
+  syncReplayButtons();
   running=true;
   lastT=0;
   requestAnimationFrame(frame);

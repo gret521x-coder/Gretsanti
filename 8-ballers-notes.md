@@ -49,6 +49,33 @@ Aim reduces shot wobble (`0.016 rad ÷ (cue aim × tako aim)`); power scales the
 `coins, wins, losses, streak, bestStreak, ownedCues, ownedTakos, cue, tako, cpu, sound, match`.
 `match` stores the 16 balls plus turn/groups/open-table/shots, so **RESUME MATCH** restores the rack after a refresh or a closed tab. A malformed save is repaired on load (bad coins/arrays reset, unusable match dropped).
 
+## 1v1 (hot-seat)
+The menu's `1 vs 1` is two humans on one device: `state.mode='pvp'`, `players[0].name='P1'`,
+`players[1].name='P2'`, and **no bot listens on that table at all** — `maybeCpu()` bails unless the
+mode is `cpu`, so P2's shot can never be taken by the machine. Both sides aim, shoot, and place
+their own ball-in-hand with the same tap/drag. When the turn changes, the cloth gets a beat of
+`P2 · YOUR SHOT` (1.3 s, canvas-drawn, hands back on its own) so the phone can be passed without
+guessing, and the rack ends with `P2 WINS` naming the human instead of the solo `WIN`. The
+hand-off is hot-seat only; against the CPU nothing flashes. A rack series (`RACKS 2–1`) sits in the
+HUD for the two humans; `PLAY AGAIN` keeps it, starting a match from the menu resets it.
+
+## Replay
+Every shot is recorded while it happens — one frame per rendered tick, 16 balls × (x, y, potted),
+rounded to a tenth of a unit, dead tail trimmed — so playing it back is exact, not a re-simulation.
+`shotLog` keeps the last 24 shots of the current rack; `newMatch()` clears it.
+
+- `⟲ REPLAY` / `R` — the last shot, 0.55×, with a corner bug (`● REPLAY · SHOT 4 · P2 · POTTED 2`)
+  and a progress hairline.
+- `▤ REEL` / `Shift+R` — every recorded shot of the match, back to back at 1.9×, with `3/24` on the
+  bug; also works after the rack is over.
+- `AUTO ⟲` — on by default (`save.autoReplay`): a pot or a foul queues a 0.6× replay, which the
+  frame loop plays before anything else. `P.cpuTurn()` returns `null` while a replay is up and
+  `maybeCpu()` re-arms its timer, so the bot can never shoot into a frozen recording.
+- A tap, `Esc`/`Space`, or any key skips it; the tap that skips is swallowed, so it never aims the
+  next shot by accident. Replaying never touches a live ball, the turn, the shot count or the save,
+  and `shoot()` refuses outright while a recording is on the cloth, so no key, tap or bot can fire
+  into one.
+
 ## Physics
 A fixed 360 Hz clock (`SUB_DT`) driven by an accumulator, so a 144 Hz phone and a 30 fps tab
 simulate the same table; at most 40 sub-steps per frame and the accumulator is dropped past that,
@@ -89,8 +116,13 @@ stick, which is exactly the bug that was reported. `t7` (transform + draw calls)
 pixels through the cached path) both fail loudly if it ever goes missing again.
 
 ## Test coverage
-`t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · `t7` frame-level drawing: table transform, rail margin, 16 balls, shadows, cue + guide 8 · `t8` stray-ball geometry: 400 random shots, 24 rail-into-corner shots, rail-hugging sweeps, 46 cushion pushes, straight-in pots at all six pockets 7 · `t9` real pixels off a real canvas through the table cache: wood rail, cloth, cue ball, rack, cue stick, aim line 8 · hub 33. **159 checks, run three times back to back, zero failures**, plus a 1,200-random-shot probe (0 NaN, 0 balls outside the table, 0 resting overlaps, 0 stuck phases).
+`t1` rack/boot 8 · `t2` rules + coins + shop 41 · `t3` stress 300 random shots, 50-match bot league, CPU levels, 600 frames 10 · `t4` pointer/touch input, ball-in-hand, save + resume + corrupt save 23 · `t5` menu/shop/overlay buttons and the timer-driven CPU turn 15 · `t6` 50 full matches 6 · `t7` frame-level drawing: table transform, rail margin, 16 balls, shadows, cue + guide 8 · `t8` stray-ball geometry: 400 random shots, 24 rail-into-corner shots, rail-hugging sweeps, 46 cushion pushes, straight-in pots at all six pockets 7 · `t9` real pixels off a real canvas through the table cache: wood rail, cloth, cue ball, rack, cue stick, aim line 8 · `t10` 1v1 (names, no bot takeover, both humans shoot, foul → opponent's ball-in-hand, P2 WINS board, hand-off banner, rack series) and replay (recording, last shot, reel, tap-to-skip, no shot into a replay, auto replay on/off, labels, pots kept in the recording) 44 · `t11` bug hunt: 60 hot-seat shots each replayed and checked for a moved ball / changed turn / stuck phase, the whole match as one reel, the bot refusing to shoot into a replay, the buttons and the auto setting 19 · hub 33. **222 checks, run three times back to back, zero failures**, plus a 1,200-random-shot probe (0 NaN, 0 balls outside the table, 0 resting overlaps, 0 stuck phases).
 
 `t7` and `t9` are the ones to keep: jsdom hands back one shared 2D context, which hides both the
 transform and the cache path, so `t7` records the calls and `t9` gives the table cache its own real
-canvas and reads the pixels back.
+canvas and reads the pixels back. `t11` is the seam test: it plays real matches with the replay
+system live, which is where a recording left open, a reel that never ends, or a bot shot into a
+paused table would show up.
+
+`shot.js` renders the aim frame and `shot-replay.js` renders a replay mid-flight plus the hot-seat
+hand-off to `/tmp/pool-replay.png` and `/tmp/pool-handoff.png`.

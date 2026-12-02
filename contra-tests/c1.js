@@ -51,7 +51,10 @@ ok('there are ledges to climb', S.plat.length>=12, S.plat.length+' ledges');
 ok('there are crates to jump', S.wall.length>=6, S.wall.length+' boxes');
 ok('enemies are placed along the run', S.spawns.length>=15, S.spawns.length+' enemies');
 const kinds=[...new Set(S.spawns.map(s=>s.t))].sort();
-ok('soldiers, runners, turrets and drones all appear', kinds.join(',')==='drone,runner,soldier,turret', kinds.join(','));
+ok('the whole stage-1 roster appears', kinds.join(',')==='diver,drone,runner,sniper,soldier,turret', kinds.join(','));
+ok('snipers and divers are in the level', kinds.includes('sniper')&&kinds.includes('diver'),
+   K.STAGE.spawns.filter(t=>t.t==='sniper').length+' snipers, '+K.STAGE.spawns.filter(t=>t.t==='diver').length+' divers');
+ok('two bridges span the water', K.STAGE.bridges.length===2, K.STAGE.bridges.length+' bridges');
 ok('weapon pods are out there', S.pods.length>=4, S.pods.map(p=>p.w).join(''));
 ok('every pod carries a real weapon', S.pods.every(p=>!!K.WEP[p.w]), S.pods.map(p=>p.w).join(''));
 ok('checkpoints march down the stage', S.checks.length>=4&&S.checks[0]===0, S.checks.join(','));

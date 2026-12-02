@@ -47,7 +47,7 @@ function boot(opts){
   vc.on('error',(...a)=>errors.push('console.error '+a.join(' ')));
   const canvas=createCanvas(480,270);
   const g=canvas.getContext('2d');
-  const dom=new JSDOM(HTML,{url:'http://localhost/contra.html',runScripts:'dangerously',
+  const dom=new JSDOM(HTML,{url:opts.url||'http://localhost/contra.html',runScripts:'dangerously',
     virtualConsole:vc,pretendToBeVisual:true,
     beforeParse(w){
       w.__mqtt=makeMqtt();

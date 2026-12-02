@@ -77,23 +77,32 @@ G.camX=3800; G.camMax=3800;
 P.step(3);
 ok('the gate wakes when the screen reaches the arena', !!G.boss&&G.boss.alive, G.boss?('hp '+G.boss.hp):'none');
 const B=G.boss;
+ok('the gate is a plated door with thirty-two plates', B.maxHp===32, B.maxHp+' hp');
+const bombs=G.enemies.filter(e=>e.type==='bomb');
+ok('the wall brings two bomb turrets', bombs.length===2, bombs.length+' turrets');
 const hp0=B.hp;
+/* the wall's turrets eat straight shots — that is the whole point of them */
 p.x=4200; p.y=232; p.weapon='M'; p.inv=999;
-B.fireT=0.15;
 K.KEYS['KeyJ']=1;
-let bossShots=0;
-for(let i=0;i<35;i++){ P.step(1); p.inv=999; bossShots=Math.max(bossShots,G.bullets.filter(b=>b.owner==='e').length); }
+for(let i=0;i<35;i++){ P.step(1); p.inv=999; }
 clearKeys();
-ok('it can be shot', B.hp<hp0&&B.hp>0, hp0+' -> '+B.hp);
-ok('it shoots back', bossShots>0, bossShots+' bullets in the air');
+ok('the turrets soak fire meant for the door', B.hp===hp0&&bombs.some(e=>e.hp<e.maxHp),
+   'door '+B.hp+' turret '+bombs.map(e=>e.hp).join('/'));
+const arcSeen=G.bullets.some(b=>b.kind==='arc')||G.enemies.some(e=>e.type==='bomb'&&e.cyc<2.6);
+ok('the wall lobs arcing shells', arcSeen, 'arcs in play');
+ok('the door itself never fires back', !G.bullets.some(b=>b.owner==='e'&&b.kind==='ebolt'&&Math.abs(b.x-B.x)<80));
 ok('the gate blocks the road', K.SOLIDS.some(r=>r.y===140&&Math.abs(r.x-(S.bossX-30))<2));
+
+/* shoot the door past the turret */
+G.bullets.push({owner:0,x:4258,y:200,vx:320,vy:0,kind:'bolt',dmg:1,r:2,life:2,hitSet:{}});
+for(let i=0;i<10;i++) P.step(1);
+ok('bullets that get through hit the door', B.hp<hp0, hp0+' -> '+B.hp);
 
 /* kill it and the stage clears */
 B.hp=1;
-K.KEYS['KeyJ']=1;
-for(let i=0;i<40&&B.alive;i++){ P.step(1); p.inv=999; }
-clearKeys();
-ok('the gate can be broken', !B.alive, B.alive?'alive':'broken');
+G.bullets.push({owner:0,x:4258,y:200,vx:320,vy:0,kind:'bolt',dmg:1,r:2,life:2,hitSet:{}});
+for(let i=0;i<10;i++) P.step(1);
+ok('the door can be broken', !B.alive, B.alive?'alive':'broken');
 K.stageClear();
 ok('breaking it clears the stage', G.phase==='clear', 'phase '+G.phase);
 

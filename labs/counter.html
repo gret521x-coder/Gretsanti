@@ -116,15 +116,15 @@
     <button class="k right" data-code="ArrowRight" aria-label="Walk right">▶</button>
   </div>
   <div class="cluster acts2">
-    <button class="k jump" data-code="KeyZ" aria-label="Jump">JUMP</button>
-    <button class="k fire" data-code="KeyX" aria-label="Fire">FIRE</button>
+    <button class="k jump" data-code="Space" aria-label="Jump">JUMP</button>
+    <button class="k fire" data-code="KeyF" aria-label="Fire">FIRE</button>
   </div>
 </div>
 
 <div id="help">
-  <b>Move</b> <span class="kb">A</span><span class="kb">D</span> or <span class="kb">←</span><span class="kb">→</span> &nbsp;·&nbsp;
-  <b>Jump</b> <span class="kb">Z</span> <span class="kb">K</span> &nbsp;·&nbsp;
-  <b>Fire</b> <span class="kb">X</span> <span class="kb">J</span> <span class="kb">Space</span> (hold) &nbsp;·&nbsp;
+  <b>Move</b> <span class="kb">←</span><span class="kb">→</span> &nbsp;·&nbsp;
+  <b>Jump</b> <span class="kb">Space</span> &nbsp;·&nbsp;
+  <b>Fire</b> <span class="kb">F</span> (hold) &nbsp;·&nbsp;
   <b>Aim up</b> <span class="kb">W</span><span class="kb">↑</span> &nbsp;·&nbsp;
   <b>Prone</b> <span class="kb">S</span><span class="kb">↓</span> &nbsp;·&nbsp;
   <b>Pause</b> <span class="kb">P</span> &nbsp;·&nbsp;
@@ -170,7 +170,7 @@
     return false;
   }
 
-  const BLOCK = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "KeyP", "KeyZ"]);
+  const BLOCK = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "KeyP"]);
   window.addEventListener("keydown", (e) => {
     if (BLOCK.has(e.code)) e.preventDefault();
     sound.ensure();
@@ -210,13 +210,13 @@
     sound.ensure();
     try { canvas.focus(); } catch (_) {}
     if (state === "play") {
-      keys.add("KeyX");
+      keys.add("KeyF");
       touchFire = true;
     } else if (state === "title" || state === "clear" || state === "over" || state === "win") {
       pressed.add("Enter");
     }
   });
-  const dropTouchFire = () => { if (touchFire) { keys.delete("KeyX"); touchFire = false; } };
+  const dropTouchFire = () => { if (touchFire) { keys.delete("KeyF"); touchFire = false; } };
   canvas.addEventListener("pointerup", dropTouchFire);
   canvas.addEventListener("pointercancel", dropTouchFire);
   canvas.addEventListener("pointerleave", dropTouchFire);
@@ -925,8 +925,8 @@
     const right = keys.has("KeyD") || keys.has("ArrowRight");
     const up = keys.has("KeyW") || keys.has("ArrowUp");
     const down = keys.has("KeyS") || keys.has("ArrowDown");
-    const shooting = keys.has("KeyX") || keys.has("KeyJ") || keys.has("Space");
-    const jumpPressed = take("KeyZ", "KeyK", "ShiftLeft", "ShiftRight");
+    const shooting = keys.has("KeyF");
+    const jumpPressed = take("Space");
 
     player.anim += dt;
     player.fire -= dt;
@@ -961,7 +961,7 @@
       sound.sfx("jump");
     }
     /* let go early and the jump is cut short — but never into a stub hop */
-    if (player.jumpHeld && !keys.has("KeyZ") && !keys.has("KeyK") && player.vy < -170) {
+    if (player.jumpHeld && !keys.has("Space") && player.vy < -170) {
       player.vy = -170;
       player.jumpHeld = false;
     }
@@ -1673,7 +1673,7 @@
     if (take("KeyM")) toggleSound();
 
     if (state === "title") {
-      if (inputLock <= 0 && take("Enter", "Space", "KeyX", "KeyJ", "KeyZ")) startRun(0);
+      if (inputLock <= 0 && take("Enter", "Space", "KeyF")) startRun(0);
       return;
     }
 
@@ -1699,12 +1699,12 @@
 
     if (state === "clear") {
       updateParticles(dt);
-      if (inputLock <= 0 && take("Enter", "Space", "KeyX", "KeyJ", "KeyZ")) goNext();
+      if (inputLock <= 0 && take("Enter", "Space", "KeyF")) goNext();
       return;
     }
 
     if (state === "over" || state === "win") {
-      if (inputLock <= 0 && take("Enter", "Space", "KeyX", "KeyJ", "KeyZ")) {
+      if (inputLock <= 0 && take("Enter", "Space", "KeyF")) {
         if (state === "win") { state = "title"; inputLock = 0.4; }
         else startRun(0);
       }
@@ -2347,7 +2347,7 @@
     if (blink(1.8)) {
       text("PRESS FIRE  ·  TAP TO START", W / 2, 108, "#ffe072", "center", 9);
     }
-    text("Z JUMP · X FIRE · W AIM UP · S PRONE · P PAUSE", W / 2, 122, "#7f93a6", "center", 5.5);
+    text("SPACE JUMP · F FIRE · W AIM UP · S PRONE · P PAUSE", W / 2, 122, "#7f93a6", "center", 5.5);
   }
 
   function drawPause() {

@@ -574,7 +574,7 @@
     if (take("KeyM")) toggleSound();
 
     if (state === "title") {
-      if (inputLock <= 0 && take("Enter", "Space", "KeyX", "KeyJ", "KeyZ")) startRun(0);
+      if (inputLock <= 0 && take("Enter", "Space", "KeyF")) startRun(0);
       return;
     }
 
@@ -600,12 +600,12 @@
 
     if (state === "clear") {
       updateParticles(dt);
-      if (inputLock <= 0 && take("Enter", "Space", "KeyX", "KeyJ", "KeyZ")) goNext();
+      if (inputLock <= 0 && take("Enter", "Space", "KeyF")) goNext();
       return;
     }
 
     if (state === "over" || state === "win") {
-      if (inputLock <= 0 && take("Enter", "Space", "KeyX", "KeyJ", "KeyZ")) {
+      if (inputLock <= 0 && take("Enter", "Space", "KeyF")) {
         if (state === "win") { state = "title"; inputLock = 0.4; }
         else startRun(0);
       }

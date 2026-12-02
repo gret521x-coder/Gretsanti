@@ -634,7 +634,7 @@
     if (blink(1.8)) {
       text("PRESS FIRE  ·  TAP TO START", W / 2, 108, "#ffe072", "center", 9);
     }
-    text("Z JUMP · X FIRE · W AIM UP · S PRONE · P PAUSE", W / 2, 122, "#7f93a6", "center", 5.5);
+    text("SPACE JUMP · F FIRE · W AIM UP · S PRONE · P PAUSE", W / 2, 122, "#7f93a6", "center", 5.5);
   }
 
   function drawPause() {

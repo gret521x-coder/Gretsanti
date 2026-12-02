@@ -209,12 +209,12 @@ t('he runs when you hold a direction', () => {
 t('a held jump goes higher than a tapped one', () => {
   api.start(0); api.step(4);
   const g = api.position.y;
-  api.press('KeyZ'); api.step(2);
+  api.press('Space'); api.step(2);
   for (let i = 0; i < 24; i++) { api.step(1); }
   const held = g - api.position.y;
   api.clearKeys(); api.step(40);
   const g2 = api.position.y;
-  api.press('KeyZ'); api.step(2); api.release('KeyZ');
+  api.press('Space'); api.step(2); api.release('Space');
   for (let i = 0; i < 24; i++) api.step(1);
   const tapped = g2 - api.position.y;
   api.clearKeys(); api.step(30);
@@ -225,7 +225,7 @@ t('a held jump goes higher than a tapped one', () => {
 t('firing costs a round and puts a bullet in the air', () => {
   api.start(0); api.step(4);
   const before = api.info().bullets;
-  api.press('KeyX'); api.step(1);
+  api.press('KeyF'); api.step(1);
   const after = api.info().bullets;
   api.clearKeys();
   ok(after > before, 'bullets: ' + before + ' → ' + after);
@@ -237,7 +237,7 @@ t('the four guns behave like four guns', () => {
     api.setWeapon(kind);
     let n = 0;
     for (let i = 0; i < 60; i++) {
-      if (i % 6 === 0) api.press('KeyX');
+      if (i % 6 === 0) api.press('KeyF');
       const b0 = api.info().bullets;
       api.step(1);
       if (api.info().bullets > b0) n++;
@@ -397,8 +397,40 @@ t('the pause button pauses, and says it is paused', () => {
 
 t('the help line names the keys the game actually reads', () => {
   const help = d.getElementById('help').textContent.toUpperCase();
-  for (const k of ['Z', 'X']) ok(help.indexOf(k) >= 0, 'the ' + k + ' key is in the help line');
-  ok(/JUMP/i.test(help) && /FIRE/i.test(help), 'and what they do: ' + help.trim().slice(0, 80));
+  ok(/JUMP\s*SPACE/.test(help.replace(/\s+/g, ' ')), 'space is the jump key: ' + help.replace(/\s+/g, ' ').slice(0, 60));
+  ok(/FIRE\s*F\b/.test(help.replace(/\s+/g, ' ')), 'F is the fire key');
+  ok(!/\bZ\b|\bX\b/.test(help.replace(/\s+/g, ' ')), 'and the old Z / X are gone from it');
+  ok(/MOVE\s*←→/.test(help.replace(/\s+/g, ' ')), 'the arrows move');
+});
+
+t('the keyboard is Space to jump, F to fire, arrows to move', () => {
+  const ev = (type, code) => d.dispatchEvent(new W.window.KeyboardEvent(type, { code, key: code, bubbles: true }));
+  api.start(0); api.step(4);
+  /* F fires, and only F */
+  let fired = 0;
+  api.press('KeyF'); api.step(30); api.clearKeys();
+  fired = api.info().bullets;
+  ok(fired > 0, 'F puts rounds in the air: ' + fired);
+  const before = api.info().bullets;
+  api.press('KeyX'); api.step(30); api.clearKeys();
+  ok(api.info().bullets <= before + 1, 'X does not fire any more');
+  /* Space jumps, and only Space */
+  api.start(0); api.step(4);
+  const g = api.position.y;
+  api.press('Space'); api.step(14);
+  const lift = g - api.position.y;
+  api.clearKeys(); api.step(40);
+  ok(lift > 18, 'Space lifts him: ' + Math.round(lift) + ' px');
+  const g2 = api.position.y;
+  api.press('KeyZ'); api.step(14);
+  ok(g2 - api.position.y < 6, 'Z does nothing any more');
+  api.clearKeys(); api.step(30);
+  /* the pad and the canvas speak the same codes */
+  eq(d.querySelector('#pad [data-code="Space"]') !== null, true, 'the pad jump button sends Space');
+  eq(d.querySelector('#pad [data-code="KeyF"]') !== null, true, 'the pad fire button sends F');
+  const padX0 = api.position.x;
+  api.press('ArrowRight'); api.step(20); api.clearKeys();
+  ok(api.position.x > padX0, 'and the arrows still walk him right');
 });
 
 t('idle sits still: a thousand frames on each road does not throw', () => {

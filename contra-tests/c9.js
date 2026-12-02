@@ -175,7 +175,7 @@ ok('the title shows the ten-stage route', !!route&&route.querySelectorAll('span'
    route?route.querySelectorAll('span').length+' stops':'no .route');
 ok('and names every stage on it',
    !!route&&DEFS.every(function(sd){ return route.textContent.indexOf(sd.n)>=0; }));
-ok('the build tag names this revision', /r4/.test(d.getElementById('buildTag').textContent),
+ok('the build tag names this revision', /r5/.test(d.getElementById('buildTag').textContent),
    d.getElementById('buildTag').textContent);
 
 /* ---- nothing exploded ---- */

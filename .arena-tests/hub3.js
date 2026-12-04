@@ -40,13 +40,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
  const A=boot();
  await sleep(60);
  const tiles=[...A.d.querySelectorAll('.tile')];
- ok('six chairs on the hub', tiles.length===6, 'tiles='+tiles.length);
+ ok('seven chairs on the hub', tiles.length===7, 'tiles='+tiles.length);
  const names=tiles.map(t=>t.querySelector('.name').textContent);
  ok('Armstrong is still called Armstrong', names.includes('Armstrong'), names.join(' / '));
  ok('8 Ballers sits directly under Armstrong', names.indexOf('8 Ballers')===names.indexOf('Armstrong')+1, names.join(' / '));
- ok('hub tag is m18', /m18/.test(A.d.getElementById('deckBuild').textContent), A.d.getElementById('deckBuild').textContent);
+ ok('hub tag is m19', /m19/.test(A.d.getElementById('deckBuild').textContent), A.d.getElementById('deckBuild').textContent);
 ok('the fourth chair is Counter', /Counter/.test(A.d.getElementById('tile-counter').textContent) && !A.d.getElementById('tile-fortress'));
-ok('six chairs, none of them empty', A.d.querySelectorAll('.tile').length === 6 && A.d.querySelectorAll('.tile.tbd').length === 0);
+ok('seven chairs, none of them empty', A.d.querySelectorAll('.tile').length === 7 && A.d.querySelectorAll('.tile.tbd').length === 0);
+ok('the seventh is 2048', /2048/.test(A.d.getElementById('tile-game2048').textContent));
  ok('no deck swap against the older feed', /newest|just updated/.test(A.d.getElementById('deckState').textContent), A.d.getElementById('deckState').textContent);
  ok('gate asks for the password on load', A.d.getElementById('gate').classList.contains('open'));
 

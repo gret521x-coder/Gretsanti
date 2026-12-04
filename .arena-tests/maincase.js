@@ -33,6 +33,7 @@ function boot(page,opts){
         r=r||pick(MAIN+'/labs/chess.html',read('labs/chess.html'));
         r=r||pick(MAIN+'/labs/zuma.html',read('labs/zuma.html'));
         r=r||pick(MAIN+'/labs/counter.html',read('labs/counter.html'));
+        r=r||pick(MAIN+'/labs/2048.html',read('labs/2048.html'));
         r=r||pick(MAIN+'/labs/fortress.html',read('labs/fortress.html'));
       }
       if(!r && /^\.\//.test(url) && !opts.noLocal){
@@ -55,8 +56,8 @@ const names=doc=>[...doc.querySelectorAll('.tile .name')].map(n=>n.textContent.t
   ok('runner reads main\'s feed', A.hits[0]===MAIN+'/labs/pindutan-build.json', A.hits.slice(0,2).join(' , '));
   ok('runner opens main\'s hub', A.hits.some(h=>h===MAIN+'/pindutan.html'));
   const n1=names(A.d);
-  ok('six chairs', A.d.querySelectorAll('.tile').length===6, 'tiles='+A.d.querySelectorAll('.tile').length);
-  ok('hub reads m18', /m18/i.test(A.d.body.innerHTML));
+  ok('six chairs', A.d.querySelectorAll('.tile').length===7, 'tiles='+A.d.querySelectorAll('.tile').length);
+  ok('hub reads m19', /m19/i.test(A.d.body.innerHTML));
   ok('8 Ballers under Armstrong', n1.indexOf('8 Ballers')===n1.indexOf('Armstrong')+1, n1.join(' / '));
   ok('no errors', A.errors.length===0, A.errors.slice(0,2).join(' | '));
 
@@ -82,7 +83,7 @@ const names=doc=>[...doc.querySelectorAll('.tile .name')].map(n=>n.textContent.t
   /* 3. the hub opened on its own, hosted, nothing beside it */
   const C=boot('pindutan.html',{noLocal:true});
   await sleep(400);
-  ok('hub alone: six chairs', C.d.querySelectorAll('.tile').length===6, 'tiles='+C.d.querySelectorAll('.tile').length);
+  ok('hub alone: six chairs', C.d.querySelectorAll('.tile').length===7, 'tiles='+C.d.querySelectorAll('.tile').length);
   C.d.getElementById('pwInput').value='kupal'; C.d.getElementById('pwBtn').click();
   await sleep(250);
   C.d.getElementById('tile-ballers').click();
@@ -112,7 +113,7 @@ const names=doc=>[...doc.querySelectorAll('.tile .name')].map(n=>n.textContent.t
 
   /* 6. every chair the feed names is a whole file that is actually there */
   const feed=JSON.parse(read('labs/pindutan-build.json'));
-  const chairs={arena:'build',chess:'chessBuild',three:'threeBuild',counter:'counterBuild',armstrong:'armstrongBuild',ballers:'ballersBuild'};
+  const chairs={arena:'build',chess:'chessBuild',three:'threeBuild',counter:'counterBuild',armstrong:'armstrongBuild',ballers:'ballersBuild',game2048:'game2048Build'};
   for(const [urlField,buildField] of Object.entries(chairs)){
     const url=String(feed[urlField]||''), tag=String(feed[buildField]||'');
     const path=url.replace(MAIN+'/','');
@@ -120,7 +121,7 @@ const names=doc=>[...doc.querySelectorAll('.tile .name')].map(n=>n.textContent.t
     const size=there?fs.statSync(ROOT+'/'+path).size:0;
     ok('feed chair '+urlField+' → '+path+' ('+tag+')', there && size>20000 && tag.length>0, size+' B');
   }
-  ok('feed says menuBuild m18', feed.menuBuild==='m18', feed.menuBuild);
+  ok('feed says menuBuild m19', feed.menuBuild==='m19', feed.menuBuild);
 
   console.log(fails===0?'ALL GOOD':fails+' FAILURES');
   process.exit(fails?1:0);

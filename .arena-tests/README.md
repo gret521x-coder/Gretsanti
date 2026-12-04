@@ -12,9 +12,10 @@
 | `node t6.js` | 50 full matches, both sides can win |
 | `node hub2.js` | launcher cards: Armstrong + 8 Ballers, fresh and saved grids |
 | `node shot.js` | renders `/tmp/pool-aim.png` + `/tmp/pool-after.png` for a visual check |
-| `node hub3.js` | hub m18: six tiles, the fourth is Counter (Fortress gone), feed fallback, both new chairs open, wrong password refused |
-| `node chain.js` | the shipped wiring: feed names six chairs on main, hub m18 reads it, runner opens it, six whole game files, counter carries its marker, the retired fortress keeps its fields |
-| `node maincase.js` | main as the only source: runner → six chairs, 8 Ballers, Armstrong and Counter from main, gate, folder-first |
+| `node hub3.js` | hub m19: seven tiles, the fourth is Counter (Fortress gone), the seventh is 2048, feed fallback, the new chairs open, wrong password refused |
+| `node chain.js` | the shipped wiring: feed names seven chairs on main, hub m19 reads it, runner opens it, seven whole game files, counter and 2048 carry their markers, the retired fortress keeps its fields |
+| `node maincase.js` | main as the only source: runner → seven chairs, 2048, 8 Ballers, Armstrong and Counter from main, gate, folder-first |
 | `node localrun.js` | `pindutan-run-local.html` → `./labs/pindutan-build.json` → `./pindutan.html` |
+| `node 2048.js` | the seventh chair: the merge rule, spawn, win/game over, undo, 3/4/5 sizes, the store across a reload, keys, swipes and the input lock, 500-move fuzz |
 | `node counter.js` | Counter's own 46 checks, run from the game's source beside it (`labs/counter-src/test.js`) |
 | `node probe-arm.js` / `probe-hosted.js` | one-off looks: Armstrong's title, and the hub with no files beside it |

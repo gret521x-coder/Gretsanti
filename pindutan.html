@@ -192,7 +192,7 @@
     <div class="mark">Alpha</div>
     <div class="sub">the game hub · pick a game</div>
     <button class="strip" id="strip" title="Tap to look for a newer hub">
-      <span id="deckBuild">hub m18</span> · <span id="deckState">checking…</span> · arena <b id="arenaBuild">—</b>
+      <span id="deckBuild">hub m19</span> · <span id="deckState">checking…</span> · arena <b id="arenaBuild">—</b>
     </button>
 
     <div class="bar"><i id="bar"></i></div>
@@ -314,16 +314,43 @@
       <span class="go" id="ballersGo">▶ Play</span>
     </button>
 
+    <button class="tile live" id="tile-game2048">
+      <span class="thumb" aria-hidden="true">
+        <svg viewBox="0 0 24 24" role="presentation">
+          <rect class="b2" x="3"  y="3"  width="18" height="18" rx="2" />
+          <rect class="b1" x="5"  y="5"  width="6"  height="6" rx="1" />
+          <rect class="b3" x="13" y="5"  width="6"  height="6" rx="1" />
+          <rect class="b3" x="5"  y="13" width="6"  height="6" rx="1" />
+          <rect class="b1" x="13" y="13" width="6"  height="6" rx="1" />
+        </svg>
+      </span>
+      <span class="body">
+        <span class="name">2048</span>
+        <span class="desc">the sliding tile puzzle — slide, merge, keep doubling until 2048 lands, then chase
+            the dark-and-gold tiles; 3×3, 4×4 or 5×5, undo, and a dark mode</span>
+        <span class="meta"><span>SLIDE &amp; MERGE</span><span>3 SIZES</span><span>UNDO</span><span>DARK</span></span>
+      </span>
+      <span class="go" id="game2048Go">▶ Play</span>
+    </button>
+
     <section class="panelbox">
       <h2>What changed</h2>
       <h3><span class="day">TODAY</span></h3>
       <ul>
+        <li><b>The seventh chair opened: 2048.</b> The sliding tile puzzle, built from scratch in one
+            file — a 4×4 board to start, or 3×3 and 5×5 with a best score of their own, one merge per
+            tile per turn (a row of four 2s becomes two 4s, never an 8), 2048 itself the win and
+            4096-and-up in dark gold for whoever keeps going. Tiles glide on <b>transform</b>, so
+            nothing teleports; new tiles grow in and merged ones bounce. <b>Undo</b> goes five moves
+            back (<b>Z</b>), <b>arrows</b> or <b>W A S D</b> or a swipe move the board, and the sound is
+            made by oscillators — no files. The theme, the board, the score and each size's best are
+            kept on the device, so a reload lands where you left off.</li>
         <li><b>The fourth chair is Counter now.</b> A Contra-style run and gun took Fortress's seat: four
             missions — <b>beachhead</b>, <b>cinder foundry</b>, <b>verdant ruins</b>, <b>omega citadel</b> — a
             boss at the end of every road, and a weapon pod drifting over each stretch of it. Everything is
             drawn on a 320×180 screen except the four painted backdrops, which travel inside the file, so the
             game looks the same offline, in a blob, or straight off main. Fortress has not been deleted: the
-            file is still on main, it just is not one of the six chairs.</li>
+            file is still on main, it just is not one of the seven chairs.</li>
         <li><b>The hub names it the way it names the rest.</b> <b>counterBuild</b> in the feed, the file
             introduces itself as <b>counter c1</b>, and the hub refuses anything that is not a whole game
             carrying its own tag.</li>
@@ -477,12 +504,12 @@
       <p>If there is no signal, nothing breaks: the strip turns amber, the chairs still answer, and the chair
          that is built still opens the copy it already knows about.</p>
       <div class="rule"></div>
-      <p style="margin-top:10px;">One thing worth saying plainly: all six chairs are games now, in one file
+      <p style="margin-top:10px;">One thing worth saying plainly: all seven chairs are games now, in one file
          each — <b>labs/pindutan-v21.html</b> for the arena, <b>labs/chess.html</b> for chess,
          <b>labs/zuma.html</b> for Zumang, <b>labs/counter.html</b> for Counter,
-         <b>armstrong.html</b> for Armstrong and <b>8-ballers.html</b> for 8 Ballers (all images embedded
-         or drawn, so each one runs online with no extra files). Each one carries its own tag
-         (<b>v29</b>, <b>c6</b>, <b>m3</b>, <b>c1</b>, <b>a3</b>, <b>b1</b>), and the file above is the only
+         <b>armstrong.html</b> for Armstrong, <b>8-ballers.html</b> for 8 Ballers and <b>labs/2048.html</b>
+         for 2048 (all images embedded or drawn, so each one runs online with no extra files). Each one
+         carries its own tag (<b>v29</b>, <b>c6</b>, <b>m3</b>, <b>c1</b>, <b>a3</b>, <b>b1</b>, <b>g1</b>), and the file above is the only
          place those tags are compared. Rename a chair here and you rename it everywhere.</p>
     </section>
 
@@ -503,13 +530,14 @@
   var CHESS = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html";
   var ZUMANG = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/zuma.html";
   var COUNTER = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/counter.html";
+  var GAME2048 = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/2048.html";
   var ARMSTRONG = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/armstrong-standalone.html";
   var HUB = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
   /* the two newest chairs: the copy beside this page first, GitHub second */
   var ARMSTRONG_NEW = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/armstrong.html";
   var BALLERS = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/8-ballers.html";
   var MIN_BYTES = 20000;
-  var DECK = "m18";                /* this copy of the hub */
+  var DECK = "m19";                /* this copy of the hub */
   var DECK_APPLIED = "pindutan_deck_applied";   /* a hub that was just swapped in must not swap again */
   var MIN_DECK_BYTES = 3000;
 
@@ -527,6 +555,8 @@
   var threeGo = document.getElementById("threeGo");
   var counterTile = document.getElementById("tile-counter");
   var counterGo = document.getElementById("counterGo");
+  var game2048Tile = document.getElementById("tile-game2048");
+  var game2048Go = document.getElementById("game2048Go");
   var armTile = document.getElementById("tile-armstrong");
   var armGo = document.getElementById("armstrongGo");
   var ballTile = document.getElementById("tile-ballers");
@@ -711,6 +741,10 @@
     openGame({ tile: counterTile, go: counterGo, label: "counter", buildField: "counterBuild", urlField: "counter",
       fallback: COUNTER, marker: "COUNTER-APP" });
   }
+  function open2048() {
+    openGame({ tile: game2048Tile, go: game2048Go, label: "2048", buildField: "game2048Build",
+      urlField: "game2048", fallback: GAME2048, marker: "2048-APP" });
+  }
   function openArmstrong() {
     openGame({ tile: armTile, go: armGo, label: "armstrong", marker: "Kingdom Rush",
       local: "./armstrong.html", buildField: "armstrongBuild", urlField: "armstrong",
@@ -728,6 +762,7 @@
   counterTile.addEventListener("click", openCounter);
   armTile.addEventListener("click", openArmstrong);
   ballTile.addEventListener("click", openBallers);
+  game2048Tile.addEventListener("click", open2048);
 
   /* any chair still waiting for its game */
   Array.prototype.forEach.call(document.querySelectorAll(".tile.tbd"), function (el) {

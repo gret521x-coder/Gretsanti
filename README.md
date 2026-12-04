@@ -80,6 +80,15 @@ read:
 - **Armstrong's hidden Cancel** threw when clicked with no game running (`state.meta` on null). Unreachable
   behind `display:none`, and guarded now anyway.
 
+| | |
+| --- | --- |
+| ![8 Ballers, racked](labs/assets/pool-rack.jpg) | ![Zumang](labs/assets/zumang-board.jpg) |
+| **8 Ballers** — the fifteen in a proper triangle, the 8 in the middle of the third row, a 0.4px clearance on the tightest pair | **Zumang** — the chain on its groove, the frog cannon loaded, every marble riding the curve |
+| ![KONTRA, stage one](labs/assets/kontra-stage.jpg) | |
+| **KONTRA** — stage 1 of 10, both players on the shelf, the water gap on the right | |
+
+These are frames the harness above actually rendered — not mock-ups.
+
 Everything still passes: `2048` 40, `chain`/`hub2`/`hub3`/`maincase`/`localrun` green, Counter's nine suites
 green, the hub suite 286 and the launcher suite 35.
 

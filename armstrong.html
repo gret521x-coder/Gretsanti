@@ -8,6 +8,7 @@
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
+      overscroll-behavior: none;
       background: radial-gradient(circle at center, #211810 0%, #0b0805 100%);
       overflow: hidden;
       font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
@@ -526,7 +527,7 @@
             <button id="importBtn" class="kr-wood-btn">⬆ Import Save</button>
           </div>
           <textarea id="saveBox" class="save-box" placeholder="Paste a save here, then tap Import" spellcheck="false"></textarea>
-          <div class="title-foot">Fan build • single HTML file • no install</div>
+          <div class="title-foot">Fan build · <b id="buildTag">a4</b> • single HTML file • no install</div>
         </div>
       </div>
 
@@ -925,6 +926,9 @@
           try {
             if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
             if (!actx) return;
+            /* Safari starts the context suspended: a sound asked for outside the first
+               tap is silently dropped unless it is woken here */
+            if (actx.state === 'suspended' && actx.resume) { const p = actx.resume(); if (p && p.catch) p.catch(() => {}); }
             const o = actx.createOscillator(), g = actx.createGain();
             o.frequency.value = key === 'win' ? 660 : 380;
             g.gain.setValueAtTime(0.08, actx.currentTime);
@@ -3251,7 +3255,10 @@
 
       // Bindings
       $('callWaveBtn').addEventListener('click', startNextWave);
-      $('cancelModeBtn').addEventListener('click', () => { setMode(null); showInfo(state.meta.name, 'Action cancelled.'); });
+      $('cancelModeBtn').addEventListener('click', () => {
+        setMode(null);
+        if (state && state.meta) showInfo(state.meta.name, 'Action cancelled.');   /* never with no game running */
+      });
       $('speedBtn').addEventListener('click', () => { speedMult = speedMult === 1 ? 2 : 1; $('speedBtn').textContent = `⏩ ${speedMult}x`; $('speedBtn').classList.toggle('active', speedMult === 2); });
       $('soundBtn').addEventListener('click', () => {
         const m = AudioSys.toggle();
@@ -3366,6 +3373,7 @@
       requestAnimationFrame(loop);      // game loop runs before the atlas is ready
       // music starts on the first user gesture (browser autoplay policy)
       document.addEventListener('pointerdown', function once() {
+        try { if (actx && actx.state === 'suspended' && actx.resume) actx.resume(); } catch (_) {}
         AudioSys.playMusic(state ? 'theme' : 'map');
         document.removeEventListener('pointerdown', once);
       });

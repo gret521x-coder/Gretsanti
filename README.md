@@ -28,7 +28,7 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | `pindutan.html` | 44 KB | **The game hub — Alpha** — the page the first runner opens: **the password gate**, then seven chairs, all seven live (Pindutan, Chess, Zumang, Counter, Armstrong, 8 Ballers, 2048), what changed and a short about-this-page. Holds no game code, keeps itself current from `menuBuild`; its chairs load `feed.arena`, `feed.chess`, `feed.three`, `feed.counter`, `feed.armstrong`, `feed.ballers` and `feed.game2048` |
 | `labs/zuma.html` | 108 KB | **Zumang, game three** — a zuma-style marble shooter on a carved stone board: a jade frog idol flanked by two gold sunbursts aims at your pointer (or your finger) and fires on click or **Space**, a chain that inserts where the marble lands, 3+ of a colour pops, a cut chain **pulls its back half up** to the front and chains the reaction, power-up marbles (🌀 reverse, 🐌 slow, 💣 bomb), a shot that misses breaks on the wall instead of bouncing, rings blooming where a colour pops, a gold quota gauge and green life gems on an ornate bar over the board (score, lives, quota — no level plate), a gold skull at the end of the track, the levels a name has **finished** ticked ✓ in the grid so they can be picked again, **100 levels in ten temples, each with a board of its own** (spiral, serpent, corridor, rosette or ring, fixed by the level number) with the pace, colours and quota tightening, Web Audio sound made from oscillators, a nickname door, and a score kept **by name** on the device with a **solo** post to the ladder when there is a signal |
 | `labs/2048.html` | 41 KB | **2048, game seven** — the sliding tile puzzle in one file: a 4×4 board, or **3×3 and 5×5** with a best score of its own, **one merge per tile per turn** (four 2s make two 4s, never an 8), a 90/10 spawn of 2s and 4s, **2048 the win** with Keep Going, and 4096 and up in dark gold. Tiles glide on `transform`, new ones grow in, merged ones bounce, points float off the score. **Undo ×5** (or `Z`), arrows / W A S D / swipes, sound made by oscillators with a mute, dark mode, and the board, score and bests kept in `localStorage`. Tag **g1**, marker `2048-APP` |
-| `labs/counter.html` | 212 KB | **Counter — the last road, game four** — a Contra-style run and gun on a 320×180 screen, crisp at any size because the canvas is scaled by whole pixels. **Four missions** — the beachhead, the cinder foundry, the verdant ruins and the omega citadel — 2600 to 3100 px of road each, ending in a **boss arena exactly 320 px long** and a boss that owns it (Dock Sentinel, Steel Mauler, Canopy Stalker, Omega Core; 46 to 92 HP, a faster second phase at half health). **Run, jump, and shoot up** — coyote time 0.1 s and a jump buffer of 0.12 s so the input never feels stiff, prone and aim-up, five hit points and three lives. **Four weapons** drift in pods over the road (rifle, machine gun, five-way spread, piercing laser), health pods heal two, and the shelves are generated so a **turret** sits on every third one. Enemies are grunts, turrets, drones and brutes; anything that falls in a pit stays there. Scoring: grunts 200, turrets 250, drones 220, brutes 450, pods 150, pickups 250, bosses 5000, plus a time bonus on the tally; `localStorage counter_hi` keeps the best. **Everything but the four painted backdrops is drawn by code** — the soldier, the guns, the bosses, the HUD, the title and the tally screens — and the backdrops travel **inside the page as data URIs**, so the file plays the same offline, from a blob, or straight off main. Web Audio sound made from oscillators (music per mission, no files), keyboard and touch pad. Build tag **c1**, opened from `counter`/`counterBuild`. Artwork lives in `labs/art/` and the source chunks in `labs/counter-src/` |
+| `labs/counter.html` | 149 KB | **KONTRA — Jungle Strike, game four** (the r8 rebuild of Counter) — a Contra-style run and gun on a 320×180 screen, crisp at any size because the canvas is scaled by whole pixels. **Four missions** — the beachhead, the cinder foundry, the verdant ruins and the omega citadel — 2600 to 3100 px of road each, ending in a **boss arena exactly 320 px long** and a boss that owns it (Dock Sentinel, Steel Mauler, Canopy Stalker, Omega Core; 46 to 92 HP, a faster second phase at half health). **Run, jump, and shoot up** — coyote time 0.1 s and a jump buffer of 0.12 s so the input never feels stiff, prone and aim-up, five hit points and three lives. **Four weapons** drift in pods over the road (rifle, machine gun, five-way spread, piercing laser), health pods heal two, and the shelves are generated so a **turret** sits on every third one. Enemies are grunts, turrets, drones and brutes; anything that falls in a pit stays there. Scoring: grunts 200, turrets 250, drones 220, brutes 450, pods 150, pickups 250, bosses 5000, plus a time bonus on the tally; `localStorage counter_hi` keeps the best. **Everything but the four painted backdrops is drawn by code** — the soldier, the guns, the bosses, the HUD, the title and the tally screens — and the backdrops travel **inside the page as data URIs**, so the file plays the same offline, from a blob, or straight off main. Web Audio sound made from oscillators (music per mission, no files), keyboard and touch pad. Build tag **c1**, opened from `counter`/`counterBuild`. Artwork lives in `labs/art/` and the source chunks in `labs/counter-src/` |
 | `labs/art/` | 100 KB | The four painted plates the counter reads — `beachhead.png`, `foundry.png`, `ruins.png`, `citadel.png`, 320×180 in 32 colours, cut from 1376×768 paintings. `labs/counter-src/build.py` inlines them as data URIs, so the game itself carries no path to this folder |
 | `labs/counter-src/` | 48 KB | The counter's source: `p1.js`–`p4.js` (input and sound, state and physics, enemies and bosses, renderer and test handle), `build.py` to put them back into `labs/counter.html`, and `test.js` — 46 checks on `jsdom` alone |
 | `labs/fortress.html` | 60 KB | **Fortress** — retired from the hub when Counter took the fourth chair, but the file is still here and still plays — pixel-orc tower defence (TDv11, the Royal Knight build): a 15x10 tile board, **nine towers** (Archer, Cannon, Frost, Sniper, Poison, Tesla, Laser, Mortar, and a Bank that pays 8 gold every 4s), **eighteen monsters** — thirteen orcs, bats, gargoyles, wyverns, a warlord and a sky warlord, plus five classic archetypes (Goblin Sapper, Shielded Vanguard, Siege Ram, Dark Necromancer, Sky Harpy). Some **fly** straight over the walls, and the Cannon and the Mortar cannot touch them; shields eat steel and let magic through, the ram's armour eats steel and not fire. **The Royal Knight** is playable: tap him, tap the board, he holds the road; Royal Aura fires nearby towers 18% faster and Shield Bash stuns around him on a 12s button. It opens on a **boot screen** that caches `TD/resources/assets.json` behind a progress bar, and every sprite keeps a character-grid fallback, so a missing PNG is invisible. **Five maps** (Forest Trail, Serpent Pass, Swamp Loop, Frozen Canyon, Ashen Fortress) swap every five waves, refunding 60% of any tower the new road swallows; after wave 20 the stage loops at **+50%**. Tap a tower to upgrade (+35% dmg, +10% range a level), shift-tap to sell for 60%. Menu flashes, projectile trails, death bursts, floating damage numbers and a wave preview. Locked to 60 fps. **Every one of the 41 slots takes a PNG** — towers, the knight, the HUD portrait and a **painted background per map** included; the first map and the boot screen already wear one (`TD/images/maps/forest_trail.png`, 720×480), and the HUD shows a real knight portrait — and `TD/tools/install-sprite.js` refuses a picture with the wrong shape or no alpha before it ships. Build tag **f5**; the feed still names it `fortress`/`fortressBuild` |
@@ -49,12 +49,46 @@ from there. The repository is public, which is what lets a hosted page read a bu
 
 ## Latest changes
 
+**A phone pass over the six chairs — nine bugs, all of them real on a handset.** The audit walked every page
+with a real `@napi-rs/canvas` behind it, so the games were rendered frame by frame and looked at, not just
+read:
+
+- **Sound on Safari.** Counter, 8 Ballers and Armstrong created their `AudioContext` and never woke it. iOS
+  hands it back **suspended** until a gesture resumes it, so the game ran perfectly and made no noise — while
+  every node quietly played into a dead context. All three now resume a suspended context, Armstrong on the
+  first tap as well as on every sound.
+- **Pull-to-refresh mid-run.** Only the arena set `overscroll-behavior`. On Android Chrome a downward swipe at
+  the top of the page can reload the tab and throw the run away; every full-screen page sets it now — chess,
+  Zumang, KONTRA, Armstrong, 8 Ballers and 2048.
+- **The home bar ate the buttons.** Counter, Zumang and 2048 ask for `viewport-fit=cover`, then pinned their
+  bottom rows to a flat `12px` — under an iPhone's home indicator, where taps go to the system. The pad, the
+  invite card, 2048's footer and Zumang's shell now add `env(safe-area-inset-bottom)`.
+- **Long-press on the pool table** raised the iOS call-out/selection over the felt — 8 Ballers had no
+  `user-select`/`touch-callout` rule at all. Both are off now, except in the nickname field where a name has
+  to stay selectable.
+- **The launcher's last card** sat under iOS Safari's toolbar: `index.html` sized itself with `100vh`, which
+  is taller than the visible page. It is `100dvh` now, with the old `100vh` line kept underneath.
+- **8 Ballers and Armstrong never stamped their build.** The feed advertised `b1`/`a3` and neither page said
+  so anywhere, unlike every other chair. Both carry it now (`b2`, `a4`), on the header and the title screen.
+- **The kit shipped a suite that could only crash.** `.arena-tests/counter.js` pointed at
+  `labs/counter-src/test.js`, which is the *older* Counter's source and no longer boots against the page that
+  ships — so that suite failed on `main` before and after anything here. It now runs the nine suites that
+  match the game (t7–t15). And `labs/counter-src/build.py` would have **spliced the old engine over the
+  shipped page**; it refuses to build when the page is the newer KONTRA engine.
+- **2048's small controls** were 31px tall for a fingertip. Under `pointer: coarse` the size buttons grow
+  downwards (same width, so the header still fits 320px) and the footer link gets a 40px target.
+- **Armstrong's hidden Cancel** threw when clicked with no game running (`state.meta` on null). Unreachable
+  behind `display:none`, and guarded now anyway.
+
+Everything still passes: `2048` 40, `chain`/`hub2`/`hub3`/`maincase`/`localrun` green, Counter's nine suites
+green, the hub suite 286 and the launcher suite 35.
+
 **"◀ ALPHA" lands on Alpha, not on its source.** Every way back to the hub used to be a plain link to the
 hub's raw address — and `raw.githubusercontent.com` serves HTML as plain text, so the tap showed the menu's
 source. Now the games hand the page over instead: they fetch Alpha (the file next door first, so a folder
 copy still works, then `main`), check it is really the hub — `HUB-MENU` marker, a whole page, past the size
 floor — and `document.write` it, exactly the way the hub opens a chair. The three places that had it are
-fixed: **2048**'s ◀ ALPHA (**g2**), the retired **`counter-legacy.html`**, and the arena's **open the deck ↗**
+fixed: **2048**'s ◀ ALPHA (**g2**, now **g3**), the retired **`counter-legacy.html`**, and the arena's **open the deck ↗**
 (**v35**). No answer from the host, and each says so in words — nothing is ever opened as raw text again.
 
 **The seventh chair is 2048.** A new tile sits under 8 Ballers: the sliding tile puzzle, built from
@@ -62,7 +96,7 @@ scratch in `labs/2048.html` and wired the way the other six are. The hub is **`m
 the feed carries it in its own fields:
 
 ```json
-"game2048": "…/main/labs/2048.html", "game2048Build": "g2", "menuBuild": "m19"
+"game2048": "…/main/labs/2048.html", "game2048Build": "g3", "menuBuild": "m19"
 ```
 
 The rules are the real ones: one merge per tile per turn, so `[2,2,2,2]` becomes `[4,4]` and not `[8]` or
@@ -93,12 +127,12 @@ describes Counter below, and Fortress is kept as the retired build it now is.
 directly under **Armstrong**. `8-ballers.html` is real 8-ball pool — break, open table, solids or stripes,
 fouls with ball in hand, and the 8 only counts once your group is cleared; **1v1** hot-seat or the **CPU** at
 three levels, coins for wins, and a shop selling cues and tako (chalk) you keep on the device, plus a rack you
-can resume later. `armstrong.html` is the newer Kingdom Rush defence, `a3` — one file, every image embedded.
+can resume later. `armstrong.html` is the newer Kingdom Rush defence, `a4` — one file, every image embedded.
 The feed names both, so nothing else has to move:
 
 ```json
-"armstrong": "…/main/armstrong.html", "armstrongBuild": "a3",
-"ballers":   "…/main/8-ballers.html",  "ballersBuild":  "b1",  "menuBuild": "m17"
+"armstrong": "…/main/armstrong.html", "armstrongBuild": "a4",
+"ballers":   "…/main/8-ballers.html",  "ballersBuild":  "b2",  "menuBuild": "m17"
 ```
 
 Both new chairs look for the file **beside the hub** before they ask GitHub, so a folder copy plays with no
@@ -154,7 +188,7 @@ never goes stale. If the repo cannot be reached it says so, offers a retry and a
 
 ## 2048 — the seventh chair
 
-`labs/2048.html` is game seven, **41 KB**, tag **g2**, opened from `game2048`/`game2048Build` in the feed.
+`labs/2048.html` is game seven, **41 KB**, tag **g3**, opened from `game2048`/`game2048Build` in the feed.
 One file, no libraries and no pictures: four classes do the work — `StorageManager` (the `alpha2048.v1` key:
 theme, sound, size, best, and a board plus undo history per size), `SoundManager` (oscillators, a gain
 envelope, and nothing loaded from disk), `GameEngine` (the board, the merge rule, spawn, score, win, over,
@@ -184,10 +218,16 @@ beside it. The board is sized off the window (a square that fits the stage, up t
 
 ![Counter — the last road](labs/assets/counter-cover.png)
 
-`labs/counter.html` is game four: **Counter — the last road**, 212 KB, build tag **c1**, opened from
-`counter`/`counterBuild` in the feed. It is a Contra-style run and gun on a **320×180** screen — one soldier,
-one rifle, four roads, and a boss waiting at the end of each. The canvas is scaled by whole pixels, so it is
-crisp on a phone and crisp on a desktop instead of soft.
+`labs/counter.html` is game four, **KONTRA — Jungle Strike**, 149 KB, build tag **r8**, opened from
+`counter`/`counterBuild` in the feed. It is a Contra-style run and gun on a **480×270** screen: **ten stages**
+instead of four roads, a boss waiting at the end of each, one soldier or two on the same screen (TISOY and
+KALOY), and a single co-op lobby where **INVITE is the only door**. The canvas is scaled by whole pixels, so it
+is crisp on a phone and crisp on a desktop instead of soft.
+
+> Everything in the paragraphs below describes the **older four-road build (`c1`)** — the art, the physics and
+> the scoring carried over into the rebuild, but the campaign, the bosses and the handle have moved on. The
+> game's own suites (`.arena-tests/t7.js` … `t15.js`) are the description that is current, and the handle they
+> hold is `window.Kontra`.
 
 **The run.** Arrow keys or the pad move, **Z** jumps, **X** fires, **W** aims up, **S** goes prone, **P**
 pauses. Coyote time is 0.1 s and the jump is buffered 0.12 s, so a jump that is a frame early or a frame late
@@ -232,8 +272,10 @@ python3 labs/counter-src/build.py     # inlines the plates, rewrites labs/counte
 ```
 
 puts them back together. The build is deterministic — the same chunks and the same PNGs give byte-identical
-HTML — and it is what wrote the 212 KB file that ships. `labs/counter-src/test.js` holds the game's 46 checks
-(geometry of all four roads, the bosses, the guns, the deaths, the return) and runs on `jsdom` alone:
+HTML. **These chunks are the older build**: the page that ships is the KONTRA engine, which they do not have,
+so `build.py` now refuses to run rather than splice the old game over the new one. That is also why
+`labs/counter-src/test.js` no longer boots: it is the four-road suite. The current checks live in
+`.arena-tests/t7.js` … `t15.js` and run on `jsdom` alone:
 
 ```
 npm i -D jsdom && node labs/counter-src/test.js
@@ -264,7 +306,7 @@ grids are the art until a PNG lands, which is why a missing file can never blank
 `KDL_FORTRESS.spriteMode(key)` says `png` or `drawn`, and `TD_OVERHAUL_NOTES.md` has the prompt and
 the filename for all 36.
 
-`labs/zuma.html` is game three: **Zumang**, 108 KB, build tag **m3**, opened from `three`/`threeBuild` in the
+`labs/zuma.html` is game three: **Zumang**, 108 KB, build tag **m4**, opened from `three`/`threeBuild` in the
 same file. Its door is the same door chess has — a nickname, once, before the board — and the name it is given
 is the key to everything after it: the best score, the levels opened, the sound preference, all kept on the
 device under that name, and the run posted to the ladder as a **solo** score (a score, not a battle: it never
@@ -301,7 +343,7 @@ level can never open on an unplayable track. The quota is a share of the track r
 level plays the same on a phone and on a desktop, and losing a life brings the snake again from the start — the
 quota starts over with it, so a life lost can never leave an empty track that would count as a cleared level.
 
-`labs/chess.html` is game two: a complete chess app of its own, 96 KB, with its own build tag (`c6`) and its
+`labs/chess.html` is game two: a complete chess app of its own, 96 KB, with its own build tag (`c7`) and its
 own feed field, so it updates itself the same way the arena does. It reads `chessBuild`/`chess` from the same
 small build file, checks that the page it finds is whole and really calls itself that build, and opens it —
 `sessionStorage` stops a copy that was just swapped in from swapping again.
@@ -441,8 +483,8 @@ All suites run in Node with jsdom, no browser needed.
   their markers, the retired Fortress keeps its own fields), `maincase` 23 (main as the only source:
   runner → seven chairs, 2048, 8 Ballers, Armstrong and Counter fetched from `main`, the password gate, a
   folder copy opening the file next door first), `hub2` 22 (both launchers, fresh and saved grids), `hub3`
-  19 (seven tiles, the fourth is Counter, the seventh is 2048, Fortress gone), `localrun` 9, `counter` 46
-  (the game's own suite, run from `labs/counter-src/`), `2048` 40 (the puzzle's own suite: the merge rules,
+  19 (seven tiles, the fourth is Counter, the seventh is 2048, Fortress gone), `localrun` 9, `counter` (nine suites — the
+  game's own `t7`…`t15`, nineteen checks each on the frame, the stages, the guns and the co-op lobby), `2048` 40 (the puzzle's own suite: the merge rules,
   win and game over, undo, the three sizes, the store across a reload, keys, swipes and the input lock, a
   500-move fuzz, and the ALPHA hand-over — rendered in place with a line, a plain word with none), and 8 Ballers' own t1-t6 (136 checks × 5 runs)
 - **Launcher** — 70: every card resolves to the PHP host, `Aurora.html` found when `aurora-v4.html` is

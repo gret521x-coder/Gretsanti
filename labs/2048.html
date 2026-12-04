@@ -86,6 +86,8 @@
     font-weight: 600;
     -webkit-font-smoothing: antialiased;
     overflow: hidden;                 /* no page scroll, ever */
+    overscroll-behavior: none;        /* and no pull-to-refresh mid-game */
+    -webkit-touch-callout: none;
     transition: background 180ms ease, color 180ms ease;
   }
 
@@ -95,7 +97,8 @@
     display: flex;
     flex-direction: column;
     gap: clamp(6px, 1.6vmin, 12px);
-    padding: clamp(8px, 2vmin, 18px) clamp(10px, 3vw, 24px) clamp(6px, 1.6vmin, 14px);
+    padding: clamp(8px, 2vmin, 18px) clamp(10px, 3vw, 24px)
+             calc(clamp(6px, 1.6vmin, 14px) + env(safe-area-inset-bottom, 0px));
     max-width: 620px;
     margin: 0 auto;
   }
@@ -402,6 +405,13 @@
 
   .foot a:hover { text-decoration: underline; }
 
+  /* a fingertip is not a pointer: the small controls get a real target. The size
+     buttons only grow downwards, so the header keeps its 320px width. */
+  @media (pointer: coarse) {
+    .sizes button { padding-top: 11px; padding-bottom: 11px; }
+    .foot a { display: inline-flex; align-items: center; min-height: 40px; }
+  }
+
   .hubmsg { margin-left: 6px; color: var(--ink-soft); }
   .hubmsg.bad { color: #b4541f; }
   html[data-theme="dark"] .hubmsg.bad { color: #e8a06a; }
@@ -471,7 +481,7 @@
       <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
       &nbsp;·&nbsp; <kbd>Z</kbd> undo
     </div>
-    <div id="build">2048 <b id="buildTag">g2</b> · <a id="hubLink" href="../pindutan.html" title="Back to Alpha">◀ ALPHA</a><span id="hubMsg" class="hubmsg" hidden></span></div>
+    <div id="build">2048 <b id="buildTag">g3</b> · <a id="hubLink" href="../pindutan.html" title="Back to Alpha">◀ ALPHA</a><span id="hubMsg" class="hubmsg" hidden></span></div>
   </footer>
 </div>
 
@@ -479,7 +489,7 @@
 (function () {
   "use strict";
 
-  const BUILD = "g2";
+  const BUILD = "g3";
   /* the hub, as a page and as the feed that names it — the link above must land on the
      rendered menu, never on raw text, so it fetches the page and writes it in place */
   const HUB_RAW = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";

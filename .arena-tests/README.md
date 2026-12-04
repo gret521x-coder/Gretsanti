@@ -16,6 +16,6 @@
 | `node chain.js` | the shipped wiring: feed names seven chairs on main, hub m19 reads it, runner opens it, seven whole game files, counter and 2048 carry their markers, the retired fortress keeps its fields |
 | `node maincase.js` | main as the only source: runner → seven chairs, 2048, 8 Ballers, Armstrong and Counter from main, gate, folder-first |
 | `node localrun.js` | `pindutan-run-local.html` → `./labs/pindutan-build.json` → `./pindutan.html` |
-| `node 2048.js` | the seventh chair: the merge rule, spawn, win/game over, undo, 3/4/5 sizes, the store across a reload, keys, swipes, the input lock, 500-move fuzz, and ◀ ALPHA rendering the hub instead of its source |
-| `node counter.js` | Counter's own 46 checks, run from the game's source beside it (`labs/counter-src/test.js`) |
+| `node 2048.js` | the seventh chair: the merge rule, spawn, win/game over, undo, 3/4/5 sizes, the store across a reload, keys, swipes, the input lock, 500-move fuzz, ◀ ALPHA rendering the hub instead of its source, and the coarse-pointer targets |
+| `node counter.js` | Counter's own suites — runs `t7`…`t15` against the KONTRA page (the four-road suite in `labs/counter-src/`, and its build script, are the older build and no longer apply) |
 | `node probe-arm.js` / `probe-hosted.js` | one-off looks: Armstrong's title, and the hub with no files beside it |

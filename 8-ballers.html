@@ -11,11 +11,14 @@
     --text:#dff1f2; --dim:#7d949a;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;padding:0;min-height:100%;background:
+  html,body{margin:0;padding:0;min-height:100%;overscroll-behavior:none;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:
     radial-gradient(circle at 50% -10%, #123 0%, #070b0c 55%, #05080a 100%);
     color:var(--text);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;}
   a{color:var(--cyan);}
-  #app{max-width:1000px;margin:0 auto;padding:10px 12px 26px;}
+  /* a name is typed in the online sheet, so those boxes keep their selection */
+  input,textarea,select{-webkit-user-select:text;user-select:text;}
+  #app{max-width:1000px;margin:0 auto;padding:10px 12px calc(26px + env(safe-area-inset-bottom, 0px));}
   header{display:flex;align-items:center;gap:10px;justify-content:space-between;
     border:1px solid var(--line);background:linear-gradient(180deg,#0e181c,#0a1114);
     border-radius:12px;padding:8px 12px;margin-bottom:12px;}
@@ -146,7 +149,7 @@
 <body>
 <div id="app">
   <header>
-    <div class="brand">8 BALLERS<small>KDL BILLIARDS · 1V1 / VS CPU</small></div>
+    <div class="brand">8 BALLERS<small>KDL BILLIARDS · 1V1 / VS CPU · <b id="buildTag">b2</b></small></div>
     <div class="coinbar">🪙 <span id="coinsTop">0</span></div>
     <div class="navbtns">
       <button id="btnShopTop" type="button">SHOP</button>
@@ -1243,6 +1246,9 @@ function beep(freq,dur,type){
       if(!AC) return;
       actx=new AC();
     }
+    /* iOS hands it back suspended until a gesture wakes it — without this the balls
+       click into silence on Safari while every node still runs */
+    if(actx.state==='suspended'){ try{ actx.resume(); }catch(e){} }
     if(!actx||!actx.createOscillator) return;
     var o=actx.createOscillator(), g=actx.createGain();
     o.type=type||'sine'; o.frequency.value=freq;

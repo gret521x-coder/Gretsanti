@@ -29,13 +29,14 @@
     -webkit-font-smoothing: antialiased;
     display: flex; justify-content: center;
     overflow: hidden;
-    user-select: none; -webkit-user-select: none;
+    overscroll-behavior: none;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
 
   .shell {
     width: min(820px, 100%); height: 100%;
     display: flex; flex-direction: column;
-    padding: 6px 6px 8px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 6px calc(8px + env(safe-area-inset-bottom, 0px));
   }
 
   /* ---------------- the bar over the board ---------------- */
@@ -369,7 +370,7 @@
     <div class="gate-err" id="gateErr"></div>
     <div class="gate-note">Two characters or more. Your best score and the levels you have opened are kept
       under this name — on this device, and on the ladder when there is a signal.</div>
-    <div class="gate-build" id="gateBuild">zumang <b>m3</b></div>
+    <div class="gate-build" id="gateBuild">zumang <b>m4</b></div>
   </div>
 </div>
 
@@ -947,7 +948,7 @@
   var FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
   var LADDER_FALLBACK = "https://pindutan-ladder.pindutan-ladder1x.workers.dev/";
   var LB_KEY = atob("a2RsLXBpbmR1dGFuLWxiLTIwMjYtN2YzYQ==");
-  var BUILD = "m3";
+  var BUILD = "m4";
 
   var canvas = document.getElementById("stage");
   var ctx = canvas.getContext ? canvas.getContext("2d") : null;

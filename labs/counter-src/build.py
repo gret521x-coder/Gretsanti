@@ -36,6 +36,18 @@ if not old:
     raise SystemExit("no ART block in the chunks")
 script = script.replace(old.group(0), art_block)
 
+# ---- the page has moved on: never downgrade what ships ----
+# labs/counter.html now carries the KONTRA engine (ten stages, the co-op lobby).
+# These chunks are the older build; splicing them in would quietly replace the
+# game with it, so refuse before touching the file.
+current = re.search(r"<script>\n(.*?)\n</script>", html, re.S)
+if current and "window.Kontra" in current.group(1) and "window.Kontra" not in script:
+    raise SystemExit(
+        "refusing to build: labs/counter.html ships the KONTRA engine and these chunks "
+        "are the older build. Splicing them in would replace the shipped game with it. "
+        "Edit the page (or port the change into the chunks and the page together)."
+    )
+
 html, n = re.subn(r"<script>\n.*?\n</script>", lambda m: "<script>\n" + script + "\n</script>", html, flags=re.S)
 if n != 1:
     raise SystemExit("expected exactly one <script> block, found %d" % n)

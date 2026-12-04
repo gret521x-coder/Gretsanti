@@ -32,6 +32,7 @@
     font: 500 15px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     -webkit-font-smoothing: antialiased;
     display: flex; justify-content: center;
+    overscroll-behavior: none;
   }
   .grid, .horizon { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
   .grid {
@@ -315,7 +316,7 @@
       <div class="gate-err" id="gateErr"></div>
       <div class="gate-note">Two characters or more. This is the name the lobby shows and the name your
         opponent sees — set once, at the door.</div>
-      <div class="gate-build" id="gateBuild">chess <b>c6</b></div>
+      <div class="gate-build" id="gateBuild">chess <b>c7</b></div>
     </div>
   </div>
 
@@ -354,7 +355,7 @@
   <div class="shell">
     <header>
       <div class="mark">KDL CHESS</div>
-      <button class="strip" id="strip" title="This build">chess <b>c6</b> · complete rules · <b id="modeTag">vs CPU</b></button>
+      <button class="strip" id="strip" title="This build">chess <b>c7</b> · complete rules · <b id="modeTag">vs CPU</b></button>
     </header>
 
     <div class="boardwrap">
@@ -366,7 +367,7 @@
         <span class="clock" id="clockW">–:––</span><span class="clock dim" id="clockB">–:––</span>
       </div>
       <div class="subline" id="statusLine"></div>
-      <div class="subline dim" id="buildLine">chess <b>c6</b> · checking for a newer build…</div>
+      <div class="subline dim" id="buildLine">chess <b>c7</b> · checking for a newer build…</div>
 
       <div class="row" id="modeRow">
         <button data-mode="cpu" class="on">VS CPU</button>
@@ -2460,7 +2461,7 @@
      Same idea as the arena and the hub: this page reads one small file from the
      repo, and if the feed names a newer chess it opens that copy instead. No
      signal, no file, or half a download and it plays the copy it has. */
-  var CHESS_BUILD = "c6";
+  var CHESS_BUILD = "c7";
   var UPDATE_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
   var UPDATE_HTML = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html";
   var UPDATE_APPLIED = "kdl_chess_applied";

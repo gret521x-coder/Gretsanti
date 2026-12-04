@@ -24,9 +24,9 @@
     --ui:1; --hud:1; --pad:1; --game:1;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{height:100%;margin:0;background:#05070a;overflow:hidden;
+  html,body{height:100%;margin:0;background:#05070a;overflow:hidden;overscroll-behavior:none;
     font-family:"Courier New",ui-monospace,SFMono-Regular,Menlo,monospace;
-    color:#e8eef7;user-select:none;-webkit-user-select:none;}
+    color:#e8eef7;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
   #app{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
     background:radial-gradient(ellipse at 50% 0%,#101820 0%,#05070a 70%);}
   #stage{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;}
@@ -54,7 +54,7 @@
   #toast.on{opacity:1;}
   /* ---------- touch ---------- */
   #touch{position:absolute;pointer-events:none;}
-  #touch .cluster{position:absolute;bottom:12px;left:0;right:0;display:flex;gap:10px;
+  #touch .cluster{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom, 0px));left:0;right:0;display:flex;gap:10px;
     align-items:flex-end;justify-content:space-between;padding:0 12px;}
   #touch.duo .cluster{right:auto;justify-content:flex-start;}
   #touch.duo .cluster.right{left:auto;right:0;}
@@ -73,7 +73,7 @@
     padding:0;}
   .acts .tbtn{width:calc(72px * var(--pad));height:calc(50px * var(--pad));font-size:calc(13px * var(--pad));
     letter-spacing:.08em;}
-  #touch .cluster{padding:0 calc(12px * var(--pad));gap:calc(10px * var(--pad));bottom:calc(12px * var(--pad));}
+  #touch .cluster{padding:0 calc(12px * var(--pad));gap:calc(10px * var(--pad));bottom:calc(12px * var(--pad) + env(safe-area-inset-bottom, 0px));}
   .tbtn:active,.tbtn.held{background:rgba(255,179,71,.34);border-color:var(--amber);color:#fff;}
   .acts .tbtn.fire{background:rgba(255,77,77,.22);border-color:rgba(255,77,77,.55);}
   .acts .tbtn.fire:active,.acts .tbtn.fire.held{background:rgba(255,77,77,.5);border-color:#ff8a8a;}
@@ -149,7 +149,7 @@
   .badge{display:inline-block;font-size:.77em;letter-spacing:.16em;color:#0a0d12;background:var(--amber);
     border-radius:.31em;padding:.08em .46em;margin-left:.62em;vertical-align:middle;}
   .credit{margin-top:.92em;font-size:.77em;color:#4e5f74;letter-spacing:.1em;}
-  #invite{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:none;
+  #invite{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);display:none;
     background:#141d28;border:1px solid var(--amber);border-radius:.92em;
     padding:.77em .92em;box-shadow:0 12px 30px #000a;align-items:center;gap:.77em;
     font-size:calc(12px * var(--ui));z-index:40;}
@@ -240,8 +240,12 @@ function now(){ return (window.performance&&performance.now)?performance.now():D
 /* ---------------- audio (no files, just oscillators) ---------------- */
 var AC=null, audioOn=true;
 function actx(){
-  if(AC) return AC;
-  try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; }
+  if(!AC){
+    try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; }
+  }
+  /* iOS hands the context back suspended until a real gesture wakes it: without
+     this the game is silent on Safari while the gain nodes quietly do nothing */
+  if(AC&&AC.state==='suspended'){ try{ AC.resume(); }catch(e){} }
   return AC;
 }
 function sfx(type){
@@ -293,7 +297,7 @@ var PAL_CORE={ K:'#080a0e', A:'#8d95a6', B:'#4a5260', C:'#c8d4e2', S:'#8a97a8', 
 
 /* hero body: 12 wide, 22 tall, feet on the last row. Arms are drawn
    separately so the gun can point anywhere. */
-var BUILD='r7 · one lobby · 10 stages · big ui';
+var BUILD='r8 · one lobby · 10 stages · big ui';
 var ART={};
 ART.hero_idle=[
  '....KKKK....',

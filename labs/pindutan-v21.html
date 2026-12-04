@@ -1697,9 +1697,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v33</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v34</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v33 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v34 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -1904,6 +1904,18 @@
         <span><b>Counter</b><small>run and gun — four missions, a boss at the end of every road</small></span>
         <span class="go">▶</span>
       </button>
+      <button class="game-chair" id="gameArmstrong">
+        <span><b>Armstrong</b><small>kingdom-rush tower defence — 28 towers, 4 heroes, 15 monsters</small></span>
+        <span class="go">▶</span>
+      </button>
+      <button class="game-chair" id="gameBallers">
+        <span><b>8 Ballers</b><small>8-ball pool — 1v1 hot-seat or the CPU, coins and cues</small></span>
+        <span class="go">▶</span>
+      </button>
+      <button class="game-chair" id="game2048">
+        <span><b>2048</b><small>slide and merge — 3×3, 4×4 or 5×5, undo, dark mode</small></span>
+        <span class="go">▶</span>
+      </button>
       <p class="note" id="gamesNote" hidden></p>
       <div class="notes-foot"><a id="deckLink" class="deck-link" href="#">open the deck ↗</a></div>
     </div>
@@ -2003,7 +2015,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v33";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v34";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const pageTimers = [];
     (function trackIntervals() {
@@ -6866,6 +6878,9 @@
     document.getElementById("gameChess").addEventListener("click", (e) => chairOpen("chess", e.currentTarget));
     document.getElementById("gameZumang").addEventListener("click", (e) => chairOpen("zumang", e.currentTarget));
     document.getElementById("gameCounter").addEventListener("click", (e) => chairOpen("counter", e.currentTarget));
+    document.getElementById("gameArmstrong").addEventListener("click", (e) => chairOpen("armstrong", e.currentTarget));
+    document.getElementById("gameBallers").addEventListener("click", (e) => chairOpen("ballers", e.currentTarget));
+    document.getElementById("game2048").addEventListener("click", (e) => chairOpen("game2048", e.currentTarget));
     try {
       const deckLink = document.getElementById("deckLink");
       if (deckLink) deckLink.href = DECK_URL;
@@ -7494,6 +7509,8 @@
     } catch (e) { }
 
     /* =========================================================
+       v34 — the Games sheet carries all seven chairs: Counter, Armstrong,
+       8 Ballers and 2048 joined it, so the sheet is the same list as the deck.
        v33 — the fourth chair is Counter now: a run and gun with four missions
        and a boss at the end of every road. Fortress keeps its file on main, but
        the chair is the soldier's.
@@ -7512,19 +7529,25 @@
        v22.8 — the arena is the second runner.
        The first runner opens this page, so the other chairs live here:
        a Games pill in the header lists them. Pindutan is the one you are
-       looking at; Chess, Zumang and Counter open from the same sheet, each
+       looking at; the other six open from the same sheet, each
        read out of the feed by its own field and checked before it runs.
        The deck page still exists for anyone who wants the menu on its own.
        ========================================================= */
 
-    /* the three chairs beside Pindutan, each with the field the feed names it by */
+    /* every chair beside Pindutan, each with the field the feed names it by */
     const CHAIRS = {
       chess: { field: "chess", build: "chessBuild", marker: "CHESS-APP", label: "chess",
         url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html" },
       zumang: { field: "three", build: "threeBuild", marker: "ZUMANG-APP", label: "zumang",
         url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/zuma.html" },
       counter: { field: "counter", build: "counterBuild", marker: "COUNTER-APP", label: "counter",
-        url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/counter.html" }
+        url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/counter.html" },
+      armstrong: { field: "armstrong", build: "armstrongBuild", marker: "Kingdom Rush", label: "armstrong",
+        url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/armstrong.html" },
+      ballers: { field: "ballers", build: "ballersBuild", marker: "8 BALLERS", label: "8 ballers",
+        url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/8-ballers.html" },
+      game2048: { field: "game2048", build: "game2048Build", marker: "2048-APP", label: "2048",
+        url: "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/2048.html" }
     };
 
     /* one tap opens the game the feed points at — the same check the deck makes */

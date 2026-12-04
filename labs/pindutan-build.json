@@ -9,7 +9,7 @@
   "fortress": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/fortress.html",
   "fortressBuild": "f5",
   "counter": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/counter.html",
-  "counterBuild": "c1",
+  "counterBuild": "r7",
   "armstrong": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/armstrong.html",
   "armstrongBuild": "a3",
   "ballers": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/8-ballers.html",
@@ -18,6 +18,6 @@
   "game2048Build": "g1",
   "menu": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html",
   "menuBuild": "m19",
-  "note": "main feed, ready to replace labs/pindutan-build.json. html/menu point at the seven-chair hub (m19), armstrong at the Kingdom Rush defence (a3), ballers at 8 Ballers (b1). arena/(build) Pindutan, chess/(chessBuild) Chess, three/(threeBuild) Zumang, fortress/(fortressBuild) the retired Fortress (still on main, no chair points at it now), counter/(counterBuild) Counter — the fourth chair, armstrong/(armstrongBuild) a3, ballers/(ballersBuild) b1, game2048/(game2048Build) 2048. menu/menuBuild keep the hub itself current. The hub asks for the password before any game opens. To publish a new build: upload it to main, then bump the matching tag here.",
+  "note": "main feed, ready to replace labs/pindutan-build.json. html/menu point at the seven-chair hub (m19), armstrong at the Kingdom Rush defence (a3), ballers at 8 Ballers (b1). arena/(build) Pindutan, chess/(chessBuild) Chess, three/(threeBuild) Zumang, fortress/(fortressBuild) the retired Fortress (still on main, no chair points at it now), counter/(counterBuild) KONTRA, the fourth chair (ten stages, build r7), armstrong/(armstrongBuild) a3, ballers/(ballersBuild) b1, game2048/(game2048Build) 2048. menu/menuBuild keep the hub itself current. The hub asks for the password before any game opens. To publish a new build: upload it to main, then bump the matching tag here.",
   "ladder": "https://pindutan-ladder.pindutan-ladder1x.workers.dev/"
 }

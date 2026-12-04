@@ -94,7 +94,7 @@
 </head>
 <body>
 <header id="bar">
-  <a id="hubLink" href="https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html" title="Back to Alpha">◀ ALPHA</a>
+  <a id="hubLink" href="../pindutan.html" title="Back to Alpha">◀ ALPHA</a>
   <div class="brand">COUNTER<span>the last road</span></div>
   <div class="acts">
     <button id="btnSound" class="on" title="Sound effects and music (M)">♪ ON</button>
@@ -134,6 +134,58 @@
 
 <div id="build">counter <b id="buildTag">c1</b> · four missions · <span id="hiTag">HI 0000000</span></div>
 
+<script>
+/* ◀ ALPHA — the hub has to arrive as a page, not as its source. Fetch it, check it is
+   really Alpha, and write it in place; a folder copy asks the file next door first. */
+(function () {
+  "use strict";
+  var RAW = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
+  var link = document.getElementById("hubLink");
+
+  function addresses() {
+    var list = [];
+    try {
+      var base = new URL(location.href);
+      base.hash = ""; base.search = "";
+      list.push(new URL("../pindutan.html", base).href, new URL("pindutan.html", base).href);
+    } catch (e) { }
+    list.push(RAW);
+    return list;
+  }
+
+  function getText(url) {
+    if (typeof fetch !== "function") return Promise.reject(new Error("no fetch"));
+    return fetch(url, { cache: "no-store" }).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.status) + " " + url);
+      return res.text();
+    });
+  }
+
+  function isAlpha(html) {
+    return typeof html === "string" && html.length > 20000 &&
+      html.indexOf("HUB-MENU") >= 0 && /<\/html>\s*$/i.test(html);
+  }
+
+  if (!link) return;
+  link.addEventListener("click", function (ev) {
+    ev.preventDefault();
+    if (link.dataset.busy === "1") return;
+    link.dataset.busy = "1";
+    var was = link.textContent;
+    link.textContent = "…";
+    var list = addresses();
+    var i = 0;
+    (function next() {
+      if (i >= list.length) { link.textContent = was; delete link.dataset.busy; link.title = "Alpha did not answer — try again"; return; }
+      var url = list[i++];
+      getText(url).then(function (html) {
+        if (!isAlpha(html)) return next();
+        document.open(); document.write(html); document.close();
+      }).catch(next);
+    })();
+  });
+})();
+</script>
 <script>
 "use strict";
 /* =====================================================================

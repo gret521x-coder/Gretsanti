@@ -15,7 +15,7 @@ const hub=read('pindutan.html');
 const runner=read('pindutan-run.html');
 
 /* the feed */
-ok('feed build is v34', feed.build==='v34', feed.build);
+ok('feed build is v35', feed.build==='v35', feed.build);
 ok('feed menuBuild is m19', feed.menuBuild==='m19', feed.menuBuild);
 const chairs=[['arena','build'],['chess','chessBuild'],['three','threeBuild'],
               ['counter','counterBuild'],['armstrong','armstrongBuild'],['ballers','ballersBuild'],
@@ -37,6 +37,10 @@ ok('the fourth chair is not fortress any more', hub.indexOf('id="tile-fortress"'
 ok('the hub opens counter from the feed', /counterBuild/.test(hub) && /COUNTER-APP/.test(hub));
 ok('the hub takes 2048 from the feed and checks its marker', /game2048Build/.test(hub) && /2048-APP/.test(hub));
 ok('and the feed points 2048 at a file that is here', fs.existsSync(ROOT+'/labs/2048.html'));
+const g2048 = read('labs/2048.html');
+ok('2048 opens Alpha by fetching it, not by linking its raw address',
+  /function openAlpha/.test(g2048) && !/id="hubLink" href="https:\/\/raw/.test(g2048));
+ok('the arena deck link does the same', /function openDeck/.test(read('labs/pindutan-v21.html')));
 ok('hub keeps the password gate', /targetHash/.test(hub) && /Wrong password/.test(hub) && /sha256/.test(hub));
 ok('hub can still update itself', /MIN_DECK_BYTES/.test(hub) && /pindutan_deck_applied/.test(hub));
 ok('hub is big enough to be whole', size('pindutan.html')>3000, size('pindutan.html')+' B');

@@ -1697,9 +1697,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v34</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v35</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v34 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v35 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2015,8 +2015,9 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v34";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v35";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
+    const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
     (function trackIntervals() {
       const si = window.setInterval;
@@ -6881,9 +6882,56 @@
     document.getElementById("gameArmstrong").addEventListener("click", (e) => chairOpen("armstrong", e.currentTarget));
     document.getElementById("gameBallers").addEventListener("click", (e) => chairOpen("ballers", e.currentTarget));
     document.getElementById("game2048").addEventListener("click", (e) => chairOpen("game2048", e.currentTarget));
+    /* open the deck the way a chair opens a game: fetch the page, check it is Alpha and
+       write it in place. A plain link to the hub's raw address shows its source. */
+    function deckAddresses() {
+      const list = [];
+      try {
+        const base = new URL(location.href);
+        base.hash = "";
+        base.search = "";
+        list.push(new URL("../pindutan.html", base).href, new URL("pindutan.html", base).href);
+      } catch (e) { }
+      list.push(DECK_URL);
+      return list;
+    }
+
+    async function openDeck(ev) {
+      if (ev) ev.preventDefault();
+      const link = document.getElementById("deckLink");
+      if (link && link.dataset.busy === "1") return false;
+      if (link) link.dataset.busy = "1";
+      gamesNote("Opening Alpha…");
+      let addresses = deckAddresses();
+      try {
+        const r = await fetch(DECK_FEED, { cache: "no-store" });
+        if (r && r.ok && typeof r.json === "function") {
+          const feed = await r.json();
+          const named = String((feed && (feed.menu || feed.html)) || "").trim();
+          if (named) addresses = [named].concat(addresses);
+        }
+      } catch (e) { }
+      for (const url of addresses) {
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res || !res.ok || typeof res.text !== "function") continue;
+          const text = await res.text();
+          if (!text || text.length < 20000 || text.indexOf("HUB-MENU") < 0 || !/<\/html>\s*$/i.test(text)) continue;
+          document.open(); document.write(text); document.close();
+          return true;
+        } catch (e) { }
+      }
+      if (link) delete link.dataset.busy;
+      gamesNote("Could not open Alpha. Check your signal and tap it again — nothing is lost.");
+      return false;
+    }
+
     try {
       const deckLink = document.getElementById("deckLink");
-      if (deckLink) deckLink.href = DECK_URL;
+      if (deckLink) {
+        deckLink.href = "../pindutan.html";
+        deckLink.addEventListener("click", openDeck);
+      }
     } catch (e) { }
 
 
@@ -7509,6 +7557,9 @@
     } catch (e) { }
 
     /* =========================================================
+       v35 — "open the deck" now hands the page over instead of pointing at the
+       hub's raw address: it fetches Alpha, checks it and writes it in place, so a
+       tap lands on the menu and never on its source. 2048's ◀ ALPHA does the same.
        v34 — the Games sheet carries all seven chairs: Counter, Armstrong,
        8 Ballers and 2048 joined it, so the sheet is the same list as the deck.
        v33 — the fourth chair is Counter now: a run and gun with four missions

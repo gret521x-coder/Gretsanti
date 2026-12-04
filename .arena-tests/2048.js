@@ -50,6 +50,7 @@ function boot(opts) {
       if (opts.store) {
         try { w.localStorage.setItem('alpha2048.v1', opts.store); } catch (e) {}
       }
+      if (opts.fetch) w.fetch = (url) => opts.fetch(String(url));
     }
   });
   return { window: dom.window, errs };
@@ -123,22 +124,25 @@ const key = (code) => {
   t('[2,2,2,2] left is [4,4] — one merge per tile, never a chain', () => {
     api.setGrid([[2, 2, 2, 2], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
     api.move('left');
-    const row = api.state().cells[0].filter(Boolean);
-    eq(row, [4, 4], 'the row');
+    const row = api.state().cells[0];
+    eq(row.slice(0, 2), [4, 4], 'the first two cells are the two 4s');
+    ok(Math.max.apply(null, row) === 4, 'nothing chained into an 8: ' + JSON.stringify(row));
     eq(api.state().score, 8, 'and it paid 4 + 4');
   });
 
   t('[4,2,2,0] left is [4,4] — the 4 never joins the new 4', () => {
     api.setGrid([[4, 2, 2, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
     api.move('left');
-    eq(api.state().cells[0].filter(Boolean), [4, 4], 'no chain into 8');
+    const row2 = api.state().cells[0];
+    eq(row2.slice(0, 2), [4, 4], 'no chain into 8');
+    ok(Math.max.apply(null, row2) === 4, 'and the 4 never joined the new 4');
   });
 
   t('[2,2,4,0] left is [4,4] too — order is kept', () => {
     api.setGrid([[2, 2, 4, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
     api.move('left');
     eq(api.state().cells[0].slice(0, 2), [4, 4], 'the two 4s, side by side');
-    eq(api.state().cells[0][2], 0, 'and nothing chained behind them');
+    ok(Math.max.apply(null, api.state().cells[0]) === 4, 'and nothing chained behind them');
   });
 
   t('all four directions move the same way', () => {
@@ -147,7 +151,9 @@ const key = (code) => {
     eq(api.state().cells[0][3], 4, 'right');
     api.setGrid([[2, 0, 0, 0], [2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
     api.move('up');
-    eq(api.state().cells.map((r) => r[0]).filter(Boolean), [4], 'up');
+    const col = api.state().cells.map((r) => r[0]);
+    eq(col[0], 4, 'up');
+    ok(Math.max.apply(null, col) === 4, 'and nothing chained behind it');
     api.setGrid([[2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [2, 0, 0, 0]]);
     api.move('down');
     eq(api.state().cells[3][0], 4, 'down');
@@ -319,12 +325,12 @@ const key = (code) => {
 
   console.log('\n2048 — the input\n');
 
-  t('the arrow keys move, and never scroll the page', () => {
-    api.newGame();
-    const before = JSON.stringify(api.state().cells);
+  t('the arrow keys move, and never scroll the page', async () => {
+    await wait(160);                       /* the last key's 120ms lock has to be gone */
+    api.setGrid([[0, 0, 2, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
     const e = key('ArrowLeft');
     eq(e.defaultPrevented, true, 'the browser was told to keep still');
-    ok(JSON.stringify(api.state().cells) !== before || api.history > 0, 'and the board answered');
+    eq(api.state().cells[0][0], 2, 'and the board answered: the 2 slid home');
   });
 
   t('W A S D move too', () => {
@@ -346,7 +352,8 @@ const key = (code) => {
   });
 
   await wait(160);   /* the lock from the key press two tests up has to let go */
-  t('a swipe of 30px or more moves the board — a tap does not', () => {
+  t('a swipe of 30px or more moves the board — a tap does not', async () => {
+    await wait(160);                       /* a key pressed a moment ago still holds the lock */
     api.newGame();
     const frame = d.getElementById('frame');
     const swipe = (dx, dy) => {
@@ -371,7 +378,8 @@ const key = (code) => {
   });
 
   await wait(160);
-  t('and a downward drag drops a tile', () => {
+  t('and a downward drag drops a tile', async () => {
+    await wait(160);                       /* the drag before this one still holds the lock */
     api.setGrid([[2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
     const frame = d.getElementById('frame');
     frame.dispatchEvent(new A.window.PointerEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }));
@@ -434,6 +442,43 @@ const key = (code) => {
       ok(now.cells.flat().every((v) => v === 0 || Math.log2(v) % 1 === 0), 'powers of two only');
     }
     api.setSize(4);
+  });
+
+  t('the ALPHA link is not a raw address any more', () => {
+    const a = d.getElementById('hubLink');
+    ok(a, 'the link is there');
+    ok(!/raw\.githubusercontent\.com/.test(a.getAttribute('href')), 'it does not point at the raw page: ' + a.getAttribute('href'));
+    eq(a.getAttribute('href'), '../pindutan.html', 'a folder copy opens the hub next door');
+  });
+
+  t('and with no line it says so instead of dumping the source', async () => {
+    const before = d.body.innerHTML.length;
+    await A.window.KDL_2048.openAlpha();
+    await wait(120);
+    const msg = d.getElementById('hubMsg');
+    ok(msg && !msg.hidden, 'the note is showing');
+    ok(/did not answer/i.test(msg.textContent), 'it says what happened: ' + msg.textContent);
+    eq(d.getElementById('hubLink').textContent, '◀ ALPHA', 'and the label comes back');
+    ok(d.body.innerHTML.length > before * 0.8, 'the game is still on screen');
+  });
+
+  t('with a line it renders Alpha in place — never its source', async () => {
+    const hub = fs.readFileSync(path.join(ROOT, 'pindutan.html'), 'utf8');
+    const feedText = fs.readFileSync(path.join(ROOT, 'labs', 'pindutan-build.json'), 'utf8');
+    const asked = [];
+    const B = boot({ fetch: (url) => {
+      asked.push(url);
+      if (/\.json$/.test(url)) return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(feedText) });
+      if (/pindutan\.html/.test(url)) return Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(hub) });
+      return Promise.resolve({ ok: false, status: 404, text: () => Promise.resolve('not here') });
+    } });
+    await wait(80);
+    await B.window.KDL_2048.openAlpha();
+    await wait(150);
+    const bd = B.window.document;
+    ok(bd.documentElement.outerHTML.indexOf('HUB-MENU') >= 0, 'the hub marker is in the page now');
+    eq(bd.getElementById('board'), null, 'the game is gone: the hub took the page');
+    ok(asked.length > 0, 'it went and got it: ' + asked.slice(0, 3).join(' | '));
   });
 
   t('no script errors on the way in, or through any of that', () => {

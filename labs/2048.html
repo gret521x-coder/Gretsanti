@@ -402,6 +402,10 @@
 
   .foot a:hover { text-decoration: underline; }
 
+  .hubmsg { margin-left: 6px; color: var(--ink-soft); }
+  .hubmsg.bad { color: #b4541f; }
+  html[data-theme="dark"] .hubmsg.bad { color: #e8a06a; }
+
   @media (max-width: 360px) {
     .tagline { display: none; }
     .scorebox { min-width: 58px; }
@@ -467,7 +471,7 @@
       <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
       &nbsp;·&nbsp; <kbd>Z</kbd> undo
     </div>
-    <div id="build">2048 <b id="buildTag">g1</b> · <a id="hubLink" href="https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html" title="Back to Alpha">◀ ALPHA</a></div>
+    <div id="build">2048 <b id="buildTag">g2</b> · <a id="hubLink" href="../pindutan.html" title="Back to Alpha">◀ ALPHA</a><span id="hubMsg" class="hubmsg" hidden></span></div>
   </footer>
 </div>
 
@@ -475,7 +479,11 @@
 (function () {
   "use strict";
 
-  const BUILD = "g1";
+  const BUILD = "g2";
+  /* the hub, as a page and as the feed that names it — the link above must land on the
+     rendered menu, never on raw text, so it fetches the page and writes it in place */
+  const HUB_RAW = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
+  const FEED_RAW = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
   const STORE_KEY = "alpha2048.v1";
   const SLIDE_MS = 120;
   const UNDO_DEPTH = 5;
@@ -1190,6 +1198,94 @@
   window.addEventListener("resize", relayout);
   window.addEventListener("orientationchange", () => setTimeout(relayout, 120));
 
+  /* ============================================================
+     Back to Alpha — the same hand-over the hub itself does
+
+     A plain link to the hub's raw address shows its source, not the menu. So the
+     click fetches the page, checks it is really Alpha (marker, a whole page, a
+     size that is not an error page) and writes it in place — the technique the
+     hub uses to open a chair. Folder copies try the file next door first, so a
+     copy on a desk still works with no line at all.
+     ============================================================ */
+  const hubMsg = document.getElementById("hubMsg");
+  const hubLink = document.getElementById("hubLink");
+
+  function alphaAddresses() {
+    const list = [];
+    try {
+      const base = new URL(location.href);
+      base.hash = "";
+      base.search = "";
+      list.push(new URL("../pindutan.html", base).href);
+      list.push(new URL("pindutan.html", base).href);
+    } catch (e) { /* a page with no address: only the repo copy is left */ }
+    list.push(HUB_RAW);
+    return list;
+  }
+
+  function isAlpha(html) {
+    return typeof html === "string" && html.length > 20000 &&
+      html.indexOf("HUB-MENU") >= 0 && /<\/html>\s*$/i.test(html);
+  }
+
+  function alphaSay(text, bad) {
+    if (!hubMsg) return;
+    hubMsg.hidden = !text;
+    hubMsg.textContent = text || "";
+    hubMsg.className = "hubmsg" + (bad ? " bad" : "");
+  }
+
+  function getText(url) {
+    if (typeof fetch !== "function") return Promise.reject(new Error("no fetch"));
+    return fetch(url, { cache: "no-store" }).then((res) => {
+      if (!res || !res.ok) throw new Error((res && res.status) + " " + url);
+      return res.text();
+    });
+  }
+
+  function openAlpha(ev) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (hubLink && hubLink.dataset.busy === "1") return Promise.resolve(false);
+    if (hubLink) hubLink.dataset.busy = "1";
+    const was = hubLink ? hubLink.textContent : "";
+    if (hubLink) hubLink.textContent = "…";
+    alphaSay("", false);
+
+    /* the feed knows where the hub lives today; ask it before the fixed addresses */
+    const tries = getText(FEED_RAW)
+      .then((raw) => { const feed = JSON.parse(raw) || {}; return String(feed.menu || feed.html || "").trim(); })
+      .catch(() => "")
+      .then((fromFeed) => alphaAddresses().concat(fromFeed ? [fromFeed] : []));
+
+    return tries.then((addresses) => {
+      let i = 0;
+      const next = () => {
+        if (i >= addresses.length) return false;
+        const url = addresses[i++];
+        return getText(url).then((html) => {
+          if (!isAlpha(html)) return next();
+          document.open();
+          document.write(html);
+          document.close();
+          return true;
+        }).catch(next);
+      };
+      return next();
+    }).then((opened) => {
+      if (!opened) {
+        if (hubLink) { hubLink.textContent = was; delete hubLink.dataset.busy; }
+        alphaSay("Alpha did not answer — try again", true);
+      }
+      return opened;
+    }).catch(() => {
+      if (hubLink) { hubLink.textContent = was; delete hubLink.dataset.busy; }
+      alphaSay("Alpha did not answer — try again", true);
+      return false;
+    });
+  }
+
+  if (hubLink) hubLink.addEventListener("click", openAlpha);
+
   /* ---------- boot ---------- */
   function boot() {
     applyTheme(store.theme);
@@ -1251,6 +1347,7 @@
     clearStore() { try { localStorage.removeItem(STORE_KEY); } catch (e) {} },
     theme(v) { const next = v || (store.theme === "dark" ? "light" : "dark"); store.theme = next; applyTheme(next); return next; },
     overlay() { return overlayKind; },
+    openAlpha(ev) { return openAlpha(ev); },
     press(kind) { primary.click(); return this.state(); }
   };
 })();

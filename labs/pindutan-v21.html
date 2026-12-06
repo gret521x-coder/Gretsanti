@@ -1348,6 +1348,7 @@
     .god-log-row .gsub { font-size: 0.52rem; color: var(--mut); }
     .god-log-row .gwhen { font-size: 0.56rem; font-weight: 800; color: var(--amber); text-align: right; white-space: nowrap; }
     .god-log-row .gday { font-size: 0.46rem; color: var(--mut); text-align: right; letter-spacing: 0.06em; text-transform: uppercase; }
+    .god-log-row .god-alias { color: var(--mut); font-size: 0.5rem; font-weight: 400; letter-spacing: 0.04em; overflow-wrap: anywhere; }
     .god-log-row .gtimes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
     .god-log-row .gtimes span {
       font-size: 0.46rem; padding: 1px 5px; border-radius: 999px;
@@ -1697,9 +1698,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v35</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v36</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v35 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v36 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -1847,7 +1848,8 @@
         <div class="god-head" style="color:var(--mut);"><span>Who came in</span><span id="godHistTotal">0</span></div>
         <div class="god-sub">
           Every name this lobby has seen while this phone was open, newest first — the times are
-          this phone's clock. A reload keeps the list; <b>Clear</b> takes it away.
+          this phone's clock. A reload keeps the list and nothing falls off it by itself; only
+          <b>Clear</b> takes anything away.
         </div>
         <div id="godHistory"></div>
         <button class="god-wipe" id="godHistClear">↺ Clear the history</button>
@@ -2015,7 +2017,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v35";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v36";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -5682,7 +5684,8 @@
        when nothing has come from it for two minutes — that is a login, not the
        SYNC that follows every frame, so the list stays a list of arrivals.  */
     const GOD_LOG = "pindutan_god_log";
-    const GOD_LOG_MAX = 400;          /* the oldest visits fall off the top */
+    const GOD_LOG_MAX = 400;          /* rows held one by one; older visits of a name fold */
+    const GOD_LOG_KEEP = 360;         /* that many newest rows always stay granular */
     const GOD_LOG_GAP = 120000;       /* two quiet minutes start a new visit */
     let godLogCache = null;
     let godLogSavedAt = 0;
@@ -5698,8 +5701,36 @@
       return godLogCache;
     }
 
+    /* Nothing is ever dropped. A long list folds the *oldest visits of each name*
+       into one row that keeps the count and the first and last time, so every name,
+       every visit and every first-seen date survives — only "Clear" takes anything
+       away, and that is a question with a no. */
+    function godLogFold(list) {
+      if (list.length <= GOD_LOG_MAX) return list.slice();
+      const keepFrom = GOD_LOG_MAX - GOD_LOG_KEEP;
+      const keep = list.slice(list.length - keepFrom);
+      const folded = new Map();
+      list.slice(0, list.length - keepFrom).forEach(row => {
+        const key = "n:" + String(lbNameKey(row.name) || row.id || "?");
+        const f = folded.get(key);
+        if (!f) {
+          folded.set(key, {
+            id: row.id, name: row.name, was: row.was, at: row.at, last: row.last || row.at,
+            visits: row.visits || 1, self: !!row.self, folded: true
+          });
+          return;
+        }
+        f.at = Math.min(f.at, row.at);
+        f.last = Math.max(f.last, row.last || row.at);
+        f.visits += (row.visits || 1);
+        f.self = f.self || !!row.self;
+        if (row.was) f.was = (f.was || []).concat(row.was);
+      });
+      return Array.from(folded.values()).concat(keep);
+    }
+
     function godLogSave(list) {
-      godLogCache = (list || []).slice(-GOD_LOG_MAX);
+      godLogCache = godLogFold(list || []);
       godLogSavedAt = Date.now();
       try { localStorage.setItem(GOD_LOG, JSON.stringify(godLogCache)); } catch (e) { }
       return godLogCache;
@@ -5720,7 +5751,13 @@
       }
       if (prev && now - (prev.last || prev.at) < GOD_LOG_GAP) {
         prev.last = now;
-        if (nick) prev.name = nick;
+        /* a rename inside one visit is history too — the name they walked in with stays */
+        if (nick && nick !== prev.name) {
+          const was = prev.was || [];
+          if (prev.name && was.indexOf(prev.name) < 0) was.push(prev.name);
+          prev.was = was;
+          prev.name = nick;
+        }
         /* a frame-by-frame bump does not need a write of its own */
         if (now - godLogSavedAt > 20000) godLogSave(list);
         return prev;
@@ -5762,19 +5799,23 @@
         const key = lbNameKey(e.name) || e.id;
         let row = map.get(key);
         if (!row) {
-          row = { key: key, name: e.name, visits: 0, first: e.at, last: e.at || 0, times: [], ids: [] };
+          row = { key: key, name: e.name, was: [], visits: 0, first: e.at, last: e.at || 0, times: [], ids: [] };
           map.set(key, row);
         }
-        row.visits++;
+        row.visits += (e.visits || 1);
         row.name = e.name || row.name;
         row.first = Math.min(row.first, e.at);
         row.last = Math.max(row.last, e.last || e.at);
         row.times.push(e.at);
+        if (e.folded && e.last && e.last !== e.at) row.times.push(e.last);
+        (e.was || []).forEach(n => {
+          if (n && row.was.indexOf(n) < 0 && lbNameKey(n) !== lbNameKey(row.name)) row.was.push(n);
+        });
         if (row.ids.indexOf(e.id) < 0) row.ids.push(e.id);
       });
       const rows = Array.from(map.values());
       rows.forEach(r => {
-        r.times = r.times.sort((a, b) => b - a).slice(0, 4);
+        r.times = r.times.sort((a, b) => b - a).slice(0, 4);   /* the newest four; the count above says the rest */
         r.here = r.ids.some(id => !!peers[id]);
       });
       return rows.sort((a, b) => b.last - a.last);
@@ -5786,7 +5827,7 @@
       const count = document.getElementById("godHistCount");
       const total = document.getElementById("godHistTotal");
       const rows = godHistoryRows();
-      const visits = godLogRead().length;
+      const visits = godLogRead().reduce((n, e) => n + (e.visits || 1), 0);
       if (count) count.textContent = String(rows.length);
       if (total) total.textContent = rows.length
         ? rows.length + (rows.length === 1 ? " name" : " names") + " · " + visits + (visits === 1 ? " visit" : " visits")
@@ -5808,6 +5849,12 @@
         const nm = document.createElement("div");
         nm.className = "gname";
         nm.textContent = r.name;
+        if (r.was && r.was.length) {
+          const was = document.createElement("span");
+          was.className = "god-alias";
+          was.textContent = "was " + r.was.join(", ");
+          nm.appendChild(was);
+        }
         if (r.here) {
           const live = document.createElement("span");
           live.className = "god-live";
@@ -7557,6 +7604,11 @@
     } catch (e) { }
 
     /* =========================================================
+       v36 — the login history only ever grows: a long list folds the oldest visits
+       of each name into one row that keeps the count and the first and last time,
+       instead of dropping the oldest 400; a rename inside one visit keeps the name
+       they walked in with ("Bea · was Nate"); the head counts visits, not rows.
+       Clear is the only thing that removes it.
        v35 — "open the deck" now hands the page over instead of pointing at the
        hub's raw address: it fetches Alpha, checks it and writes it in place, so a
        tap lands on the menu and never on its source. 2048's ◀ ALPHA does the same.

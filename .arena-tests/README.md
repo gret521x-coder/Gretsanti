@@ -17,5 +17,6 @@
 | `node maincase.js` | main as the only source: runner → seven chairs, 2048, 8 Ballers, Armstrong and Counter from main, gate, folder-first |
 | `node localrun.js` | `pindutan-run-local.html` → `./labs/pindutan-build.json` → `./pindutan.html` |
 | `node 2048.js` | the seventh chair: the merge rule, spawn, win/game over, undo, 3/4/5 sizes, the store across a reload, keys, swipes, the input lock, 500-move fuzz, ◀ ALPHA rendering the hub instead of its source, and the coarse-pointer targets |
+| `node god.js` | God mode's login history: 1,400 arrivals from five names keep every visit and every first-seen stamp (old visits fold into a counted row instead of falling off the top), a rename mid-visit keeps the old name, the phone copy survives a reload, a returning phone is one visit more, and Clear still asks. Point `GOD_PAGE=` at another copy to see it fail on the lossy build |
 | `node counter.js` | Counter's own suites — runs `t7`…`t15` against the KONTRA page (the four-road suite in `labs/counter-src/`, and its build script, are the older build and no longer apply) |
 | `node probe-arm.js` / `probe-hosted.js` | one-off looks: Armstrong's title, and the hub with no files beside it |

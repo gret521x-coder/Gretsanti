@@ -15,7 +15,7 @@ const hub=read('pindutan.html');
 const runner=read('pindutan-run.html');
 
 /* the feed */
-ok('feed build is v35', feed.build==='v35', feed.build);
+ok('feed build is v36', feed.build==='v36', feed.build);
 ok('feed menuBuild is m19', feed.menuBuild==='m19', feed.menuBuild);
 const chairs=[['arena','build'],['chess','chessBuild'],['three','threeBuild'],
               ['counter','counterBuild'],['armstrong','armstrongBuild'],['ballers','ballersBuild'],

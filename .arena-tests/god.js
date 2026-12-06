@@ -1,0 +1,184 @@
+/* God mode's login history must only ever grow.
+ *
+ * The bug: the list was cut to its last 400 rows ("the oldest visits fall off the
+ * top"), so in a busy lobby — or after a while of testing — names and first-seen
+ * dates quietly disappeared from History. Now a long list folds the oldest visits
+ * of each name into one row that keeps the count, the first time and the last, so
+ * nothing is lost; only the Clear question takes anything away.
+ *
+ *   npm i          # once, in .arena-tests (jsdom)
+ *   node god.js
+ */
+const fs = require('fs');
+const path = require('path');
+const { JSDOM, VirtualConsole } = require('jsdom');
+
+const ROOT = path.join(__dirname, '..');
+/* GOD_PAGE lets this be pointed at another copy — used once, to prove these checks
+   actually fail on the old lossy version. */
+const PAGE = process.env.GOD_PAGE || path.join(ROOT, 'labs', 'pindutan-v21.html');
+
+let pass = 0, fail = 0; const failures = [];
+const t = (n, f) => { try { f(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; failures.push(n + ' → ' + e.message); console.log('  ✗ ' + n + ' → ' + e.message); } };
+const eq = (a, b, m = '') => { const A = JSON.stringify(a), B = JSON.stringify(b); if (A !== B) throw new Error((m || 'expected') + ' ' + B + ' got ' + A); };
+const ok = (v, m = 'expected truthy') => { if (!v) throw new Error(m); };
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+(async () => {
+  const errs = [];
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', e => errs.push(String((e.detail && e.detail.message) || e.message).slice(0, 200)));
+
+  const dom = new JSDOM(fs.readFileSync(PAGE, 'utf8'), {
+    url: 'https://localhost/labs/pindutan-v21.html',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    virtualConsole: vc,
+    beforeParse(w) {
+      /* the page asks the relays for things; nothing here needs a network */
+      w.fetch = () => Promise.reject(new Error('offline in the harness'));
+      w.WebSocket = function () { return { close() { }, send() { }, addEventListener() { }, readyState: 3 }; };
+      w.RTCPeerConnection = function () { return { close() { }, createOffer: () => Promise.resolve({}), setLocalDescription: () => Promise.resolve() }; };
+      w.AudioContext = function () { return { state: 'running', currentTime: 0, destination: {}, resume() { }, createOscillator() { return { connect() { }, start() { }, stop() { }, frequency: { setValueAtTime() { } } }; }, createGain() { return { connect() { }, gain: { setValueAtTime() { } } }; } }; };
+      w.matchMedia = w.matchMedia || (q => ({ matches: false, media: q, addEventListener() { }, removeEventListener() { }, addListener() { }, removeListener() { } }));
+      w.HTMLCanvasElement.prototype.getContext = function () {
+        return new Proxy({}, {
+          get(t2, k) {
+            if (k === 'canvas') return this;
+            if (k === 'measureText') return () => ({ width: 8 });
+            if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() { } });
+            if (k === 'getImageData') return () => ({ data: new Uint8ClampedArray(4), width: 1, height: 1 });
+            return () => { };
+          },
+          set() { return true; }
+        });
+      };
+    }
+  });
+  const w = dom.window;
+  await wait(900);
+
+  ok(typeof w.eval('typeof godLogSeen') === 'string' && w.eval('typeof godLogSeen') === 'function',
+    'the page exposes the login log');
+
+  /* a clean list, and nobody else in the lobby */
+  w.eval('setCreator(true); try { localStorage.removeItem("pindutan_god_log"); } catch (e) {} godLogCache = null; peers = {};');
+
+  const NAMES = ['Nate', 'Bea', 'Kiko', 'Rey', 'Jm'];
+  const ARRIVALS = 700;
+
+  /* ---- 1. nothing falls off the top ---- */
+  const started = Date.now();
+  w.eval(`(() => {
+    for (let i = 0; i < ${ARRIVALS}; i++) {
+      godLogSeen('p' + i, ${JSON.stringify(NAMES)}[i % 5], false);
+    }
+  })()`);
+
+  t('seven hundred arrivals: the log stays bounded but keeps every visit', () => {
+    const rows = w.eval('godLogRead().length');
+    const visits = w.eval('godLogRead().reduce((n, e) => n + (e.visits || 1), 0)');
+    ok(rows <= 400, 'rows held one by one stay under the cap: ' + rows);
+    eq(visits, ARRIVALS, 'and every arrival is still counted');
+  });
+
+  t('and no name is lost', () => {
+    const names = w.eval('godHistoryRows().map(r => r.name).sort()');
+    eq(names, NAMES.slice().sort(), 'all five, still there');
+  });
+
+  t('the visits add up per name', () => {
+    const rows = w.eval('godHistoryRows().map(r => ({ name: r.name, visits: r.visits })).sort((a, b) => a.name < b.name ? -1 : 1)');
+    rows.forEach(r => eq(r.visits, ARRIVALS / NAMES.length, r.name + '\u2019s visits'));
+  });
+
+  t('the first time anyone walked in is still the first time', () => {
+    const first = w.eval('Math.min.apply(null, godHistoryRows().map(r => r.first))');
+    ok(first >= started - 5000 && first <= Date.now(), 'a real stamp, from this run: ' + first);
+    ok(first < started + 5000, 'the earliest arrival was not thrown away');
+  });
+
+  t('the pane head counts names and visits, not rows', () => {
+    w.eval('openGod(); godTab("history");');
+    const d = w.document;
+    eq(d.getElementById('godHistCount').textContent, '5', 'five names on the tab');
+    ok(new RegExp('5 names · ' + ARRIVALS + ' visits').test(d.getElementById('godHistTotal').textContent),
+      'and the head counts visits: ' + d.getElementById('godHistTotal').textContent);
+    const painted = [...d.querySelectorAll('#godHistory .god-log-row')];
+    eq(painted.length, 5, 'five rows on the pane');
+  });
+
+  t('another seven hundred arrivals do not lose the first seven hundred', () => {
+    w.eval(`(() => { const N = ${JSON.stringify(NAMES)}; for (let i = 700; i < 1400; i++) godLogSeen("p" + i, N[i % 5], false); })()`);
+    const visits = w.eval('godLogRead().reduce((n, e) => n + (e.visits || 1), 0)');
+    eq(visits, 1400, 'fourteen hundred visits in fourteen hundred arrivals');
+    ok(w.eval('godLogRead().length') <= 400, 'and the phone copy is still small: ' + w.eval('godLogRead().length'));
+    const first = w.eval('Math.min.apply(null, godHistoryRows().map(r => r.first))');
+    ok(first >= started - 5000 && first < started + 5000, 'the very first arrival is still the first: ' + first);
+    const names = w.eval('godHistoryRows().map(r => r.name).sort()');
+    eq(names, NAMES.slice().sort(), 'still five names');
+  });
+
+  /* ---- 2. what is on the phone survives a reload ---- */
+  t('a fresh read finds the same history on the phone', () => {
+    const before = w.eval('godHistoryRows().map(r => r.name + ":" + r.visits).sort().join(",")');
+    const after = w.eval('(godLogCache = null, godHistoryRows().map(r => r.name + ":" + r.visits).sort().join(","))');
+    eq(after, before, 'same names, same counts');
+    const stored = JSON.parse(w.eval('localStorage.getItem("pindutan_god_log")'));
+    ok(Array.isArray(stored) && stored.length > 0, 'and it is written down: ' + (stored && stored.length) + ' rows');
+    ok(stored.length <= 400, 'the phone copy stays a sensible size too: ' + stored.length);
+  });
+
+  /* ---- 3. a name that comes back is one visit more, not a new row storm ---- */
+  t('a returning phone is a visit, never a lost name', () => {
+    const beforeVisits = w.eval('godHistoryRows().find(r => r.name === "Nate").visits');
+    w.eval('(() => { const e = godLogRead().filter(r => r.name === "Nate"); e.forEach(r => { r.last = Date.now() - 5 * 60 * 1000; }); })()');
+    w.eval('godLogSeen("returning-1", "Nate", false)');
+    const afterVisits = w.eval('godHistoryRows().find(r => r.name === "Nate").visits');
+    eq(afterVisits, beforeVisits + 1, 'one more visit for Nate');
+    eq(w.eval('godHistoryRows().length'), 5, 'and still five names');
+  });
+
+  /* ---- 3b. a rename inside one visit keeps the name they walked in with ---- */
+  t('a rename mid-visit shows both names, not just the new one', () => {
+    w.eval('try { localStorage.removeItem("pindutan_god_log"); } catch (e) {} godLogCache = null;');
+    w.eval('godLogSeen("rename-1", "Nate", false); godLogSeen("rename-1", "Bea", false);');
+    eq(w.eval('godHistoryRows().length'), 1, 'one phone, one row');
+    eq(w.eval('godHistoryRows()[0].name'), 'Bea', 'the name they use now');
+    eq(w.eval('godHistoryRows()[0].was'), ['Nate'], 'and the name they walked in with, kept');
+    w.eval('openGod(); godTab("history");');
+    const txt = w.document.querySelector('#godHistory .god-log-row').textContent;
+    ok(/Bea/.test(txt) && /was Nate/.test(txt), 'the pane says both: ' + txt.replace(/\s+/g, ' ').trim());
+  });
+
+  /* a rename only adds a visit; it never drops the old one */
+  t('and the visit it happened in is still one visit', () => {
+    eq(w.eval('godHistoryRows()[0].visits'), 1, 'one visit for the row');
+    w.eval('godLogSeen("rename-2", "Kiko", false); godLogSeen("rename-2", "Kiko", false)');
+    eq(w.eval('godHistoryRows().length'), 2, 'a quiet second phone is its own row, no rename invented');
+    eq(w.eval('JSON.stringify(godHistoryRows().find(r => r.name === "Kiko").was)'), '[]', 'with nothing "was"');
+  });
+
+  /* ---- 4. Clear is the only thing that takes anything away ---- */
+  t('Clear still asks, and only its yes empties it', () => {
+    const d = w.document;
+    const before = w.eval('godLogRead().reduce((n, e) => n + (e.visits || 1), 0)');
+    ok(before > 0, 'there is something to clear: ' + before);
+    d.getElementById('godHistClear').click();
+    eq(d.getElementById('godConfirm').hidden, false, 'the question is up');
+    d.getElementById('godConfirmNo').click();
+    eq(w.eval('godLogRead().reduce((n, e) => n + (e.visits || 1), 0)'), before, 'a no takes nothing');
+    d.getElementById('godHistClear').click();
+    d.getElementById('godConfirmYes').click();
+    eq(w.eval('godLogRead().length'), 0, 'a yes empties it');
+    eq(w.eval('godLogRead().reduce((n, e) => n + (e.visits || 1), 0)'), 0, 'every visit with it');
+  });
+
+  t('and the page never threw on the way through', () => {
+    eq(errs.filter(e => !/not implemented/i.test(e)), [], errs.join(' | '));
+  });
+
+  console.log('\n' + pass + ' passed, ' + fail + ' failed');
+  if (fail) console.log(failures.join('\n'));
+  process.exit(fail ? 1 : 0);
+})();

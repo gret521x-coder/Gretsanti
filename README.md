@@ -39,7 +39,7 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | `agent-widget.js` · `api-ai.php` · `agent-demo.html` | 22 · 13 · 4 KB | Floating agent bubble any page can load |
 | `diag.html` | 8 KB | Link diagnostic — says whether the PHP host answers, and why not |
 | `pindutan-run.html` | 7 KB | **The first runner, frozen at the Nov 26 file** — no game code and no menu; reads the feed and opens `feed.html`, the hub. Left alone on purpose: every change since lives in the hub and the game |
-| `labs/pindutan-v21.html` | 303 KB | Pindutan v35 — the game: the arena, its six other chairs behind ☰ Games (**Chess**, **Zumang**, **Counter**, **Armstrong**, **8 Ballers** and **2048** each open from the feed by their own field, checked before they run), a hall of fame with two boards (**1V1** and **Royale**, no **All**), Royale tiers read off Royale wins, and a **new season** button, and the build that keeps itself current. **God mode** (the maker's `++v` name) has two tabs now — **Ban / Kick**, and a **History** of every phone that walked into the lobby with the time this phone saw it, kept across reloads. The gate opens straight on the nickname now. The **GLIDE** panel sets how a held piece moves, for the arrow keys and the on-screen ◀ ▶ ▼ alike |
+| `labs/pindutan-v21.html` | 303 KB | Pindutan v36 — the game: the arena, its six other chairs behind ☰ Games (**Chess**, **Zumang**, **Counter**, **Armstrong**, **8 Ballers** and **2048** each open from the feed by their own field, checked before they run), a hall of fame with two boards (**1V1** and **Royale**, no **All**), Royale tiers read off Royale wins, and a **new season** button, and the build that keeps itself current. **God mode** (the maker's `++v` name) has two tabs now — **Ban / Kick**, and a **History** of every phone that walked into the lobby with the time this phone saw it, kept across reloads and never trimmed: a long list folds the oldest visits of each name into one row that keeps the count and the first and last time, so no name or first-seen date falls off the top. The gate opens straight on the nickname now. The **GLIDE** panel sets how a held piece moves, for the arrow keys and the on-screen ◀ ▶ ▼ alike |
 | `labs/pindutan-v20.html` | 192 KB | Previous Pindutan build, kept as the tested copy |
 | `labs/pindutan-build.json` | 1 KB | The build pointer — which Pindutan is newest, where the deck lives (`menu` / `menuBuild`), and the ladder's address |
 | `labs/worker-leaderboard.js` | 14 KB | The ladder as a Cloudflare Worker, for when a PHP host is not wanted |
@@ -48,6 +48,24 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | `labs/` | 7 KB + | Experiments: Castle Defense, Call Spider (one file), the transcript extension, the auto clicker APK |
 
 ## Latest changes
+
+**God mode's login history only ever grows.** The **History** tab keeps every phone that walks into the
+lobby, with the time this phone saw it. Two things were quietly eating it:
+
+- **The oldest 400 visits fell off the top.** `godLogSave` wrote `slice(-400)`, so in a busy lobby — or after
+  a long evening of testing — the first name in the list, and the date it first walked in, simply vanished.
+  A long list now **folds** the oldest visits of each name into one row that keeps the count, the first time
+  and the last. Seven hundred arrivals from five names are still five names and seven hundred visits, and the
+  first-seen stamp is still the first one. Only **Clear** takes anything away, and that is a question with a no.
+- **The head counted rows, not visits.** It now adds the visits up, so a folded row still reads honestly
+  (`5 names · 700 visits`), and a name that comes back is one more visit rather than a new row.
+- **A rename inside one visit erased a name.** Typing a new nickname within the two-minute visit window
+  overwrote the name already on the row, so the name they walked in with vanished from History. It is kept
+  now and the pane says both — `Bea · was Nate` — one row, one visit.
+
+New, in `.arena-tests`: **`node god.js`** — seven hundred arrivals, the phone copy, a reload, a returning
+phone, and the Clear question, run against the real page in jsdom. The same script fails on the old build
+(400 visits lost, 300 gone), which is how the fix was checked.
 
 **A phone pass over the six chairs — nine bugs, all of them real on a handset.** The audit walked every page
 with a real `@napi-rs/canvas` behind it, so the games were rendered frame by frame and looked at, not just
@@ -98,7 +116,7 @@ source. Now the games hand the page over instead: they fetch Alpha (the file nex
 copy still works, then `main`), check it is really the hub — `HUB-MENU` marker, a whole page, past the size
 floor — and `document.write` it, exactly the way the hub opens a chair. The three places that had it are
 fixed: **2048**'s ◀ ALPHA (**g2**, now **g3**), the retired **`counter-legacy.html`**, and the arena's **open the deck ↗**
-(**v35**). No answer from the host, and each says so in words — nothing is ever opened as raw text again.
+(**v36**). No answer from the host, and each says so in words — nothing is ever opened as raw text again.
 
 **The seventh chair is 2048.** A new tile sits under 8 Ballers: the sliding tile puzzle, built from
 scratch in `labs/2048.html` and wired the way the other six are. The hub is **`m19`** with seven tiles, and
@@ -117,7 +135,7 @@ over a slot grid that never moves, new tiles scale in, merges pulse, and the poi
 Arrows, W A S D, or a 30px swipe move it; input locks for 120ms so a held key cannot outrun the animation;
 **Undo** holds five moves (`Z` or `Ctrl+Z`) and the button greys out when there is nothing to take back.
 Sound is oscillators only — no files — with a mute, and the theme, board, score and bests survive a reload
-(`alpha2048.v1`). The arena is **v35** for the same reason: its ☰ Games sheet now lists all seven chairs, so
+(`alpha2048.v1`). The arena is **v36** for the same reason: its ☰ Games sheet now lists all seven chairs, so
 the sheet is the same list as the deck.
 
 **The fourth chair is Counter — the last road.** Fortress has stepped down and a Contra-style run and gun has
@@ -188,7 +206,7 @@ never goes stale. If the repo cannot be reached it says so, offers a retry and a
    `game2048`. Under the chairs:
    **what changed** and a short **about this page**. The hub keeps *itself* current
    from `menuBuild`/`menu`, and it checks the feed on every open and on every tap of its strip.
-3. `labs/pindutan-v21.html` — the **arena** (v35): the game. It carries the same seven chairs behind a
+3. `labs/pindutan-v21.html` — the **arena** (v36): the game. It carries the same seven chairs behind a
    **☰ Games** pill in its header, and it updates itself from `arena` in the feed. A chair reads its own field
    (`arena`, `chess`, `three`, `counter`, `armstrong`, `ballers`, `game2048`), fetches that file, refuses anything that is not a whole page with
    the right marker, and only then hands the tab over to it — so the pill opens the newest Counter, not a copy
@@ -434,7 +452,7 @@ upload.
 tag with `menuBuild` in the feed (currently `m19`). If a newer hub is out it fetches it, checks it (`HUB-MENU` marker, `</html>`,
 size, and that it really calls itself that build), then hands the page over; `sessionStorage` stops a hub that
 was just swapped in from swapping again. The strip says which copy you are on in one line — `hub m19 · newest ·
-arena v35` — turns cyan while it looks, amber when it cannot, and admits `offline` without losing the menu.
+arena v36` — turns cyan while it looks, amber when it cannot, and admits `offline` without losing the menu.
 
 **Pindutan v22 — the page keeps itself current.** Open a copy and it reads one small file from this repo,
 `labs/pindutan-build.json`; if that names something newer, it runs that instead. A hosted copy moves to the

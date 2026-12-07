@@ -1348,6 +1348,7 @@
     .god-log-row .gsub { font-size: 0.52rem; color: var(--mut); }
     .god-log-row .gwhen { font-size: 0.56rem; font-weight: 800; color: var(--amber); text-align: right; white-space: nowrap; }
     .god-log-row .gday { font-size: 0.46rem; color: var(--mut); text-align: right; letter-spacing: 0.06em; text-transform: uppercase; }
+    .god-restored { grid-column: 1 / -1; color: var(--mut); font-size: 0.5rem; line-height: 1.5; padding: 4px 2px 0; }
     .god-log-row .god-alias { color: var(--mut); font-size: 0.5rem; font-weight: 400; letter-spacing: 0.04em; overflow-wrap: anywhere; }
     .god-log-row .gtimes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
     .god-log-row .gtimes span {
@@ -1790,9 +1791,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v37</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v38</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v37 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v38 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -1940,8 +1941,9 @@
         <div class="god-head" style="color:var(--mut);"><span>Who came in</span><span id="godHistTotal">0</span></div>
         <div class="god-sub">
           Every name this lobby has seen while this phone was open, newest first — the times are
-          this phone's clock. A reload keeps the list and nothing falls off it by itself; only
-          <b>Clear</b> takes anything away.
+          this phone's clock. The list is kept in three places on this phone, so a reload — or a
+          browser that clears one of them — does not take it away, and nothing falls off it by
+          itself; only <b>Clear</b> takes anything away.
         </div>
         <div id="godHistory"></div>
         <button class="god-wipe" id="godHistClear">↺ Clear the history</button>
@@ -2109,7 +2111,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v37";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v38";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -5652,6 +5654,12 @@
     const NOTES_OFF = "pindutan_notes_off";
     const CHANGES = [
       {
+        day: "Dec 2", items: [
+          "<b>The login history cannot be deleted by the page any more.</b> Three things could take it: a tab left open since yesterday saved its own older list over the newer one, a browser that cleared the one copy in <code>localStorage</code> left nothing behind, and every save was an overwrite. A save is now a <b>merge</b> — a stale copy can add a name and a fresher time, never remove one — and the list is kept in <b>three places</b> on the phone (a backup copy and IndexedDB beside <code>localStorage</code>), so a reload or a cleared entry finds it again on the way in.",
+          "Two copies whose clocks disagree by less than the two-minute visit gap are the same visit, not two; a real silence is still a new visit, and a rename keeps the name they walked in with (<i>Bea · was Nate</i>). Only <b>Clear</b> empties the list, and it empties all three copies — that is still the one question with a no."
+        ]
+      },
+      {
         day: "Dec 1", items: [
           "<b>A match history window, on the left, for everyone.</b> Every human battle that ends is written down — who fought, against whom, who won and when — and it stays. The window docks down the left edge of the lobby on a wide screen; on a phone a slim <b>⚔ Matches</b> tab on the left edge slides it in, so the lobby is never covered.",
           "<b>Ten battles per player, at least</b> — each card counts that player's wins and losses, names the players they beat in green and the ones who beat them in red, newest first (a Royale loss names the room — <i>out · Bea, Kiko, Rey</i> — because a Royale has no single beater). Nothing is ever cleared: a very long history folds its oldest rows into a counted line (<i>+2,990 earlier</i>) instead of dropping them, and the rows are shared with the room so a phone that just walked in sees the same window. Solo runs and VS CPU never count, the same rule the ladder keeps."
@@ -5802,23 +5810,106 @@
     /* ============ who came in: the login history, kept on this phone ============
        One row per visit. A phone is "new" when its id has never been seen, or
        when nothing has come from it for two minutes — that is a login, not the
-       SYNC that follows every frame, so the list stays a list of arrivals.  */
+       SYNC that follows every frame, so the list stays a list of arrivals.
+
+       Nothing here is ever deleted by the page. No copy of the list is trusted
+       over another, either: a tab left open since yesterday, the phone's second
+       copy and the list already written down are MERGED by visit, so a stale
+       copy can add rows and fresher times and can never take one away. The list
+       is kept in three places on the phone — localStorage, a backup key and
+       IndexedDB — so a browser that clears or evicts one of them does not take
+       the history with it, and only the maker's Clear empties all three. */
     const GOD_LOG = "pindutan_god_log";
-    const GOD_LOG_MAX = 400;          /* rows held one by one; older visits of a name fold */
-    const GOD_LOG_KEEP = 360;         /* that many newest rows always stay granular */
+    const GOD_LOG_BAK = "pindutan_god_log_bak";
+    const GOD_LOG_DB = "pindutan_history";
+    const GOD_LOG_MAX = 4000;         /* rows held one by one; past that, visits of a name fold */
+    const GOD_LOG_KEEP = 3800;        /* that many newest rows always stay granular */
     const GOD_LOG_GAP = 120000;       /* two quiet minutes start a new visit */
     let godLogCache = null;
     let godLogSavedAt = 0;
+    let godLogDb = null;
+    let godLogRestored = 0;
+
+    function godLogRowOk(r) {
+      return !!r && typeof r === "object" && typeof r.at === "number" && typeof r.id === "string";
+    }
+
+    function godLogParse(raw) {
+      try {
+        const list = JSON.parse(raw || "[]");
+        return Array.isArray(list) ? list.filter(godLogRowOk) : [];
+      } catch (e) { return []; }
+    }
+
+    function godLogStored() {
+      try { return godLogParse(localStorage.getItem(GOD_LOG)); } catch (e) { return []; }
+    }
+
+    function godLogBackup() {
+      try { return godLogParse(localStorage.getItem(GOD_LOG_BAK)); } catch (e) { return []; }
+    }
 
     function godLogRead() {
       if (godLogCache) return godLogCache;
-      try {
-        const raw = JSON.parse(localStorage.getItem(GOD_LOG) || "[]");
-        godLogCache = Array.isArray(raw)
-          ? raw.filter(r => r && typeof r.at === "number" && typeof r.id === "string")
-          : [];
-      } catch (e) { godLogCache = []; }
+      godLogCache = godLogStored();
       return godLogCache;
+    }
+
+    /* one visit is one key: the phone, and when it walked in */
+    function godLogKey(r) { return String(r.id || "") + "|" + Math.round(r.at || 0); }
+
+    /* The union of two copies. Two rows are the same visit when they are the same
+       phone and start less than the two-minute gap apart — a copy with a slightly
+       different clock is the same visit, not a new one. The merge keeps the fresher
+       time and the fresher name, and remembers every name the visit was seen under. */
+    function godLogMerge(a, b) {
+      const byId = new Map();
+      [a, b].forEach(list => (list || []).forEach(row => {
+        if (!godLogRowOk(row)) return;
+        const id = String(row.id || "");
+        if (!byId.has(id)) byId.set(id, []);
+        byId.get(id).push(Object.assign({}, row));
+      }));
+      const out = [];
+      byId.forEach(list => {
+        list.sort((x, y) => (x.at || 0) - (y.at || 0));
+        const kept = [];
+        list.forEach(row => {
+          const last = kept[kept.length - 1];
+          const near = last && Math.abs((row.at || 0) - (last.at || 0)) < GOD_LOG_GAP;
+          const sameKey = last && godLogKey(last) === godLogKey(row);
+          if (!last || (!near && !sameKey)) { kept.push(row); return; }
+          const curSeen = last.last || last.at || 0;
+          const rowSeen = row.last || row.at || 0;
+          const newer = rowSeen > curSeen ? row : last;
+          const older = newer === row ? last : row;
+          const was = (last.was || []).slice();
+          (row.was || []).forEach(n => {
+            if (n && was.indexOf(n) < 0) was.push(n);
+          });
+          if (older.name && newer.name && lbNameKey(older.name) !== lbNameKey(newer.name) && was.indexOf(older.name) < 0) {
+            was.push(older.name);
+          }
+          const merged = Object.assign({}, newer);
+          merged.at = Math.min(last.at || 0, row.at || 0);
+          merged.last = Math.max(curSeen, rowSeen);
+          merged.self = !!(last.self || row.self);
+          if (was.length) merged.was = was;
+          if (last.folded || row.folded) {
+            merged.folded = true;
+            /* a folded row already counts the visits inside it: the same fold twice is
+               not two folds, but a fold beside one of its own visits is one more */
+            merged.visits = sameKey ? Math.max(last.visits || 1, row.visits || 1)
+              : ((last.visits || 1) + (row.visits || 1));
+          } else {
+            delete merged.folded;
+            merged.visits = 1;
+          }
+          kept[kept.length - 1] = merged;
+        });
+        kept.forEach(r => out.push(r));
+      });
+      return out.sort((x, y) => (x.at || 0) - (y.at || 0));
     }
 
     /* Nothing is ever dropped. A long list folds the *oldest visits of each name*
@@ -5849,12 +5940,120 @@
       return Array.from(folded.values()).concat(keep);
     }
 
-    function godLogSave(list) {
-      godLogCache = godLogFold(list || []);
+    /* ---------- the phone's second and third copies -------------------------
+       IndexedDB holds the same list, so clearing the localStorage entry (or a
+       browser that hands back an empty one) does not lose the history. A phone
+       with no IndexedDB simply has no second copy; nothing waits on it. */
+    function godDbOpen() {
+      if (godLogDb) return godLogDb;
+      godLogDb = new Promise((res, rej) => {
+        try {
+          if (typeof indexedDB === "undefined" || !indexedDB) { rej(new Error("no second copy here")); return; }
+          const req = indexedDB.open(GOD_LOG_DB, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (db && db.objectStoreNames && !db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+          };
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej((req && req.error) || new Error("no second copy here"));
+        } catch (e) { rej(e); }
+      });
+      return godLogDb;
+    }
+
+    function godDbSet(key, value) {
+      return godDbOpen().then(db => new Promise((res, rej) => {
+        const tx = db.transaction("kv", "readwrite");
+        tx.objectStore("kv").put(value, key);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => rej((tx && tx.error) || new Error("second copy refused"));
+        tx.onabort = () => rej((tx && tx.error) || new Error("second copy aborted"));
+      }));
+    }
+
+    function godDbGet(key) {
+      return godDbOpen().then(db => new Promise((res, rej) => {
+        const tx = db.transaction("kv", "readonly");
+        const req = tx.objectStore("kv").get(key);
+        req.onsuccess = () => res(req.result == null ? null : req.result);
+        req.onerror = () => rej((req && req.error) || new Error("second copy unreadable"));
+      }));
+    }
+
+    function godLogWrite(raw) {
+      try { localStorage.setItem(GOD_LOG, raw); } catch (e) { }
+      try { localStorage.setItem(GOD_LOG_BAK, raw); } catch (e) { }
+      try { godDbSet("god_log", raw).catch(() => { }); } catch (e) { }
+    }
+
+    /* A save is a merge, never an overwrite: the list already on the phone and
+       the backup come first, the caller's list is added to them. Only the
+       maker's Clear passes `{ clear: true }`, and that empties all three copies. */
+    function godLogSave(list, opts) {
+      const clear = !!(opts && opts.clear);
+      let out;
+      if (clear) {
+        out = [];
+        godLogRestored = 0;
+      } else {
+        out = godLogMerge(godLogStored(), (list || []).slice());
+        out = godLogMerge(out, godLogBackup());
+        out = godLogFold(out);
+      }
+      godLogCache = out;
       godLogSavedAt = Date.now();
-      try { localStorage.setItem(GOD_LOG, JSON.stringify(godLogCache)); } catch (e) { }
+      const raw = JSON.stringify(out);
+      let same = false;
+      try { same = !clear && localStorage.getItem(GOD_LOG) === raw; } catch (e) { same = false; }
+      if (!same) godLogWrite(raw);
       return godLogCache;
     }
+
+    /* ---------- finding the history again ----------------------------------
+       Runs on the way in: the backup and the second copy are merged into the
+       list, so a phone that came back to an empty localStorage finds every name
+       it had. Nothing here can create a row that never happened. */
+    function godLogRestore() {
+      const stored = godLogStored();
+      const bak = godLogBackup();
+      if (bak.length) {
+        const merged = godLogMerge(stored, bak);
+        if (merged.length !== stored.length) {
+          godLogSave(merged);
+          if (merged.length > stored.length) godLogRestored = merged.length;
+        }
+      }
+      let got;
+      try { got = godDbGet("god_log"); } catch (e) { return 0; }
+      if (!got || typeof got.then !== "function") return 0;
+      got.then(raw => {
+        const rows = godLogParse(raw);
+        if (!rows.length) return 0;
+        const merged = godLogMerge(godLogRead(), rows);
+        if (merged.length > godLogRead().length) {
+          godLogSave(merged);
+          godLogRestored = merged.length;
+          if (typeof godOpen === "function" && godOpen()) paintGodHistory();
+        }
+        return merged.length;
+      }).catch(() => 0);
+      return 0;
+    }
+
+    /* another tab wrote the list: take its rows, never replace ours with them */
+    try {
+      window.addEventListener("storage", (e) => {
+        if (!e || (e.key !== GOD_LOG && e.key !== GOD_LOG_BAK)) return;
+        const merged = godLogMerge(godLogMerge(godLogRead(), godLogStored()), godLogBackup());
+        if (merged.length > godLogRead().length) {
+          godLogSave(merged);
+          if (typeof godOpen === "function" && godOpen()) paintGod();
+        }
+      });
+    } catch (e) { }
+
+    /* on the way in: find whatever copies this phone still has */
+    godLogRestore();
 
     /* id: the peer id, name: what they call themselves, self: this phone */
     function godLogSeen(id, name, self) {
@@ -6012,6 +6211,14 @@
         row.appendChild(times);
         box.appendChild(row);
       });
+      if (godLogRestored) {
+        /* the list was found again from this phone's other copies: say so, once */
+        const back = document.createElement("div");
+        back.className = "god-restored";
+        back.textContent = "Found again from this phone's other copies — " +
+          godLogRestored + (godLogRestored === 1 ? " visit" : " visits") + " that were not on the main list.";
+        box.appendChild(back);
+      }
       return true;
     }
 
@@ -6065,7 +6272,7 @@
         "This cannot be undone.",
         "Yes, clear",
         () => {
-          godLogSave([]);
+          godLogSave([], { clear: true });
           paintGodHistory();
           godLadderSay("History cleared — this phone starts the list again.", true);
         });
@@ -6247,6 +6454,13 @@
     let mhCache = null;
     let mhSharedAt = 0;
 
+    function mhStored() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(MH_LOG) || "[]");
+        return Array.isArray(raw) ? raw.filter(r => r && typeof r.at === "number" && typeof r.who === "string") : [];
+      } catch (e) { return []; }
+    }
+
     function mhRead() {
       if (mhCache) return mhCache;
       try {
@@ -6282,7 +6496,12 @@
     }
 
     function mhSave(list) {
-      mhCache = mhFold(list || []);
+      /* a save is a merge: a tab left open since yesterday cannot take a battle away */
+      const merged = new Map();
+      (mhStored() || []).concat(list || []).forEach(r => {
+        if (r && r.k && !merged.has(r.k)) merged.set(r.k, r);
+      });
+      mhCache = mhFold(Array.from(merged.values()));
       try { localStorage.setItem(MH_LOG, JSON.stringify(mhCache)); } catch (e) { }
       return mhCache;
     }
@@ -8019,6 +8238,10 @@
     } catch (e) { }
 
     /* =========================================================
+       v38 — the login history is kept in three places on the phone (a backup key
+       and IndexedDB beside localStorage) and every save is a merge, so a stale
+       tab, a cleared entry or a browser that evicts one copy cannot take it away.
+       Only Clear empties it, and it empties all three.
        v37 — the match history: a window on the left of the lobby, for everyone.
        A battle that ends writes one row per player it was fought against (who,
        whom, who won, when); the window shows ten battles a player at least, the

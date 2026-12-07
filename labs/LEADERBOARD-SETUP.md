@@ -70,6 +70,23 @@ the worker name, the entry file (`labs/worker-leaderboard.js`), and the KV names
 After that, pushing to `main` redeploys the board — no dashboard, no pasting. If the KV namespace is ever
 recreated, change its `id` in `wrangler.jsonc` and push.
 
+## The public match history (v39)
+
+The Worker also keeps a second box beside the board: **who fought whom, and who won**, for anyone to read.
+It lives in `labs/worker-leaderboard.js` only — `api-leaderboard.php` does not have it yet.
+
+- `GET https://<your-worker>/action=history&limit=100` — the newest battles, oldest first. No signature, no
+  name, no login: open it in a browser and you get JSON.
+- `POST https://<your-worker>/action=history` with `{"rows":[…],"ts":…,"sig":…}` — appends battles. Each row
+  is `{k, who, foe, won, mode, at}`; the signature is the same shared string as the board, taken over the
+  rows joined with `~` (and the batch with `;`), then the send time. One bad row refuses the whole post, the
+  same battle key is stored once, and one post carries at most forty rows.
+
+The window holds the newest **4,000** battles — one GET returns at most 100 — and that is a public copy: the
+phone keeps its own full list whatever happens here. The game posts automatically after every human battle,
+through an outbox that waits for a signal, and pulls the public copy back whenever the match window opens.
+To point it at another host, change the `ladder` field in `labs/pindutan-build.json` exactly as for the board.
+
 ## What you have to upload, once
 
 Two files, same folder as the pages you already host there (`gc.html`, `api-v2.php`, `save.php`):

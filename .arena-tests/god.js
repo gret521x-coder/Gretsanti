@@ -20,6 +20,7 @@ const PAGE = process.env.GOD_PAGE || path.join(ROOT, 'labs', 'pindutan-v21.html'
 
 let pass = 0, fail = 0; const failures = [];
 const t = (n, f) => { try { f(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; failures.push(n + ' → ' + e.message); console.log('  ✗ ' + n + ' → ' + e.message); } };
+const ta = async (n, f) => { try { await f(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; failures.push(n + ' → ' + e.message); console.log('  ✗ ' + n + ' → ' + e.message); } };
 const eq = (a, b, m = '') => { const A = JSON.stringify(a), B = JSON.stringify(b); if (A !== B) throw new Error((m || 'expected') + ' ' + B + ' got ' + A); };
 const ok = (v, m = 'expected truthy') => { if (!v) throw new Error(m); };
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -63,7 +64,7 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
   /* a clean list, and nobody else in the lobby. Every copy is emptied, the way
      the maker's Clear does it — removing one key is no longer enough. */
-  const wipe = () => w.eval('(() => { try { localStorage.removeItem("pindutan_god_log"); localStorage.removeItem("pindutan_god_log_bak"); } catch (e) {} godLogCache = null; })()');
+  const wipe = () => w.eval('(() => { try { localStorage.removeItem("pindutan_god_log"); localStorage.removeItem("pindutan_god_log_bak"); localStorage.removeItem("pindutan_god_log_out"); localStorage.removeItem("pindutan_god_log_cut"); } catch (e) {} godLogCache = null; godLogRestored = 0; godLogFromHost = 0; })()');
   w.eval('setCreator(true); peers = {};');
   wipe();
 
@@ -285,6 +286,122 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(w.eval('localStorage.getItem("pindutan_god_log")'), '[]', 'the list on the phone is empty');
     eq(w.eval('localStorage.getItem("pindutan_god_log_bak")'), '[]', 'and so is the backup');
     eq(w.eval('(godLogCache = null, godLogRestore(), godLogRead().length)'), 0, 'and nothing comes back on the way in');
+  });
+
+  /* ---- the host keeps the maker's copy ---- */
+  await ta('a walk-in goes up to the host, signed', async () => {
+    wipe();
+    const calls = [];
+    w.fetch = (url, opts) => {
+      const u = String(url), o = opts || {};
+      calls.push({ url: u, opts: o });
+      if (u.indexOf('action=logins') >= 0 && o.method === 'POST' && String(o.body || '').indexOf('"rows"') >= 0) {
+        return Promise.resolve({ ok: true, json: async () => ({ ok: true, added: 1 }) });
+      }
+      return Promise.reject(new Error('offline'));
+    };
+    w.eval('godLogSeen("self", "Nate", true)');
+    await wait(60);
+    const post = calls.find(c => c.url.indexOf('action=logins') >= 0 && c.opts.method === 'POST' &&
+      String(c.opts.body || '').indexOf('"rows"') >= 0);
+    ok(post, 'the visit went up to the host');
+    const body = JSON.parse(post.opts.body);
+    eq(body.rows.length, 1, 'one row in the post');
+    eq(body.rows[0].name, 'Nate', 'naming who walked in');
+    ok(Number.isFinite(body.ts), 'with the send time');
+    ok(/^[0-9a-f]{16}$/.test(body.sig), 'and a signature');
+    eq(w.eval(`godLogSign(${JSON.stringify(body.rows)}, ${body.ts})`), body.sig, 'the signature the host checks');
+    eq(w.eval('godLogOutRead().length'), 0, 'and it left the outbox once the host said yes');
+    w.fetch = () => Promise.reject(new Error('offline in the harness'));
+  });
+
+  await ta('offline, the visit waits on the phone and goes up next time', async () => {
+    wipe();
+    w.fetch = () => Promise.reject(new Error('offline'));
+    w.eval('godLogSeen("self", "Kiko", true)');
+    await wait(40);
+    eq(w.eval('godLogOutRead().length'), 1, 'kept in the outbox');
+    eq(w.eval('godLogRead().length'), 1, 'and on the phone');
+    let posted = null;
+    w.fetch = (url, opts) => {
+      if (String(url).indexOf('action=logins') >= 0 && opts && opts.method === 'POST' &&
+          String(opts.body || '').indexOf('"rows"') >= 0) {
+        posted = JSON.parse(opts.body);
+        return Promise.resolve({ ok: true, json: async () => ({ ok: true, added: 1 }) });
+      }
+      return Promise.reject(new Error('offline'));
+    };
+    eq(await w.eval('godLogFlush()'), true, 'the host is back');
+    eq(w.eval('godLogOutRead().length'), 0, 'the visit went up and the queue emptied');
+    ok(posted && posted.rows.length === 1 && posted.rows[0].name === 'Kiko', 'with the right row');
+    w.fetch = () => Promise.reject(new Error('offline in the harness'));
+  });
+
+  await ta('only God mode reads the host copy', async () => {
+    wipe();
+    w.eval('openGod(); godTab("history");');            /* any pull here uses the harness stub */
+    const calls = [];
+    const hostRow = { id: 'h1', name: 'Hostella', at: Date.now() - 60000, last: Date.now() - 30000 };
+    w.fetch = (url, opts) => {
+      const u = String(url);
+      calls.push({ url: u, opts: opts || {} });
+      if (u.indexOf('action=logins') >= 0 && u.indexOf('key=') >= 0) {
+        return Promise.resolve({ ok: true, json: async () => ({ ok: true, rows: [hostRow] }) });
+      }
+      return Promise.reject(new Error('offline'));
+    };
+    w.eval('setCreator(false)');
+    eq(await w.eval('godLogPull(true)'), 0, "a player's copy never asks");
+    ok(!calls.some(c => c.url.indexOf('action=logins&key=') >= 0), 'and no keyed request went out');
+    w.eval('setCreator(true)');
+    w.eval('openGod(); godTab("history");');        /* losing the key closed the sheet: take it back */
+    eq(await w.eval('godLogPull(true)'), 1, 'the maker pulls the host copy');
+    ok(calls.some(c => c.url.indexOf('action=logins&key=') >= 0), 'with the shared key on the read');
+    eq(w.eval('godLogRead().length'), 1, 'the visit is on the phone now');
+    const text = w.document.getElementById('godHistory').textContent;
+    ok(/Hostella/.test(text), 'and in the pane');
+    ok(/From the host/.test(text), 'saying where it came from: ' + text.replace(/\s+/g, ' ').trim().slice(-120));
+    w.fetch = () => Promise.reject(new Error('offline in the harness'));
+  });
+
+  await ta('Clear empties the host box too', async () => {
+    wipe();
+    w.eval('godLogSeen("self", "Nate", true)');         /* one visit on the phone (and queued) */
+    const calls = [];
+    w.fetch = (url, opts) => {
+      calls.push({ url: String(url), opts: opts || {} });
+      if (String(url).indexOf('action=logins') >= 0 && opts && opts.method === 'POST') {
+        return Promise.resolve({ ok: true, json: async () => ({ ok: true, cleared: true }) });
+      }
+      return Promise.reject(new Error('offline'));
+    };
+    w.eval('godLogSave([], { clear: true })');
+    await wait(50);
+    eq(w.eval('localStorage.getItem("pindutan_god_log")'), '[]', 'the main copy is empty');
+    ok(w.eval('localStorage.getItem("pindutan_god_log_cut")'), 'the cut stamp is set');
+    eq(w.eval('godLogOutRead().length'), 0, 'the outbox died with it');
+    const clearPost = calls.find(c => c.opts.method === 'POST' && String(c.opts.body || '').indexOf('"clear"') >= 0);
+    ok(clearPost, 'the host was told to empty its box');
+    const body = JSON.parse(clearPost.opts.body);
+    eq(body.clear, true, 'with the clear flag');
+    ok(!!body.key, 'and the shared key');
+    w.fetch = () => Promise.reject(new Error('offline in the harness'));
+  });
+
+  t('folded rows never travel to the host', () => {
+    wipe();
+    w.eval(`(() => {
+      const now = Date.now();
+      const list = [];
+      for (let i = 0; i < 5000; i++) {
+        list.push({ id: "c" + i, name: "Name" + (i % 5), at: now - (5000 - i) * 1000, last: now - (5000 - i) * 1000 });
+      }
+      godLogSave(list);
+    })()`);
+    const box = w.eval('JSON.parse(localStorage.getItem("pindutan_god_log_out") || "[]")');
+    ok(box.length > 0 && box.length <= 120, 'the outbox is capped at its newest: ' + box.length);
+    ok(box.every(r => !r.folded && typeof r.id === 'string'), 'and no folded row among them');
+    ok(w.eval('godLogRead().some(r => r.folded)'), 'the phone still folds its own list');
   });
 
   t('and the page never threw on the way through', () => {

@@ -16,9 +16,14 @@
  *    POST ?action=reset    {key}
  *    GET  ?action=history&limit=100        the newest battles, for anyone
  *    POST ?action=history   {rows, ts, sig}  append battles, signed
+ *    GET  ?action=logins&key=…              the maker's login log (shared key)
+ *    POST ?action=logins   {rows, ts, sig}   append visits, signed (any phone)
+ *    POST ?action=logins   {key, clear:true} the maker's Clear, empties it
  *
- *  Storage: one KV key, "table", holding the whole board as JSON, and one
- *  key "history" holding the public match window ({updated, rows}).
+ *  Storage: one KV key, "table", holding the whole board as JSON, one key
+ *  "history" holding the public match window ({updated, rows}), and one key
+ *  "logins" holding the maker's login log — the same visit rows the game
+ *  keeps on the phone, newest 4,000, readable only with the shared key.
  *  KV allows about one write per second to the same key, so a write that is
  *  refused is retried once after a short wait — plenty for a board for friends.
  *
@@ -41,6 +46,10 @@ const TS_SKEW = 900;             // seconds a report may be off before it is sta
 const MAX_HIST_ROWS = 4000;      // battles kept in the public window
 const MAX_HIST_POST = 40;        // rows one POST may carry
 const MAX_HIST_LIMIT = 100;      // rows one GET returns
+const MAX_LOGINS = 4000;         // visits kept in the maker's online log
+const MAX_LOGIN_POST = 40;       // visits one POST may carry
+const MAX_LOGIN_LIMIT = 1000;    // visits one GET returns
+const LOGIN_GAP = 120000;        // two quiet minutes start a new visit (the game's rule)
 
 /* Names that get the crown next to them on the board, for everyone to see.
    Lowercase, exactly as it is typed in the game. Decoration, not permission. */
@@ -139,6 +148,82 @@ function lbHash(str) {
 
 function signature(r) {
   return lbHash(r.name + "|" + r.mode + "|" + r.win + "|" + r.score + "|" + r.lines + "|" + r.ts + "|" + LB_SECRET);
+}
+
+/* One visit as the host stores it, or null. Checked only after the signature
+   has covered the rows exactly as they were sent. Folded rows are a local
+   storage trick on the phone — they never travel. */
+function loginRow(raw, now) {
+  if (!raw || typeof raw !== "object" || raw.folded) return null;
+  const id = String(raw.id == null ? "" : raw.id);
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return null;
+  const name = cleanName(raw.name);
+  if (!name) return null;
+  const at = Number(raw.at);
+  if (!isFinite(at) || at <= 0 || at > now * 1000 + TS_SKEW * 1000) return null;
+  let last = Number(raw.last);
+  if (!isFinite(last) || last <= 0) last = at;
+  last = Math.round(Math.min(last, now * 1000 + TS_SKEW * 1000));
+  if (last < at) last = Math.round(at);
+  const was = Array.isArray(raw.was) ? raw.was.map(cleanName).filter(Boolean).slice(0, 8) : [];
+  const row = { id: id, name: name, at: Math.round(at), last: last };
+  if (was.length) row.was = was;
+  if (raw.self) row.self = true;
+  return row;
+}
+
+/* The signature over a batch of visits: the same string the game builds in
+   godLogSign — id, name, at, last, the former names, self, joined with ~. */
+function loginSig(rows, ts) {
+  const canon = (rows || []).map(r => {
+    const o = r && typeof r === "object" ? r : {};
+    const was = Array.isArray(o.was) ? o.was : [];
+    return [String(o.id == null ? "" : o.id), String(o.name == null ? "" : o.name),
+            String(o.at == null ? "" : o.at), String(o.last == null ? "" : o.last),
+            was.join(","), o.self ? 1 : 0].join("~");
+  }).join(";");
+  return lbHash(canon + "|" + ts + "|" + LB_SECRET);
+}
+
+/* The union of two visit lists, the same rule the phone merges by: two rows
+   are the same visit when they are the same phone and start less than the
+   two-minute gap apart. Fresher time and fresher name win; every former name
+   is kept. Nothing is folded here — the window keeps raw visits. */
+function loginMerge(a, b) {
+  const byId = new Map();
+  [a, b].forEach(list => (list || []).forEach(row => {
+    const id = String(row.id || "");
+    if (!byId.has(id)) byId.set(id, []);
+    byId.get(id).push(row);
+  }));
+  const out = [];
+  byId.forEach(list => {
+    list.sort((x, y) => (x.at || 0) - (y.at || 0));
+    const kept = [];
+    list.forEach(row => {
+      const last = kept[kept.length - 1];
+      const near = last && Math.abs((row.at || 0) - (last.at || 0)) < LOGIN_GAP;
+      const sameKey = last && Math.round(last.at || 0) === Math.round(row.at || 0);
+      if (!last || (!near && !sameKey)) { kept.push(row); return; }
+      const curSeen = last.last || last.at || 0;
+      const rowSeen = row.last || row.at || 0;
+      const newer = rowSeen > curSeen ? row : last;
+      const older = newer === row ? last : row;
+      const was = (last.was || []).slice();
+      (row.was || []).forEach(n => { if (n && was.indexOf(n) < 0) was.push(n); });
+      if (older.name && newer.name && nameKey(older.name) !== nameKey(newer.name) && was.indexOf(older.name) < 0) {
+        was.push(older.name);
+      }
+      const merged = Object.assign({}, newer);
+      merged.at = Math.min(last.at || 0, row.at || 0);
+      merged.last = Math.max(curSeen, rowSeen);
+      if (last.self || row.self) merged.self = true; else delete merged.self;
+      if (was.length) merged.was = was; else delete merged.was;
+      kept[kept.length - 1] = merged;
+    });
+    kept.forEach(r => out.push(r));
+  });
+  return out.sort((x, y) => (x.at || 0) - (y.at || 0));
 }
 
 function blankPlayer(name) {
@@ -247,6 +332,30 @@ async function writeHist(env, hist) {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       await env.LADDER.put("history", raw);
+      return true;
+    } catch (e) {
+      if (attempt === 0) await new Promise(r => setTimeout(r, 1200));
+    }
+  }
+  return false;
+}
+
+async function readLogins(env) {
+  let raw = null;
+  try { raw = await env.LADDER.get("logins"); } catch (e) { raw = null; }
+  if (!raw) return { updated: 0, rows: [] };
+  let data = null;
+  try { data = JSON.parse(raw); } catch (e) { data = null; }
+  if (!data || typeof data !== "object" || !Array.isArray(data.rows)) return { updated: 0, rows: [] };
+  data.rows = data.rows.filter(r => r && typeof r === "object" && typeof r.id === "string");
+  return data;
+}
+
+async function writeLogins(env, log) {
+  const raw = JSON.stringify(log);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await env.LADDER.put("logins", raw);
       return true;
     } catch (e) {
       if (attempt === 0) await new Promise(r => setTimeout(r, 1200));
@@ -534,6 +643,80 @@ async function handle(request, env) {
       if (!await writeHist(env, hist)) return fail("could not save the history", 500);
     }
     return out({ ok: true, added: added, total: hist.rows.length, rows: hist.rows.slice(-MAX_HIST_LIMIT) });
+  }
+
+  /* ------------------------------------------------- the maker's logins */
+  /* Every phone posts its own visits, signed. Reading needs the shared key —
+     the game only asks from God mode, so the log is for the maker. The window
+     keeps the newest MAX_LOGINS visits; the phones keep their own full lists. */
+  if (action === "logins") {
+    const log = await readLogins(env);
+
+    if (request.method === "GET" || request.method === "HEAD") {
+      const key = String(url.searchParams.get("key") || "");
+      if (key !== LB_SECRET) return fail("nope", 403);
+      await rateLimit(env, ip, RATE_READS, "logins");
+      const limit = Math.max(1, Math.min(MAX_LOGIN_LIMIT,
+        parseInt(url.searchParams.get("limit") || String(MAX_LOGIN_LIMIT), 10) || MAX_LOGIN_LIMIT));
+      return out({
+        ok: true,
+        updated: Number(log.updated) || 0,
+        total: log.rows.length,
+        rows: log.rows.slice(-limit)
+      });
+    }
+    if (request.method !== "POST") return fail("logins must be GET or POST", 405);
+    await rateLimit(env, ip, RATE_REPORTS, "logins");
+
+    let input = null;
+    try { input = await request.json(); } catch (e) { input = null; }
+    if (!input || typeof input !== "object") return fail("bad body");
+
+    /* the maker's Clear: same shared key as a reset, empties this box too */
+    if (input.clear === true || input.clear === 1 || input.clear === "1") {
+      if (String(input.key || "") !== LB_SECRET) return fail("nope", 403);
+      if (!await writeLogins(env, { updated: Math.floor(Date.now() / 1000), rows: [] })) {
+        return fail("could not save the log", 500);
+      }
+      return out({ ok: true, cleared: true });
+    }
+
+    const rowsIn = Array.isArray(input.rows) ? input.rows : null;
+    if (!rowsIn || !rowsIn.length) return fail("no rows");
+    if (rowsIn.length > MAX_LOGIN_POST) return fail("too many rows");
+
+    const now = Math.floor(Date.now() / 1000);
+    const ts = parseInt(input.ts, 10) || 0;
+    if (ts < now - TS_SKEW || ts > now + TS_SKEW) return fail("stale post");
+    const sig = String(input.sig || "").slice(0, 16).toLowerCase();
+    if (loginSig(rowsIn, ts) !== sig) return fail("bad signature", 403);
+
+    const clean = [];
+    for (const raw of rowsIn) {
+      const row = loginRow(raw, now);
+      if (!row) return fail("bad row");
+      clean.push(row);
+    }
+
+    const before = log.rows.length;
+    const merged = loginMerge(log.rows, clean);
+    let added = merged.length - before;
+    /* merging can replace rows without growing the list: count the keys that
+       are actually new, so a fresher time alone still reads as progress */
+    if (added <= 0) {
+      const keys = new Set(log.rows.map(r => r.id + "|" + Math.round(r.at || 0)));
+      added = clean.filter(r => !keys.has(r.id + "|" + Math.round(r.at || 0))).length;
+    }
+    if (merged.length) {
+      if (merged.length > MAX_LOGINS) merged.splice(0, merged.length - MAX_LOGINS);
+      const changed = JSON.stringify(merged) !== JSON.stringify(log.rows);
+      if (changed) {
+        log.rows = merged;
+        log.updated = now;
+        if (!await writeLogins(env, log)) return fail("could not save the log", 500);
+      }
+    }
+    return out({ ok: true, added: added, total: log.rows.length, rows: log.rows.slice(-MAX_LOGIN_LIMIT) });
   }
 
   return fail("unknown action", 404);

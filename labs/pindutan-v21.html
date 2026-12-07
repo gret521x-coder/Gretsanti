@@ -1778,7 +1778,7 @@
       <span class="mr-count" id="mrCount">0</span>
       <button id="mrClose" type="button" aria-label="Close the match history">✕</button>
     </div>
-    <div class="mr-sub">Who fought whom and who won, in this room and every room this phone has played in. Kept on this phone; nothing here is ever cleared.</div>
+    <div class="mr-sub">Who fought whom and who won, in this room and every room this phone has played in. Kept on this phone, and the host keeps a public copy for everyone; nothing here is ever cleared.</div>
     <div class="mr-list" id="mrList">
       <div class="mr-empty">No battles yet. Win one and it lands here.</div>
     </div>
@@ -1791,9 +1791,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v38</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v39</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v38 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v39 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2111,7 +2111,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v38";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v39";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -3797,6 +3797,9 @@
         const feed = await r.json();
         if (!lbSetLadder(feed && feed.ladder)) return false;
         if (typeof lbFetch === "function") lbFetch(lbMode, true);   /* read the new board now */
+        /* the address may have just moved: catch up on the public match copy */
+        mhOnlinePull(true);
+        mhOnlineFlush();
         return lbUrl;
       } catch (e) { return false; }
     }
@@ -5655,6 +5658,7 @@
     const CHANGES = [
       {
         day: "Dec 2", items: [
+          "<b>Every match is saved online now, for everyone.</b> The window still keeps its own copy on the phone, and every finished battle also goes up to the host (<code>?action=history</code>), signed with the same shared string the ladder uses. Rows wait in an outbox when there is no signal and go up by themselves next time. Anyone can read the public copy — the newest hundred battles come back from one open address, no login — and they merge into the window like rows from another phone. The host keeps the newest 4,000 battles; the phone keeps all of them.",
           "<b>The login history cannot be deleted by the page any more.</b> Three things could take it: a tab left open since yesterday saved its own older list over the newer one, a browser that cleared the one copy in <code>localStorage</code> left nothing behind, and every save was an overwrite. A save is now a <b>merge</b> — a stale copy can add a name and a fresher time, never remove one — and the list is kept in <b>three places</b> on the phone (a backup copy and IndexedDB beside <code>localStorage</code>), so a reload or a cleared entry finds it again on the way in.",
           "Two copies whose clocks disagree by less than the two-minute visit gap are the same visit, not two; a real silence is still a new visit, and a rename keeps the name they walked in with (<i>Bea · was Nate</i>). Only <b>Clear</b> empties the list, and it empties all three copies — that is still the one question with a no."
         ]
@@ -6445,12 +6449,18 @@
        Nothing here is ever cleared: a long list folds its oldest rows into
        a counted line per player. Solo runs and VS CPU never count — the
        same rule the ladder keeps.
+       v39 — every battle also goes up to the host (?action=history), signed,
+       through an outbox that waits for a signal; the same address, GET, is
+       the public copy anyone can read, and rows from it merge in like any
+       other phone's. The host keeps the newest 4,000; the phone keeps all.
        ========================================================= */
     const MH_LOG = "pindutan_match_log";
     const MH_MAX = 2000;               /* rows held one by one; older rows fold into a count */
     const MH_KEEP = 1900;              /* that many newest always stay one row per battle */
     const MH_SHOW = 10;                /* ten battles per player, at least, in the window */
     const MH_SHARE = 80;               /* rows a newcomer is caught up with */
+    const MH_HOST = "pindutan_mh_outbox";  /* rows the host has not said yes to yet */
+    const MH_ONLINE = 100;             /* rows one pull from the host brings in */
     let mhCache = null;
     let mhSharedAt = 0;
 
@@ -6552,6 +6562,7 @@
       mhSave(list);
       mhPaint();
       mhShare(added);
+      mhOnlineSend(added);
       return added.length;
     }
 
@@ -6576,15 +6587,123 @@
       return mhSend(rows);
     }
 
+    /* ---------- the host keeps the public copy ---------------------------
+       Every finished battle also goes up to the ladder host (?action=history),
+       signed with the same shared string the board uses. The rows wait in an
+       outbox until the host says yes, so a phone with no signal never loses
+       one. Reading is open to anyone: the same address, GET, brings the newest
+       hundred battles back and they merge in like any other phone's rows. */
+    let mhPulledAt = 0;
+
+    function mhHistUrl(qs) {
+      const base = String(typeof lbUrl === "string" ? lbUrl : "");
+      if (!base) return "";
+      return base + (base.indexOf("?") < 0 ? "?" : "&") + qs;
+    }
+
+    /* the same hash the host computes in histSig: rows joined with ~, the
+       batch joined with ;, then the send time and the shared string */
+    function mhSign(rows, ts) {
+      const canon = (rows || []).map(r =>
+        [String(r.k == null ? "" : r.k), String(r.who == null ? "" : r.who),
+         String(r.foe == null ? "" : r.foe), r.won ? 1 : 0,
+         String(r.mode == null ? "" : r.mode), String(r.at == null ? "" : r.at)].join("~")
+      ).join(";");
+      return lbDigest(canon + "|" + ts + "|" + LB_KEY);
+    }
+
+    function mhOutboxRead() {
+      try {
+        const list = JSON.parse(localStorage.getItem(MH_HOST) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (e) { return []; }
+    }
+
+    function mhOutboxWrite(list) {
+      try { localStorage.setItem(MH_HOST, JSON.stringify((list || []).slice(-120))); } catch (e) { }
+    }
+
+    /* a battle just ended here: queue it for the host and try to send */
+    function mhOnlineSend(rows) {
+      if (!rows || !rows.length) return false;
+      const box = mhOutboxRead();
+      rows.forEach(r => {
+        const row = { k: r.k, who: r.who, foe: r.foe, won: r.won ? 1 : 0, mode: r.mode, at: r.at };
+        if (!box.some(x => x.k === row.k)) box.push(row);
+      });
+      mhOutboxWrite(box);
+      mhOnlineFlush();                    /* never rejects: offline just waits */
+      return true;
+    }
+
+    /* no in-flight guard on purpose: two flushes of the same batch are safe,
+       the host stores a battle once (same key) and both callers see it go */
+    async function mhOnlineFlush() {
+      let more = false;
+      let sent = false;
+      try {
+        const box = mhOutboxRead();
+        const url = mhHistUrl("action=history");
+        if (box.length && url) {
+          const batch = box.slice(-40);
+          const ts = Math.floor(Date.now() / 1000);
+          const r = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rows: batch, ts: ts, sig: mhSign(batch, ts) })
+          });
+          const j = await r.json();
+          if (j && j.ok) {
+            const gone = new Set(batch.map(x => x.k));
+            mhOutboxWrite(box.filter(x => !gone.has(x.k)));
+            if (Array.isArray(j.rows)) mhMerge(j.rows);
+            sent = true;
+            more = mhOutboxRead().length > 0;
+          }
+        }
+      } catch (e) { /* no signal: the rows stay queued and go up next time */ }
+      if (more) {
+        await new Promise(res => setTimeout(res, 1300));  /* the host takes one write a second */
+        return mhOnlineFlush();
+      }
+      return sent;
+    }
+
+    /* the public copy, pulled once a minute at most and whenever the window
+       opens; force=true is the boot pull and the tests */
+    async function mhOnlinePull(force) {
+      const now = Date.now();
+      if (!force && now - mhPulledAt < 60000) return 0;
+      const url = mhHistUrl("action=history&limit=" + MH_ONLINE);
+      if (!url) return 0;
+      mhPulledAt = now;
+      try {
+        const r = await fetch(url, { cache: "no-store" });
+        const j = await r.json();
+        if (!j || !j.ok || !Array.isArray(j.rows)) return 0;
+        return mhMerge(j.rows);
+      } catch (e) { return 0; }
+    }
+
+    /* a Royale row names the room: commas survive the merge, so the window
+       still says "out · A, B, C" instead of "lost to A B C" */
+    function mhCleanFoe(raw) {
+      const parts = String(raw || "").split(",");
+      const kept = parts.map(p => cleanName(p)).filter(Boolean);
+      if (!kept.length) return "";
+      if (parts.length === 1) return kept[0];
+      return kept.join(", ").slice(0, 60);
+    }
+
     /* rows from another phone: kept unless this phone already has that battle */
     function mhMerge(rows) {
       const list = mhRead();
       let added = 0;
-      (rows || []).slice(0, 60).forEach(r => {
+      (rows || []).slice(0, MH_ONLINE).forEach(r => {
         if (!r || typeof r !== "object") return;
         const k = String(r.k || "");
         if (k.length < 4 || k.length > 160) return;
-        const who = cleanName(r.who), foe = cleanName(r.foe);
+        const who = cleanName(r.who), foe = mhCleanFoe(r.foe);
         const at = Number(r.at);
         if (!who || !foe || !isFinite(at) || at <= 0) return;
         if (mhAdd(list, {
@@ -6723,7 +6842,11 @@
       tab.setAttribute("aria-expanded", open ? "true" : "false");
       const close = document.getElementById("mrClose");
       if (close) close.style.display = wide ? "none" : "inline-block";
-      if (open) mhPaint();
+      if (open) {
+        mhPaint();
+        mhOnlinePull();                   /* throttled inside: once a minute */
+        mhOnlineFlush();                  /* anything queued goes up now */
+      }
       return open;
     }
 

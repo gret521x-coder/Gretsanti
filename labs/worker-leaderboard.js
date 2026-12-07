@@ -9,12 +9,16 @@
  *    - a free Cloudflare account
  *    - one KV namespace, bound to this Worker as   LADDER
  *
- *  Endpoints — identical to the PHP one, so the game needs no change:
+ *  Endpoints — identical to the PHP one, so the game needs no change, plus the
+ *  public match history the PHP file does not have yet:
  *    GET  ?action=top&mode=all|duel|group|solo&limit=25
  *    POST ?action=report   {name, mode, win, score, lines, ts, sig, id}
  *    POST ?action=reset    {key}
+ *    GET  ?action=history&limit=100        the newest battles, for anyone
+ *    POST ?action=history   {rows, ts, sig}  append battles, signed
  *
- *  Storage: one KV key, "table", holding the whole board as JSON.
+ *  Storage: one KV key, "table", holding the whole board as JSON, and one
+ *  key "history" holding the public match window ({updated, rows}).
  *  KV allows about one write per second to the same key, so a write that is
  *  refused is retried once after a short wait — plenty for a board for friends.
  *
@@ -34,6 +38,9 @@ const RATE_WINDOW = 60;          // seconds
 const RATE_REPORTS = 30;         // reports per window per IP
 const RATE_READS = 120;          // reads per window per IP
 const TS_SKEW = 900;             // seconds a report may be off before it is stale
+const MAX_HIST_ROWS = 4000;      // battles kept in the public window
+const MAX_HIST_POST = 40;        // rows one POST may carry
+const MAX_HIST_LIMIT = 100;      // rows one GET returns
 
 /* Names that get the crown next to them on the board, for everyone to see.
    Lowercase, exactly as it is typed in the game. Decoration, not permission. */
@@ -73,6 +80,45 @@ function nameKey(name) {
 
 function nameLength(name) {
   return Array.from(String(name)).length;
+}
+
+/* A Royale row names the room — "Bea, Kiko, Rey" — so commas survive here,
+   one cleaned name at a time. A single foe is one cleaned name. */
+function cleanFoe(raw) {
+  const parts = String(raw == null ? "" : raw).split(",");
+  const kept = parts.map(p => cleanName(p)).filter(Boolean);
+  if (!kept.length) return "";
+  if (parts.length === 1) return kept[0];
+  return kept.join(", ").slice(0, 60);
+}
+
+/* One match row as the host stores it, or null if it is not a row at all.
+   Checked only after the signature has covered the rows as sent. */
+function histRow(raw, now) {
+  if (!raw || typeof raw !== "object") return null;
+  const k = String(raw.k == null ? "" : raw.k);
+  if (k.length < 4 || k.length > 160) return null;
+  if (!/^m>/.test(k) || !/^[A-Za-z0-9_>+., -]+$/.test(k)) return null;
+  const who = cleanName(raw.who);
+  const foe = cleanFoe(raw.foe);
+  if (!who || !foe) return null;
+  const mode = String(raw.mode == null ? "" : raw.mode).toLowerCase();
+  if (mode !== "duel" && mode !== "group") return null;
+  const at = Number(raw.at);
+  if (!isFinite(at) || at <= 0 || at > now * 1000 + TS_SKEW * 1000) return null;
+  return { k: k, who: who, foe: foe, won: raw.won ? 1 : 0, mode: mode, at: Math.round(at) };
+}
+
+/* The signature over a batch of rows: the same string the game builds in
+   mhSign, so both ends hash byte for byte the same way. */
+function histSig(rows, ts) {
+  const canon = (rows || []).map(r => {
+    const o = r && typeof r === "object" ? r : {};
+    return [String(o.k == null ? "" : o.k), String(o.who == null ? "" : o.who),
+            String(o.foe == null ? "" : o.foe), o.won ? 1 : 0,
+            String(o.mode == null ? "" : o.mode), String(o.at == null ? "" : o.at)].join("~");
+  }).join(";");
+  return lbHash(canon + "|" + ts + "|" + LB_SECRET);
 }
 
 /** The same 64-bit digest the game computes (lbDigest) and api-leaderboard.php
@@ -179,6 +225,30 @@ async function writeTable(env, table) {
       return true;
     } catch (e) {
       /* KV takes about one write a second per key; wait it out once */
+      if (attempt === 0) await new Promise(r => setTimeout(r, 1200));
+    }
+  }
+  return false;
+}
+
+async function readHist(env) {
+  let raw = null;
+  try { raw = await env.LADDER.get("history"); } catch (e) { raw = null; }
+  if (!raw) return { updated: 0, rows: [] };
+  let data = null;
+  try { data = JSON.parse(raw); } catch (e) { data = null; }
+  if (!data || typeof data !== "object" || !Array.isArray(data.rows)) return { updated: 0, rows: [] };
+  data.rows = data.rows.filter(r => r && typeof r === "object" && typeof r.k === "string");
+  return data;
+}
+
+async function writeHist(env, hist) {
+  const raw = JSON.stringify(hist);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await env.LADDER.put("history", raw);
+      return true;
+    } catch (e) {
       if (attempt === 0) await new Promise(r => setTimeout(r, 1200));
     }
   }
@@ -402,6 +472,68 @@ async function handle(request, env) {
       players: Object.keys(table.players).length,
       rows: sortedRows(table.players, boardIn, 10)
     });
+  }
+
+  /* --------------------------------------------------- match history */
+  /* The public copy of the match window: who fought whom, and who won.
+     GET is open to anyone — no signature, no name, no login. POST appends
+     signed rows; one bad row refuses the whole post. The window holds the
+     newest MAX_HIST_ROWS battles: a phone's own list is the full record,
+     this is the copy everyone can read. */
+  if (action === "history") {
+    const hist = await readHist(env);
+
+    if (request.method === "GET" || request.method === "HEAD") {
+      await rateLimit(env, ip, RATE_READS, "hist");
+      const limit = Math.max(1, Math.min(MAX_HIST_LIMIT,
+        parseInt(url.searchParams.get("limit") || String(MAX_HIST_LIMIT), 10) || MAX_HIST_LIMIT));
+      return out({
+        ok: true,
+        updated: Number(hist.updated) || 0,
+        total: hist.rows.length,
+        rows: hist.rows.slice(-limit)
+      });
+    }
+    if (request.method !== "POST") return fail("history must be GET or POST", 405);
+    await rateLimit(env, ip, RATE_REPORTS, "hist");
+
+    let input = null;
+    try { input = await request.json(); } catch (e) { input = null; }
+    if (!input || typeof input !== "object") return fail("bad body");
+    const rowsIn = Array.isArray(input.rows) ? input.rows : null;
+    if (!rowsIn || !rowsIn.length) return fail("no rows");
+    if (rowsIn.length > MAX_HIST_POST) return fail("too many rows");
+
+    const now = Math.floor(Date.now() / 1000);
+    const ts = parseInt(input.ts, 10) || 0;
+    if (ts < now - TS_SKEW || ts > now + TS_SKEW) return fail("stale post");
+    const sig = String(input.sig || "").slice(0, 16).toLowerCase();
+    if (histSig(rowsIn, ts) !== sig) return fail("bad signature", 403);
+
+    /* the signature covered the rows exactly as sent; only now are they
+       cleaned and judged, and one bad row refuses the whole post */
+    const clean = [];
+    for (const raw of rowsIn) {
+      const row = histRow(raw, now);
+      if (!row) return fail("bad row");
+      clean.push(row);
+    }
+
+    const seen = new Set(hist.rows.map(r => r.k));
+    let added = 0;
+    clean.forEach(row => {
+      if (seen.has(row.k)) return;
+      seen.add(row.k);
+      hist.rows.push(row);
+      added += 1;
+    });
+    if (added) {
+      hist.rows.sort((a, b) => (a.at || 0) - (b.at || 0));
+      if (hist.rows.length > MAX_HIST_ROWS) hist.rows = hist.rows.slice(-MAX_HIST_ROWS);
+      hist.updated = now;
+      if (!await writeHist(env, hist)) return fail("could not save the history", 500);
+    }
+    return out({ ok: true, added: added, total: hist.rows.length, rows: hist.rows.slice(-MAX_HIST_LIMIT) });
   }
 
   return fail("unknown action", 404);

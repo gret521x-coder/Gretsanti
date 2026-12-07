@@ -17,6 +17,7 @@ const PAGE = process.env.MH_PAGE || path.join(ROOT, 'labs', 'pindutan-v21.html')
 
 let pass = 0, fail = 0; const failures = [];
 const t = (n, f) => { try { f(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; failures.push(n + ' → ' + e.message); console.log('  ✗ ' + n + ' → ' + e.message); } };
+const ta = async (n, f) => { try { await f(); pass++; console.log('  ✓ ' + n); } catch (e) { fail++; failures.push(n + ' → ' + e.message); console.log('  ✗ ' + n + ' → ' + e.message); } };
 const eq = (a, b, m = '') => { const A = JSON.stringify(a), B = JSON.stringify(b); if (A !== B) throw new Error((m || 'expected') + ' ' + B + ' got ' + A); };
 const ok = (v, m = 'expected truthy') => { if (!v) throw new Error(m); };
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -72,6 +73,7 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
   /* a clean list, and a battle that this phone is in */
   const reset = () => ev(`(() => {
     try { localStorage.removeItem("pindutan_match_log"); } catch (e) {}
+    try { localStorage.removeItem("pindutan_mh_outbox"); } catch (e) {}
     mhCache = null;
     peers = {}; roomCode = "R1"; battleId = "B" + Math.random().toString(36).slice(2, 7);
     battlePlayers = {}; battlePlayers[myId] = true; battleNames = {};
@@ -318,6 +320,79 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(packets[0].rows.length, 5, 'carrying the rows');
     ok(packets[0].rows.every(r => r.k && r.who && r.foe && typeof r.at === 'number'), 'in a shape the other phones read');
     sent.push(1);
+  });
+
+  /* ---- the host keeps the public copy ---- */
+  await ta('a finished battle is posted to the host, signed', async () => {
+    reset(); foe('Bea');
+    const calls = [];
+    w.fetch = (url, opts) => {
+      const u = String(url), o = opts || {};
+      calls.push({ url: u, opts: o });
+      if (u.indexOf('action=history') >= 0 && o.method === 'POST') {
+        return Promise.resolve({ ok: true, json: async () => ({ ok: true, added: 1, rows: [] }) });
+      }
+      return Promise.reject(new Error('offline'));
+    };
+    ev('mhRecord(true)');
+    await wait(60);
+    const post = calls.find(c => c.url.indexOf('action=history') >= 0 && c.opts.method === 'POST');
+    ok(post, 'the row went up to the host');
+    const body = JSON.parse(post.opts.body);
+    eq(body.rows.length, 1, 'one row in the post');
+    eq(body.rows[0].foe, 'Bea', 'naming who was beaten');
+    ok(Number.isFinite(body.ts), 'with the send time');
+    ok(/^[0-9a-f]{16}$/.test(body.sig), 'and a signature');
+    eq(ev(`mhSign(${JSON.stringify(body.rows)}, ${body.ts})`), body.sig, 'the signature the host checks');
+    eq(ev('mhOutboxRead().length'), 0, 'and it left the outbox once the host said yes');
+    w.fetch = () => Promise.reject(new Error('offline in the harness'));
+  });
+
+  await ta('offline, the row waits on the phone and goes up next time', async () => {
+    reset(); foe('Kiko', 'F2');
+    w.fetch = () => Promise.reject(new Error('offline'));
+    ev('mhRecord(false)');
+    await wait(40);
+    eq(ev('mhOutboxRead().length'), 1, 'kept in the outbox');
+    eq(ev('mhRead().length'), 1, 'and on the phone');
+    let posted = null;
+    w.fetch = (url, opts) => {
+      if (String(url).indexOf('action=history') >= 0 && opts && opts.method === 'POST') {
+        posted = JSON.parse(opts.body);
+        return Promise.resolve({ ok: true, json: async () => ({ ok: true, added: 1, rows: [] }) });
+      }
+      return Promise.reject(new Error('offline'));
+    };
+    eq(await w.eval('mhOnlineFlush()'), true, 'the host is back');
+    eq(ev('mhOutboxRead().length'), 0, 'the row went up and the queue emptied');
+    ok(posted && posted.rows.length === 1 && posted.rows[0].foe === 'Kiko', 'with the right row');
+    w.fetch = () => Promise.reject(new Error('offline in the harness'));
+  });
+
+  await ta('the public window pulls battles this phone never saw', async () => {
+    reset();
+    const at = Date.now();
+    const rows = [
+      { k: 'm>on1>nate>bea', who: 'Nate', foe: 'Bea', won: 1, mode: 'duel', at: at - 2000 },
+      { k: 'm>on2>kiko>rey', who: 'Kiko', foe: 'Rey', won: 0, mode: 'duel', at: at - 1000 },
+      { k: 'm>on3>ace>room', who: 'Ace', foe: 'Bea, Kiko, Rey', won: 0, mode: 'group', at: at }
+    ];
+    w.fetch = (url) => {
+      if (String(url).indexOf('action=history') >= 0) {
+        return Promise.resolve({ ok: true, json: async () => ({ ok: true, rows: rows }) });
+      }
+      return Promise.reject(new Error('offline'));
+    };
+    eq(await w.eval('mhOnlinePull(true)'), 3, 'all three landed');
+    eq(ev('mhRead().length'), 3, 'kept on the phone');
+    eq(await w.eval('mhOnlinePull(true)'), 0, 'pulling again adds nothing');
+    eq(ev('mhRead().length'), 3, 'still three');
+    const text = d.getElementById('mrList').textContent;
+    ok(/beat Bea/.test(text), 'the win is in the window');
+    ok(/lost to Rey/.test(text), 'and the loss');
+    ok(/out · Bea, Kiko, Rey/.test(text),
+      'the Royale row keeps the names in the room: ' + text.replace(/\s+/g, ' ').trim().slice(0, 160));
+    w.fetch = () => Promise.reject(new Error('offline in the harness'));
   });
 
   t('the page never threw on the way through', () => {

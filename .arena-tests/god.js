@@ -61,8 +61,11 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
   ok(typeof w.eval('typeof godLogSeen') === 'string' && w.eval('typeof godLogSeen') === 'function',
     'the page exposes the login log');
 
-  /* a clean list, and nobody else in the lobby */
-  w.eval('setCreator(true); try { localStorage.removeItem("pindutan_god_log"); } catch (e) {} godLogCache = null; peers = {};');
+  /* a clean list, and nobody else in the lobby. Every copy is emptied, the way
+     the maker's Clear does it — removing one key is no longer enough. */
+  const wipe = () => w.eval('(() => { try { localStorage.removeItem("pindutan_god_log"); localStorage.removeItem("pindutan_god_log_bak"); } catch (e) {} godLogCache = null; })()');
+  w.eval('setCreator(true); peers = {};');
+  wipe();
 
   const NAMES = ['Nate', 'Bea', 'Kiko', 'Rey', 'Jm'];
   const ARRIVALS = 700;
@@ -78,7 +81,7 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
   t('seven hundred arrivals: the log stays bounded but keeps every visit', () => {
     const rows = w.eval('godLogRead().length');
     const visits = w.eval('godLogRead().reduce((n, e) => n + (e.visits || 1), 0)');
-    ok(rows <= 400, 'rows held one by one stay under the cap: ' + rows);
+    ok(rows <= w.eval('GOD_LOG_MAX'), 'rows held one by one stay under the cap: ' + rows + ' / ' + w.eval('GOD_LOG_MAX'));
     eq(visits, ARRIVALS, 'and every arrival is still counted');
   });
 
@@ -112,11 +115,28 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     w.eval(`(() => { const N = ${JSON.stringify(NAMES)}; for (let i = 700; i < 1400; i++) godLogSeen("p" + i, N[i % 5], false); })()`);
     const visits = w.eval('godLogRead().reduce((n, e) => n + (e.visits || 1), 0)');
     eq(visits, 1400, 'fourteen hundred visits in fourteen hundred arrivals');
-    ok(w.eval('godLogRead().length') <= 400, 'and the phone copy is still small: ' + w.eval('godLogRead().length'));
+    ok(w.eval('godLogRead().length') <= w.eval('GOD_LOG_MAX'), 'and the phone copy is still under its cap: ' + w.eval('godLogRead().length'));
     const first = w.eval('Math.min.apply(null, godHistoryRows().map(r => r.first))');
     ok(first >= started - 5000 && first < started + 5000, 'the very first arrival is still the first: ' + first);
     const names = w.eval('godHistoryRows().map(r => r.name).sort()');
     eq(names, NAMES.slice().sort(), 'still five names');
+  });
+
+  t('past the cap, five thousand visits still count as five thousand', () => {
+    wipe();
+    w.eval(`(() => {
+      const now = Date.now();
+      const list = [];
+      for (let i = 0; i < 5000; i++) {
+        list.push({ id: "c" + i, name: "Name" + (i % 5), at: now - (5000 - i) * 1000, last: now - (5000 - i) * 1000 });
+      }
+      godLogSave(list);
+    })()`);
+    const visits = w.eval('godLogRead().reduce((n, e) => n + (e.visits || 1), 0)');
+    eq(visits, 5000, 'every visit is still counted');
+    ok(w.eval('godLogRead().length') <= w.eval('GOD_LOG_MAX'), 'and the list is folded to the cap: ' + w.eval('godLogRead().length'));
+    eq(w.eval('godHistoryRows().map(r => r.name).sort()'), ['Name0', 'Name1', 'Name2', 'Name3', 'Name4'], 'all five names survive');
+    eq(w.eval('godHistoryRows().reduce((n, r) => n + r.visits, 0)'), 5000, 'and the pane adds up to five thousand');
   });
 
   /* ---- 2. what is on the phone survives a reload ---- */
@@ -126,22 +146,24 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(after, before, 'same names, same counts');
     const stored = JSON.parse(w.eval('localStorage.getItem("pindutan_god_log")'));
     ok(Array.isArray(stored) && stored.length > 0, 'and it is written down: ' + (stored && stored.length) + ' rows');
-    ok(stored.length <= 400, 'the phone copy stays a sensible size too: ' + stored.length);
+    ok(stored.length <= w.eval('GOD_LOG_MAX'), 'the phone copy stays under its cap too: ' + stored.length);
   });
 
   /* ---- 3. a name that comes back is one visit more, not a new row storm ---- */
   t('a returning phone is a visit, never a lost name', () => {
+    wipe();
+    w.eval('(() => { const now = Date.now(); godLogSave([{ id: "n1", name: "Nate", at: now - 600000, last: now - 600000 }]); })()');
     const beforeVisits = w.eval('godHistoryRows().find(r => r.name === "Nate").visits');
     w.eval('(() => { const e = godLogRead().filter(r => r.name === "Nate"); e.forEach(r => { r.last = Date.now() - 5 * 60 * 1000; }); })()');
     w.eval('godLogSeen("returning-1", "Nate", false)');
     const afterVisits = w.eval('godHistoryRows().find(r => r.name === "Nate").visits');
     eq(afterVisits, beforeVisits + 1, 'one more visit for Nate');
-    eq(w.eval('godHistoryRows().length'), 5, 'and still five names');
+    eq(w.eval('godHistoryRows().length'), 1, 'and still one name, one visit more');
   });
 
   /* ---- 3b. a rename inside one visit keeps the name they walked in with ---- */
   t('a rename mid-visit shows both names, not just the new one', () => {
-    w.eval('try { localStorage.removeItem("pindutan_god_log"); } catch (e) {} godLogCache = null;');
+    wipe();
     w.eval('godLogSeen("rename-1", "Nate", false); godLogSeen("rename-1", "Bea", false);');
     eq(w.eval('godHistoryRows().length'), 1, 'one phone, one row');
     eq(w.eval('godHistoryRows()[0].name'), 'Bea', 'the name they use now');
@@ -159,6 +181,94 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(w.eval('JSON.stringify(godHistoryRows().find(r => r.name === "Kiko").was)'), '[]', 'with nothing "was"');
   });
 
+  /* ---- 3c. no copy of the list can delete another ---- */
+  t('a tab left open since yesterday cannot take rows away', () => {
+    wipe();
+    w.eval('(() => { const now = Date.now(); for (let i = 0; i < 5; i++) godLogSeen("old" + i, "Name" + i, false); })()');
+    eq(w.eval('godLogRead().length'), 5, 'five on the phone');
+    /* the stale tab: its cache only ever saw two of them */
+    w.eval('(() => { const stale = godLogRead().slice(0, 2); godLogSave(stale); })()');
+    eq(w.eval('godLogRead().length'), 5, 'still five — the save was a merge');
+    eq(w.eval('JSON.parse(localStorage.getItem("pindutan_god_log")).length'), 5, 'and the phone kept all five');
+  });
+
+  t('the list is kept in a second place, and comes back from it', () => {
+    eq(w.eval('JSON.parse(localStorage.getItem("pindutan_god_log_bak")).length'), 5, 'the backup has them too');
+    w.eval('localStorage.removeItem("pindutan_god_log"); godLogCache = null;');
+    eq(w.eval('godLogRead().length'), 0, 'the main copy is gone');
+    w.eval('godLogRestore()');
+    eq(w.eval('godLogRead().length'), 5, 'the way back in finds them again');
+  });
+
+  t('when the list is found again, the pane says so', () => {
+    wipe();
+    w.eval(`(() => {
+      const now = Date.now();
+      godLogSave([{ id: "r1", name: "Nate", at: now - 1000, last: now - 1000 }]);
+      localStorage.removeItem("pindutan_god_log"); godLogCache = null;
+      godLogRestore();
+    })()`);
+    eq(w.eval('godLogRead().length'), 1, 'the visit is back');
+    eq(w.eval('godLogRestored'), 1, 'and the page knows it was found, not saved');
+    w.eval('openGod(); godTab("history")');
+    ok(/Found again from this phone's other copies/.test(w.document.getElementById('godHistory').textContent),
+      'the pane says where it came from');
+  });
+
+  t('a day later the names are still there', () => {
+    wipe();
+    const day = 86400000;
+    w.eval(`(() => {
+      const now = Date.now();
+      godLogSave([
+        { id: "d1", name: "Nate", at: now - 3 * ${day}, last: now - 3 * ${day} },
+        { id: "d2", name: "Bea", at: now - 2 * ${day}, last: now - 2 * ${day} },
+        { id: "d3", name: "Kiko", at: now - ${day}, last: now - ${day} }
+      ]);
+      godLogRestore();
+    })()`);
+    eq(w.eval('godHistoryRows().length'), 3, 'three names, three days back');
+    eq(w.eval('godLogRead().length'), 3, 'and three visits, none dropped for being old');
+    w.eval('openGod(); godTab("history");');
+    const names = [...w.document.querySelectorAll('#godHistory .god-log-row')].map(r => r.dataset.name).sort();
+    eq(names, ['Bea', 'Kiko', 'Nate'], 'the pane still lists all of them');
+  });
+
+  t('two copies whose clocks disagree still make one visit', () => {
+    wipe();
+    const at = Date.now();
+    w.eval(`(() => {
+      godLogSave([{ id: "k1", name: "Kiko", at: ${at}, last: ${at} }]);
+      godLogSave([{ id: "k1", name: "Kiko", at: ${at + 3000}, last: ${at + 3000} }]);
+    })()`);
+    eq(w.eval('godLogRead().length'), 1, 'three seconds apart is the same visit');
+  });
+
+  t('but two visits five minutes apart stay two', () => {
+    wipe();
+    const at = Date.now();
+    w.eval(`(() => {
+      godLogSave([{ id: "k2", name: "Kiko", at: ${at}, last: ${at} }]);
+      godLogSave([{ id: "k2", name: "Kiko", at: ${at + 300000}, last: ${at + 300000} }]);
+    })()`);
+    eq(w.eval('godLogRead().length'), 2, 'a real silence is a new visit');
+  });
+
+  t('one visit seen under two names in two copies keeps both names', () => {
+    wipe();
+    const at = Date.now();
+    w.eval(`(() => {
+      /* copy one: the visit as it started. copy two: the same visit, renamed. */
+      const a = [{ id: "z1", name: "Nate", at: ${at}, last: ${at} }];
+      const b = [{ id: "z1", name: "Bea", at: ${at}, last: ${at + 1000} }];
+      godLogSave(a);
+      godLogSave(b);
+    })()`);
+    eq(w.eval('godLogRead().length'), 1, 'still one visit');
+    eq(w.eval('godLogRead()[0].name'), 'Bea', 'the fresher name wins the row');
+    eq(w.eval('godLogRead()[0].was'), ['Nate'], 'and the old one is kept, not dropped');
+  });
+
   /* ---- 4. Clear is the only thing that takes anything away ---- */
   t('Clear still asks, and only its yes empties it', () => {
     const d = w.document;
@@ -172,6 +282,9 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     d.getElementById('godConfirmYes').click();
     eq(w.eval('godLogRead().length'), 0, 'a yes empties it');
     eq(w.eval('godLogRead().reduce((n, e) => n + (e.visits || 1), 0)'), 0, 'every visit with it');
+    eq(w.eval('localStorage.getItem("pindutan_god_log")'), '[]', 'the list on the phone is empty');
+    eq(w.eval('localStorage.getItem("pindutan_god_log_bak")'), '[]', 'and so is the backup');
+    eq(w.eval('(godLogCache = null, godLogRestore(), godLogRead().length)'), 0, 'and nothing comes back on the way in');
   });
 
   t('and the page never threw on the way through', () => {

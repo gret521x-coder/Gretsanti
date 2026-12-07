@@ -87,6 +87,23 @@ phone keeps its own full list whatever happens here. The game posts automaticall
 through an outbox that waits for a signal, and pulls the public copy back whenever the match window opens.
 To point it at another host, change the `ladder` field in `labs/pindutan-build.json` exactly as for the board.
 
+## The maker's login log (v40)
+
+Beside the board and the match window the Worker keeps a third box: **who walked into the lobby, and when** —
+the same visit rows God mode's History tab keeps on the phone. Also Worker-only; `api-leaderboard.php` does
+not have it.
+
+- `POST https://<your-worker>/action=logins` with `{"rows":[…],"ts":…,"sig":…}` — every phone posts its own
+  visits, signed with the shared string (rows joined `~`, the batch `;`, then the send time). One bad visit
+  refuses the whole post; the same visit key updates, never duplicates; one post carries at most 40 rows.
+- `GET https://<your-worker>/?action=logins&key=<the shared key>&limit=1000` — the read wears the shared
+  key, and the game only ever asks from God mode, so a player's copy never fetches it.
+- `POST {"key": <the shared key>, "clear": true}` — the maker's **Clear**, which empties this box too.
+
+The log keeps the newest **4,000** visits (one GET returns at most 1,000) and the phones keep their own full
+lists. A phone queues its visits when there is no signal and sends them next time; the game stamps a *cut*
+when Clear runs, so a wipe done offline is not undone by the next pull.
+
 ## What you have to upload, once
 
 Two files, same folder as the pages you already host there (`gc.html`, `api-v2.php`, `save.php`):

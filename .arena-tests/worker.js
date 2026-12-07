@@ -63,6 +63,16 @@ const reportSig = r => lbHash(r.name + '|' + r.mode + '|' + r.win + '|' + r.scor
 const histSig = (rows, ts) => lbHash(rows.map(r =>
   [String(r.k), String(r.who), String(r.foe), r.won ? 1 : 0, String(r.mode), String(r.at)].join('~')
 ).join(';') + '|' + ts + '|' + SECRET);
+const loginSig = (rows, ts) => lbHash(rows.map(r =>
+  [String(r.id), String(r.name), String(r.at), String(r.last),
+   (Array.isArray(r.was) ? r.was : []).join(','), r.self ? 1 : 0].join('~')
+).join(';') + '|' + ts + '|' + SECRET);
+const visit = (id, name, at, last, was, self) => {
+  const row = { id: id, name: name, at: at, last: last == null ? at : last };
+  if (was) row.was = was;
+  if (self) row.self = true;
+  return row;
+};
 const nowSec = () => Math.floor(Date.now() / 1000);
 const row = (k, who, foe, won, at) => ({ k: k, who: who, foe: foe, won: won, mode: 'duel', at: at });
 
@@ -206,6 +216,97 @@ const row = (k, who, foe, won, at) => ({ k: k, who: who, foe: foe, won: won, mod
     eq(r.body.ok, true, 'the board is cleared');
     const hist = await get('?action=history');
     eq(hist.body.total, 4000, 'the public match window is a different key, untouched');
+  });
+
+  /* ---------------- the maker's login log ---------------- */
+  t("the log is closed without the maker's key", async () => {
+    const none = await get('?action=logins');
+    eq(none.status, 403, 'no key, no log');
+    const wrong = await get('?action=logins&key=not-the-key');
+    eq(wrong.status, 403, 'wrong key, no log');
+  });
+
+  t('every phone posts its own visits, signed', async () => {
+    const at = Date.now();
+    const rows = [visit('p1', 'Nate', at - 60000, at)];
+    const ts = nowSec();
+    const r = await post('?action=logins', { rows: rows, ts: ts, sig: loginSig(rows, ts) });
+    eq(r.body.ok, true, 'accepted');
+    eq(r.body.added, 1, 'one visit added');
+    const back = await get('?action=logins&key=' + SECRET);
+    eq(back.body.total, 1, 'and it is on the host');
+    eq(back.body.rows[0].name, 'Nate', 'under the name they used');
+  });
+
+  t('the same visit posted again updates it, never duplicates', async () => {
+    const at = Date.now();
+    const rows = [visit('p1', 'Nate', at - 60000, at + 5000)];
+    const ts = nowSec();
+    const r = await post('?action=logins', { rows: rows, ts: ts, sig: loginSig(rows, ts) });
+    eq(r.body.ok, true, 'accepted');
+    eq(r.body.total, 1, 'still one visit for that phone');
+    eq(r.body.rows[0].last, at + 5000, 'with the fresher time');
+  });
+
+  t('a rename inside a visit keeps the name they walked in with', async () => {
+    const at = Date.now();
+    const rows = [visit('p2', 'Bea', at - 90000, at - 10000, ['Kiko'])];
+    const ts = nowSec();
+    const r = await post('?action=logins', { rows: rows, ts: ts, sig: loginSig(rows, ts) });
+    eq(r.body.added, 1, 'a second phone');
+    const back = await get('?action=logins&key=' + SECRET);
+    const row = back.body.rows.find(x => x.id === 'p2');
+    eq(row.name, 'Bea', 'the newer name');
+    eq(row.was, ['Kiko'], 'and the one they came in with');
+  });
+
+  t('one bad visit refuses the whole post', async () => {
+    const at = Date.now();
+    const rows = [visit('p3', 'Good', at), visit('bad id!', 'Bad', at)];
+    const ts = nowSec();
+    const r = await post('?action=logins', { rows: rows, ts: ts, sig: loginSig(rows, ts) });
+    eq(r.body.error, 'bad row', 'it says which kind of problem');
+    const back = await get('?action=logins&key=' + SECRET);
+    ok(!back.body.rows.some(x => x.id === 'p3'), 'and the good visit in the same post did not slip in');
+  });
+
+  t('one GET returns the newest thousand at most', async () => {
+    const rows = [];
+    for (let i = 0; i < 1200; i++) rows.push(visit('v' + i, 'Name' + (i % 7), 1700000000000 + i * 1000));
+    kv.store.set('logins', JSON.stringify({ updated: nowSec(), rows: rows }));
+    const back = await get('?action=logins&key=' + SECRET);
+    eq(back.body.total, 1200, 'the host holds all twelve hundred');
+    eq(back.body.rows.length, 1000, 'but one GET carries a thousand');
+    eq(back.body.rows[0].id, 'v200', 'and they are the newest thousand');
+    const five = await get('?action=logins&key=' + SECRET + '&limit=5');
+    eq(five.body.rows.length, 5, 'limit is honoured');
+  });
+
+  t('the log holds four thousand visits, the oldest falling off first', async () => {
+    const rows = [];
+    for (let i = 0; i < 4000; i++) rows.push(visit('w' + i, 'Name' + (i % 9), 1700000000000 + i * 1000));
+    kv.store.set('logins', JSON.stringify({ updated: nowSec(), rows: rows }));
+    const at = Date.now();
+    const fresh = [visit('brand-new', 'Zoe', at)];
+    const ts = nowSec();
+    const r = await post('?action=logins', { rows: fresh, ts: ts, sig: loginSig(fresh, ts) });
+    eq(r.body.added, 1, 'the new visit is in');
+    eq(r.body.total, 4000, 'the log stays four thousand wide — one fell off the back');
+    const back = await get('?action=logins&key=' + SECRET);
+    ok(back.body.rows.some(x => x.id === 'brand-new'), 'the new visit is among the newest');
+    ok(!back.body.rows.some(x => x.id === 'w0'), 'and the oldest visit fell off the end');
+  });
+
+  t("the maker's Clear empties it — and only with the key", async () => {
+    const denied = await post('?action=logins', { clear: true, key: 'not-the-key' });
+    eq(denied.status, 403, 'the wrong key changes nothing');
+    const back = await get('?action=logins&key=' + SECRET);
+    eq(back.body.total, 4000, 'still four thousand');
+    const done = await post('?action=logins', { clear: true, key: SECRET });
+    eq(done.body.ok, true, 'the right key empties it');
+    eq(done.body.cleared, true, 'and says so');
+    const after = await get('?action=logins&key=' + SECRET);
+    eq(after.body.total, 0, 'the log is empty');
   });
 
   console.log('\n' + pass + ' passed, ' + fail + ' failed');

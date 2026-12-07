@@ -1791,9 +1791,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v39</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v40</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v39 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v40 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2111,7 +2111,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v39";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v40";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -5658,6 +5658,7 @@
     const CHANGES = [
       {
         day: "Dec 2", items: [
+          "<b>The maker's login history lives on the host now too — and only the maker can read it.</b> Every phone posts its own visits to the host (<code>?action=logins</code>), signed, through an outbox that waits for a signal; only what changed in a save goes up, never a folded row. The read is sealed to the maker's copy — a player's copy never fetches the log. The host keeps the newest 4,000 visits. <b>Clear</b> empties that box too, and a cut stamp keeps a wipe done offline from coming back on the next pull.",
           "<b>Every match is saved online now, for everyone.</b> The window still keeps its own copy on the phone, and every finished battle also goes up to the host (<code>?action=history</code>), signed with the same shared string the ladder uses. Rows wait in an outbox when there is no signal and go up by themselves next time. Anyone can read the public copy — the newest hundred battles come back from one open address, no login — and they merge into the window like rows from another phone. The host keeps the newest 4,000 battles; the phone keeps all of them.",
           "<b>The login history cannot be deleted by the page any more.</b> Three things could take it: a tab left open since yesterday saved its own older list over the newer one, a browser that cleared the one copy in <code>localStorage</code> left nothing behind, and every save was an overwrite. A save is now a <b>merge</b> — a stale copy can add a name and a fresher time, never remove one — and the list is kept in <b>three places</b> on the phone (a backup copy and IndexedDB beside <code>localStorage</code>), so a reload or a cleared entry finds it again on the way in.",
           "Two copies whose clocks disagree by less than the two-minute visit gap are the same visit, not two; a real silence is still a new visit, and a rename keeps the name they walked in with (<i>Bea · was Nate</i>). Only <b>Clear</b> empties the list, and it empties all three copies — that is still the one question with a no."
@@ -5822,17 +5823,27 @@
        copy can add rows and fresher times and can never take one away. The list
        is kept in three places on the phone — localStorage, a backup key and
        IndexedDB — so a browser that clears or evicts one of them does not take
-       the history with it, and only the maker's Clear empties all three. */
+       the history with it, and only the maker's Clear empties all three.
+       v40 — the maker's copy also lives on the host: every phone posts its own
+       visits signed (?action=logins) through an outbox that waits for a
+       signal, and only God mode reads them back (the read wears the shared
+       key). The host keeps the newest 4,000 visits; Clear empties that box
+       too, and a cut stamp keeps a wipe done offline from coming back. */
     const GOD_LOG = "pindutan_god_log";
     const GOD_LOG_BAK = "pindutan_god_log_bak";
     const GOD_LOG_DB = "pindutan_history";
     const GOD_LOG_MAX = 4000;         /* rows held one by one; past that, visits of a name fold */
     const GOD_LOG_KEEP = 3800;        /* that many newest rows always stay granular */
     const GOD_LOG_GAP = 120000;       /* two quiet minutes start a new visit */
+    const GOD_LOG_HOST = "pindutan_god_log_out";  /* visits the host has not said yes to yet */
+    const GOD_LOG_CUT = "pindutan_god_log_cut";   /* when Clear happened: rows before it stay gone */
+    const GOD_LOG_ONLINE = 1000;      /* visits one pull from the host brings in */
     let godLogCache = null;
     let godLogSavedAt = 0;
     let godLogDb = null;
     let godLogRestored = 0;
+    let godLogFromHost = 0;           /* visits the host had that this phone never saw */
+    let godLogPulledAt = 0;
 
     function godLogRowOk(r) {
       return !!r && typeof r === "object" && typeof r.at === "number" && typeof r.id === "string";
@@ -5990,19 +6001,170 @@
       try { godDbSet("god_log", raw).catch(() => { }); } catch (e) { }
     }
 
+    /* ---------- the host keeps the maker's copy ---------------------------
+       Every phone posts its own visits to the ladder host (?action=logins),
+       signed with the same shared string the board uses, through an outbox
+       that waits for a signal. Reading needs the shared key and the game only
+       asks from God mode, so players cannot browse who was on. The host keeps
+       the newest 4,000 visits; the phones keep their own full lists. */
+    function godLogSign(rows, ts) {
+      const canon = (rows || []).map(r => {
+        const was = Array.isArray(r.was) ? r.was : [];
+        return [String(r.id == null ? "" : r.id), String(r.name == null ? "" : r.name),
+                String(r.at == null ? "" : r.at), String(r.last == null ? "" : r.last),
+                was.join(","), r.self ? 1 : 0].join("~");
+      }).join(";");
+      return lbDigest(canon + "|" + ts + "|" + LB_KEY);
+    }
+
+    function godLogOutRead() {
+      try {
+        const list = JSON.parse(localStorage.getItem(GOD_LOG_HOST) || "[]");
+        return Array.isArray(list) ? list : [];
+      } catch (e) { return []; }
+    }
+
+    function godLogOutWrite(list) {
+      try { localStorage.setItem(GOD_LOG_HOST, JSON.stringify((list || []).slice(-120))); } catch (e) { }
+    }
+
+    /* what changed in a save, so only new or fresher visits go up — never the
+       whole list, and never a folded row (a fold is a local storage trick) */
+    function godLogDiff(before, after) {
+      const prev = new Map();
+      (before || []).forEach(r => {
+        if (godLogRowOk(r) && !r.folded) prev.set(godLogKey(r), r);
+      });
+      const changed = [];
+      (after || []).forEach(r => {
+        if (!godLogRowOk(r) || r.folded) return;
+        const key = godLogKey(r);
+        const p = prev.get(key);
+        if (!p) { changed.push(r); return; }
+        if ((p.last || 0) !== (r.last || 0) || p.name !== r.name ||
+            (p.was || []).join(",") !== (r.was || []).join(",")) changed.push(r);
+      });
+      return changed;
+    }
+
+    function godLogQueue(rows) {
+      if (!rows || !rows.length) return false;
+      const box = godLogOutRead();
+      rows.forEach(r => {
+        if (!godLogRowOk(r) || r.folded) return;
+        const key = godLogKey(r);
+        const row = { id: String(r.id), name: r.name, at: Math.round(r.at || 0), last: Math.round(r.last || r.at || 0) };
+        if (Array.isArray(r.was) && r.was.length) row.was = r.was.slice(0, 8);
+        if (r.self) row.self = true;
+        const at = box.findIndex(x => godLogKey(x) === key);
+        if (at >= 0) {
+          if (row.last >= (box[at].last || 0)) box[at] = row;
+        } else {
+          box.push(row);
+        }
+      });
+      godLogOutWrite(box);
+      godLogFlush();                    /* never rejects: offline just waits */
+      return true;
+    }
+
+    async function godLogFlush() {
+      let more = false;
+      let sent = false;
+      try {
+        const box = godLogOutRead();
+        const url = mhHistUrl("action=logins");
+        if (box.length && url) {
+          const batch = box.slice(-40);
+          const ts = Math.floor(Date.now() / 1000);
+          const r = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ rows: batch, ts: ts, sig: godLogSign(batch, ts) })
+          });
+          const j = await r.json();
+          if (j && j.ok) {
+            const gone = new Set(batch.map(x => godLogKey(x)));
+            godLogOutWrite(box.filter(x => !gone.has(godLogKey(x))));
+            sent = true;
+            more = godLogOutRead().length > 0;
+          }
+        }
+      } catch (e) { /* no signal: the visits wait and go up next time */ }
+      if (more) {
+        await new Promise(res => setTimeout(res, 1300));
+        return godLogFlush();
+      }
+      return sent;
+    }
+
+    /* the maker's read: needs the shared key, and only God mode ever asks.
+       Rows older than a Clear stay gone — a wipe while offline must not be
+       undone by the first pull afterwards. */
+    async function godLogPull(force) {
+      if (typeof isCreator === "function" && !isCreator()) return 0;
+      const now = Date.now();
+      if (!force && now - godLogPulledAt < 60000) return 0;
+      const url = mhHistUrl("action=logins&key=" + encodeURIComponent(LB_KEY) + "&limit=" + GOD_LOG_ONLINE);
+      if (!url) return 0;
+      godLogPulledAt = now;
+      try {
+        const r = await fetch(url, { cache: "no-store" });
+        const j = await r.json();
+        if (!j || !j.ok || !Array.isArray(j.rows)) return 0;
+        let cut = 0;
+        try { cut = Number(localStorage.getItem(GOD_LOG_CUT)) || 0; } catch (e) { cut = 0; }
+        const rows = j.rows.filter(row => row && ((row.last || row.at || 0) >= cut));
+        if (!rows.length) return 0;
+        const before = godLogRead().length;
+        const merged = godLogMerge(godLogRead(), rows);
+        if (merged.length > before) {
+          godLogSave(merged, { host: true });   /* came from the host: do not echo it back */
+          godLogFromHost += merged.length - before;
+          if (typeof godOpen === "function" && godOpen() && godTabNow() === "history") paintGodHistory();
+          return merged.length - before;
+        }
+        return 0;
+      } catch (e) { return 0; }
+    }
+
+    /* Clear empties every copy, and this one is on the host: say so with the
+       same shared key a reset uses, and stamp the cut so a pull cannot bring
+       the cleared rows back. */
+    function godLogClearHost() {
+      try { localStorage.setItem(GOD_LOG_CUT, String(Date.now())); } catch (e) { }
+      try { localStorage.removeItem(GOD_LOG_HOST); } catch (e) { }
+      try {
+        const url = mhHistUrl("action=logins");
+        if (url && typeof fetch === "function") {
+          fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key: LB_KEY, clear: true })
+          }).catch(() => { });
+        }
+      } catch (e) { /* offline: the cut watermark still keeps it out of the pane */ }
+    }
+
     /* A save is a merge, never an overwrite: the list already on the phone and
        the backup come first, the caller's list is added to them. Only the
-       maker's Clear passes `{ clear: true }`, and that empties all three copies. */
+       maker's Clear passes `{ clear: true }`, and that empties every copy —
+       on this phone and on the host. */
     function godLogSave(list, opts) {
       const clear = !!(opts && opts.clear);
       let out;
+      let changed = null;
       if (clear) {
         out = [];
         godLogRestored = 0;
+        godLogFromHost = 0;
+        godLogClearHost();
       } else {
-        out = godLogMerge(godLogStored(), (list || []).slice());
+        const before = godLogStored();
+        out = godLogMerge(before, (list || []).slice());
         out = godLogMerge(out, godLogBackup());
         out = godLogFold(out);
+        if (!(opts && opts.host)) changed = godLogDiff(before, out);
       }
       godLogCache = out;
       godLogSavedAt = Date.now();
@@ -6010,6 +6172,7 @@
       let same = false;
       try { same = !clear && localStorage.getItem(GOD_LOG) === raw; } catch (e) { same = false; }
       if (!same) godLogWrite(raw);
+      if (changed && changed.length) godLogQueue(changed);
       return godLogCache;
     }
 
@@ -6056,8 +6219,10 @@
       });
     } catch (e) { }
 
-    /* on the way in: find whatever copies this phone still has */
+    /* on the way in: find whatever copies this phone still has, then tell the
+       host about anything this phone never managed to send */
     godLogRestore();
+    try { godLogFlush(); } catch (e) { }
 
     /* id: the peer id, name: what they call themselves, self: this phone */
     function godLogSeen(id, name, self) {
@@ -6215,12 +6380,20 @@
         row.appendChild(times);
         box.appendChild(row);
       });
-      if (godLogRestored) {
-        /* the list was found again from this phone's other copies: say so, once */
+      if (godLogRestored || godLogFromHost) {
+        /* say where the visits came from: this phone's other copies, the host, or both */
         const back = document.createElement("div");
         back.className = "god-restored";
-        back.textContent = "Found again from this phone's other copies — " +
-          godLogRestored + (godLogRestored === 1 ? " visit" : " visits") + " that were not on the main list.";
+        const bits = [];
+        if (godLogRestored) {
+          bits.push("Found again from this phone's other copies — " +
+            godLogRestored + (godLogRestored === 1 ? " visit" : " visits") + " that were not on the main list.");
+        }
+        if (godLogFromHost) {
+          bits.push("From the host — " + godLogFromHost +
+            (godLogFromHost === 1 ? " visit" : " visits") + " this phone never saw.");
+        }
+        back.textContent = bits.join(" ");
         box.appendChild(back);
       }
       return true;
@@ -6246,7 +6419,11 @@
           tab.setAttribute("aria-selected", on ? "true" : "false");
         }
       });
-      if (want === "history") paintGodHistory();
+      if (want === "history") {
+        paintGodHistory();
+        godLogPull();                    /* throttled inside: once a minute */
+        godLogFlush();
+      }
       const box = document.getElementById("godConfirm");
       if (box) box.hidden = true;
       godConfirmRun = null;

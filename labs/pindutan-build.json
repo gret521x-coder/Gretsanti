@@ -1,5 +1,5 @@
 {
-  "build": "v36",
+  "build": "v37",
   "html": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html",
   "arena": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-v21.html",
   "chess": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/chess.html",
@@ -18,6 +18,6 @@
   "game2048Build": "g3",
   "menu": "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html",
   "menuBuild": "m19",
-  "note": "main feed, ready to replace labs/pindutan-build.json. html/menu point at the seven-chair hub (m19), armstrong at the Kingdom Rush defence (a3), ballers at 8 Ballers (b1). arena/(build) Pindutan, chess/(chessBuild) Chess, three/(threeBuild) Zumang, fortress/(fortressBuild) the retired Fortress (still on main, no chair points at it now), counter/(counterBuild) KONTRA, the fourth chair (ten stages, build r7), armstrong/(armstrongBuild) a3, ballers/(ballersBuild) b1, game2048/(game2048Build) 2048. the six chairs were all polished for phones (a suspended audio context is woken, no pull-to-refresh, safe-area insets); 2048's g3 link opens the hub itself (fetch, check, write in place) instead of pointing at its raw address; the login history in God mode now folds old visits instead of dropping them, so nothing is lost; menu/menuBuild keep the hub itself current. The hub asks for the password before any game opens. To publish a new build: upload it to main, then bump the matching tag here.",
+  "note": "main feed, ready to replace labs/pindutan-build.json. html/menu point at the seven-chair hub (m19). arena/(build) Pindutan, chess/(chessBuild) Chess, three/(threeBuild) Zumang, fortress/(fortressBuild) the retired Fortress (still on main, no chair points at it now), counter/(counterBuild) KONTRA (ten stages, 480x270), armstrong/(armstrongBuild) the Kingdom Rush defence, ballers/(ballersBuild) 8 Ballers, game2048/(game2048Build) 2048. The arena now carries a match history window on the left of the lobby, for everyone: who fought whom and who won, ten battles a player at least, kept on the phone and shared with the room, never cleared (a long list folds its oldest rows into a counted line). God mode's login history is kept the same way. menu/menuBuild keep the hub itself current. The hub asks for the password before any game opens. To publish a new build: upload it to main, then bump the matching tag here.",
   "ladder": "https://pindutan-ladder.pindutan-ladder1x.workers.dev/"
 }

@@ -1374,6 +1374,83 @@
       background: linear-gradient(170deg, rgba(255, 176, 32, 0.22), rgba(255, 122, 24, 0.1));
     }
 
+    /* ================= the match history: a window on the left =================
+       Everyone in the lobby sees it, not just the maker. On a wide screen it is
+       docked down the left edge, beside the lobby; on a phone there is no left
+       edge to dock to, so it sits at the top of the lobby as its own card. */
+    .match-rail {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(170deg, #101722, #0a0e15);
+      padding: 8px 9px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .mr-head {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+      font-size: 0.6rem; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--amber);
+    }
+    .mr-head .mr-count { margin-left: auto; }
+    #mrClose {
+      display: none; padding: 0 5px; font-size: 0.62rem; border-radius: 6px;
+      background: none; border: 1px solid var(--line); color: var(--mut);
+    }
+    /* the phone's way in: a slim tab on the left edge, so the window never covers the lobby */
+    #mrTab {
+      position: fixed; left: 0; top: 34%; z-index: 84;
+      display: none; flex-direction: column; align-items: center; gap: 3px;
+      padding: 9px 4px; border-radius: 0 10px 10px 0;
+      border: 1px solid var(--line); border-left: 0;
+      background: rgba(10, 14, 21, 0.94); color: var(--amber);
+      font-size: 0.62rem; font-weight: 900; letter-spacing: 0.14em;
+    }
+    #mrTab span { writing-mode: vertical-rl; text-orientation: mixed; font-size: 0.5rem; color: var(--mut); }
+    .mr-count { color: var(--mut); font-size: 0.5rem; letter-spacing: 0.06em; text-transform: none; font-weight: 700; }
+    .mr-sub { color: var(--mut); font-size: 0.5rem; line-height: 1.5; }
+    .mr-list { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; max-height: 40vh; -webkit-overflow-scrolling: touch; }
+    .mr-empty { color: var(--mut); font-size: 0.55rem; padding: 3px 2px 5px; }
+    .mr-player {
+      border: 1px solid rgba(120, 180, 255, 0.12); border-radius: 10px;
+      background: rgba(0, 0, 0, 0.22); padding: 5px 7px 6px;
+    }
+    .mr-player.me { border-color: rgba(255, 176, 32, 0.45); background: rgba(255, 176, 32, 0.06); }
+    .mr-name {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+      font-size: 0.6rem; font-weight: 800; color: var(--txt);
+    }
+    .mr-name .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mr-tally { color: var(--mut); font-size: 0.5rem; font-weight: 700; white-space: nowrap; }
+    .mr-tally b { color: var(--lime); font-weight: 900; }
+    .mr-game {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+      font-size: 0.52rem; color: var(--mut); line-height: 1.5; padding-top: 1px;
+    }
+    .mr-game .foe { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mr-game .beat { color: var(--lime); }
+    .mr-game .fell { color: var(--red); }
+    .mr-game .when { color: var(--mut); font-size: 0.46rem; white-space: nowrap; }
+    .mr-more { color: var(--mut); font-size: 0.46rem; letter-spacing: 0.05em; padding-top: 2px; }
+    /* a phone (or a narrow window): the window slides in over the lobby */
+    .match-rail {
+      position: fixed; left: 0; top: 0; bottom: 0; z-index: 84;
+      width: min(286px, 86vw); border-radius: 0 14px 14px 0;
+      overflow-y: auto; box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+    }
+    .match-rail .mr-list { max-height: none; }
+    @media (min-width: 1080px) {
+      .match-rail {
+        left: 14px; top: 14px; bottom: auto; width: 252px;
+        max-height: calc(100vh - 28px); z-index: 84;
+        border-radius: 14px;
+        box-shadow: 0 12px 34px rgba(0, 0, 0, 0.42);
+      }
+      .match-rail .mr-list { flex: 1 1 auto; max-height: none; }
+      #mrTab, #mrClose { display: none !important; }
+    }
+
     /* ================= what changed: one window per build ================= */
     #notesSheet, #gamesSheet {
       position: fixed; inset: 0; z-index: 88; display: none;
@@ -1691,6 +1768,21 @@
     </div>
   </div>
 
+  <!-- the match history — a window on the left, for everyone in the lobby -->
+  <button id="mrTab" type="button" aria-controls="matchRail" aria-expanded="false"
+          title="Match history — who fought whom, and who won">⚔<span>Matches</span></button>
+  <section class="match-rail" id="matchRail" aria-label="Match history" style="display:none;">
+    <div class="mr-head">
+      <span>⚔ Match history</span>
+      <span class="mr-count" id="mrCount">0</span>
+      <button id="mrClose" type="button" aria-label="Close the match history">✕</button>
+    </div>
+    <div class="mr-sub">Who fought whom and who won, in this room and every room this phone has played in. Kept on this phone; nothing here is ever cleared.</div>
+    <div class="mr-list" id="mrList">
+      <div class="mr-empty">No battles yet. Win one and it lands here.</div>
+    </div>
+  </section>
+
   <div id="lobbySheet">
     <div class="sheet">
       <!-- the name the gate took, kept here for every card and packet; never shown, never typed -->
@@ -1698,9 +1790,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v36</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v37</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v36 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v37 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2017,7 +2109,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v36";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v37";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -3225,6 +3317,7 @@
         document.getElementById("overlayTitle").textContent = currentMode === "1v1" ? "YOU LOSE" : "KNOCKED OUT";
         document.getElementById("startBtn").textContent = "Rematch";
         reportBattle(false);
+        mhRecord(false);
       }
       document.getElementById("startBtn").style.display = "inline-block";
       document.getElementById("boardOverlay").style.display = "flex";
@@ -3256,6 +3349,7 @@
     let peers = {};              /* id -> player, never includes me */
     let battle = null;           /* battle I am hosting */
     let battlePlayers = {};      /* ids in the battle I am playing */
+    let battleNames = {};        /* who they were, kept for the history after they leave */
     let pendingInvite = null;
     let subscribedTopic = "";
     let nonceSeq = 0;
@@ -3420,6 +3514,12 @@
         return;
       }
 
+      /* a battle somebody else finished, so this phone's window says the same */
+      if (p.t === "MH") {
+        mhMerge(p.rows);
+        return;
+      }
+
       if (p.t === "FX") {
         runStorm(p.kind === "royal" ? "royal" : "storm");
         return;
@@ -3443,7 +3543,11 @@
         };
         /* who came in: the first word from a phone is a login, the SYNCs after it are not */
         godLogSeen(p.from, peers[p.from].name, false);
-        if (p.t === "HI") sendPacket(Object.assign({ t: "SYNC" }, myState()));
+        if (battlePlayers[p.from] && peers[p.from].name) battleNames[p.from] = peers[p.from].name;
+        if (p.t === "HI") {
+          sendPacket(Object.assign({ t: "SYNC" }, myState()));
+          mhCatchUp();               /* the newcomer gets the match history this phone keeps */
+        }
         noteBattleAlive(p.from);
         renderLobby();
         renderOpponentsGrid();
@@ -4964,7 +5068,11 @@
       if (!ids.includes(myId)) return;
       battleReported = false;
       battlePlayers = {};
-      ids.forEach(id => { battlePlayers[id] = true; });
+      battleNames = {};
+      ids.forEach(id => {
+        battlePlayers[id] = true;
+        battleNames[id] = (peers[id] && peers[id].name) || "";
+      });
       battleId = data.battleId || ("B" + Date.now().toString(36));
       battleSeenAlive = {};
       battleOver = false;
@@ -5012,6 +5120,7 @@
       battleWon = true;
       gameRunning = false;
       reportBattle(true);
+      mhRecord(true);
       current = null;
       playTone(980, "square", 0.25, 0.09);
       const opp = battleOpponents();
@@ -5543,6 +5652,12 @@
     const NOTES_OFF = "pindutan_notes_off";
     const CHANGES = [
       {
+        day: "Dec 1", items: [
+          "<b>A match history window, on the left, for everyone.</b> Every human battle that ends is written down — who fought, against whom, who won and when — and it stays. The window docks down the left edge of the lobby on a wide screen; on a phone a slim <b>⚔ Matches</b> tab on the left edge slides it in, so the lobby is never covered.",
+          "<b>Ten battles per player, at least</b> — each card counts that player's wins and losses, names the players they beat in green and the ones who beat them in red, newest first (a Royale loss names the room — <i>out · Bea, Kiko, Rey</i> — because a Royale has no single beater). Nothing is ever cleared: a very long history folds its oldest rows into a counted line (<i>+2,990 earlier</i>) instead of dropping them, and the rows are shared with the room so a phone that just walked in sees the same window. Solo runs and VS CPU never count, the same rule the ladder keeps."
+        ]
+      },
+      {
         day: "Nov 30", items: [
           "<b>The Games pill opens all four chairs</b> — Chess, Zumang and Fortress are in the sheet beside Pindutan, and each one opens the build the feed names, checked before it runs, exactly the way the deck does it. The two empty chairs that said TBD are gone.",
           "<b>Fortress is the fourth chair</b>, and it is a tower defence: nine towers, thirteen monsters, five maps that swap every five waves, flyers the cannon and mortar cannot reach, and a stage that loops at +50% after wave twenty."
@@ -5638,6 +5753,8 @@
       document.getElementById("backToGameBtn").style.display = gameRunning ? "inline-block" : "none";
       renderLobby();
       paintConn();
+      mrLobbyOpen = true;
+      mrSync();
       if (typeof lbEnsure === "function") lbEnsure();
       if (typeof lbShareLadder === "function") lbShareLadder(true);
       startRelays();   /* warm the relays up while you are deciding */
@@ -5645,6 +5762,9 @@
     }
 
     function closeLobby() {
+      mrLobbyOpen = false;
+      mrOpen = false;
+      mrSync();
       const chat = document.getElementById("chatInput");
       if (chat && document.activeElement === chat) { try { chat.blur(); } catch (e) { } }
       document.getElementById("lobbySheet").style.display = "none";
@@ -6108,6 +6228,301 @@
       return true;
     }
 
+
+    /* =========================================================
+       Match history — the window on the left, for everyone in the lobby.
+       A battle that ends writes one row for each player it was fought
+       against: who, against whom, who won, in which mode, and when this
+       phone saw it. The rows live on this phone and are shared with the
+       room, so a phone that just walked in sees the same window.
+       Nothing here is ever cleared: a long list folds its oldest rows into
+       a counted line per player. Solo runs and VS CPU never count — the
+       same rule the ladder keeps.
+       ========================================================= */
+    const MH_LOG = "pindutan_match_log";
+    const MH_MAX = 2000;               /* rows held one by one; older rows fold into a count */
+    const MH_KEEP = 1900;              /* that many newest always stay one row per battle */
+    const MH_SHOW = 10;                /* ten battles per player, at least, in the window */
+    const MH_SHARE = 80;               /* rows a newcomer is caught up with */
+    let mhCache = null;
+    let mhSharedAt = 0;
+
+    function mhRead() {
+      if (mhCache) return mhCache;
+      try {
+        const raw = JSON.parse(localStorage.getItem(MH_LOG) || "[]");
+        mhCache = Array.isArray(raw)
+          ? raw.filter(r => r && typeof r.at === "number" && typeof r.who === "string")
+          : [];
+      } catch (e) { mhCache = []; }
+      return mhCache;
+    }
+
+    /* a long list does not lose its oldest battles: each player's old rows
+       become one counted row (wins, losses, first and last time) and stay. */
+    function mhFold(list) {
+      if (list.length <= MH_MAX) return list.slice();
+      const cut = list.length - MH_KEEP;
+      const keep = list.slice(cut);
+      const sums = new Map();
+      list.slice(0, cut).forEach(row => {
+        const key = lbNameKey(row.who) || "?";
+        let s = sums.get(key);
+        if (!s) {
+          s = { k: "sum>" + key, sum: true, who: row.who, at: row.at, last: row.at, wins: 0, losses: 0 };
+          sums.set(key, s);
+        }
+        if (row.sum) { s.wins += (row.wins | 0); s.losses += (row.losses | 0); }
+        else if (row.won) s.wins++;
+        else s.losses++;
+        s.at = Math.min(s.at, row.at || s.at);
+        s.last = Math.max(s.last, row.last || row.at || 0);
+      });
+      return Array.from(sums.values()).concat(keep);
+    }
+
+    function mhSave(list) {
+      mhCache = mhFold(list || []);
+      try { localStorage.setItem(MH_LOG, JSON.stringify(mhCache)); } catch (e) { }
+      return mhCache;
+    }
+
+    /* one battle leaves one key, so two phones that both saw it write one row */
+    function mhKey(who, foe, battle) {
+      return "m>" + String(battle || "") + ">" + lbNameKey(who) + ">" + lbNameKey(foe);
+    }
+
+    function mhAdd(list, row) {
+      if (!row || !row.k) return false;
+      if (list.some(r => r.k === row.k)) return false;
+      list.push(row);
+      return true;
+    }
+
+    /* a battle just ended on this phone: say so for every player in it */
+    function mhRecord(won) {
+      if (!inBattle()) return 0;
+      const me = myDisplayName() || "This phone";
+      const foes = battleOpponents()
+        .map(id => battleNames[id] || (peers[id] && peers[id].name) || "")
+        .filter(Boolean);
+      if (!foes.length) return 0;
+      const at = Date.now();
+      const list = mhRead();
+      const added = [];
+      const mode = currentMode === "group" ? "group" : "duel";
+      /* A win is a win against every player in the battle. A Royale loss has no
+         single beater — the room outlasted you — so that is one row naming
+         everyone who was in it, not a claim that each of them beat you. */
+      if (!won && mode === "group" && foes.length > 1) {
+        const row = {
+          k: mhKey(me, foes.join("+"), battleId), who: me, foe: foes.join(", ").slice(0, 60),
+          won: 0, mode: mode, at: at
+        };
+        if (mhAdd(list, row)) added.push(row);
+      } else {
+        foes.forEach(foe => {
+          const row = {
+            k: mhKey(me, foe, battleId), who: me, foe: cleanName(foe) || foe,
+            won: won ? 1 : 0, mode: mode, at: at
+          };
+          if (mhAdd(list, row)) added.push(row);
+        });
+      }
+      if (!added.length) return 0;
+      mhSave(list);
+      mhPaint();
+      mhShare(added);
+      return added.length;
+    }
+
+    function mhSend(rows) {
+      if (!rows.length || !roomCode) return false;
+      return sendPacket({
+        t: "MH",
+        rows: rows.map(r => ({ k: r.k, who: r.who, foe: r.foe, won: r.won, mode: r.mode, at: r.at }))
+      });
+    }
+
+    /* what this phone just wrote, so the room's windows agree with it */
+    function mhShare(rows) { return mhSend((rows || []).slice(-12)); }
+
+    /* a phone that has just walked in gets the newest of the list, once in a while */
+    function mhCatchUp() {
+      const now = Date.now();
+      if (now - mhSharedAt < 8000) return false;
+      const rows = mhRead().filter(r => !r.sum).slice(-MH_SHARE);
+      if (!rows.length) return false;
+      mhSharedAt = now;
+      return mhSend(rows);
+    }
+
+    /* rows from another phone: kept unless this phone already has that battle */
+    function mhMerge(rows) {
+      const list = mhRead();
+      let added = 0;
+      (rows || []).slice(0, 60).forEach(r => {
+        if (!r || typeof r !== "object") return;
+        const k = String(r.k || "");
+        if (k.length < 4 || k.length > 160) return;
+        const who = cleanName(r.who), foe = cleanName(r.foe);
+        const at = Number(r.at);
+        if (!who || !foe || !isFinite(at) || at <= 0) return;
+        if (mhAdd(list, {
+          k: k, who: who, foe: foe, won: r.won ? 1 : 0,
+          mode: r.mode === "group" ? "group" : "duel", at: at
+        })) added++;
+      });
+      if (added) { mhSave(list); mhPaint(); }
+      return added;
+    }
+
+    /* the window's model: one card per player, newest battle first */
+    function mhRows() {
+      const map = new Map();
+      mhRead().forEach(r => {
+        const key = lbNameKey(r.who) || "?";
+        let row = map.get(key);
+        if (!row) {
+          row = { key: key, name: r.who, wins: 0, losses: 0, folded: 0, foldedW: 0, foldedL: 0,
+                  last: r.at || 0, games: [] };
+          map.set(key, row);
+        }
+        row.name = r.who || row.name;
+        if (r.sum) {
+          row.wins += (r.wins | 0);
+          row.losses += (r.losses | 0);
+          row.folded += (r.wins | 0) + (r.losses | 0);
+          row.foldedW += (r.wins | 0);
+          row.foldedL += (r.losses | 0);
+        } else {
+          if (r.won) row.wins++; else row.losses++;
+          row.games.push({ foe: r.foe, won: !!r.won, at: r.at || 0, mode: r.mode });
+        }
+        row.last = Math.max(row.last, r.at || 0);
+      });
+      const rows = Array.from(map.values());
+      rows.forEach(r => {
+        r.games.sort((a, b) => b.at - a.at);
+        const shown = r.games.slice(0, MH_SHOW);
+        const rest = r.games.slice(MH_SHOW);
+        const restW = rest.filter(g => g.won).length;
+        r.shown = shown;
+        r.more = rest.length + r.folded;
+        r.moreW = restW + r.foldedW;
+        r.moreL = (rest.length - restW) + r.foldedL;
+        r.total = r.wins + r.losses;
+      });
+      return rows.sort((a, b) => b.last - a.last);
+    }
+
+    function mhPaint() {
+      const box = document.getElementById("mrList");
+      if (!box) return false;
+      const rows = mhRows();
+      const mine = (typeof myDisplayName === "function" ? myDisplayName() : "").toLowerCase();
+      const matches = rows.reduce((n, r) => n + r.total, 0);
+      const count = document.getElementById("mrCount");
+      if (count) {
+        count.textContent = rows.length
+          ? rows.length + (rows.length === 1 ? " player" : " players") + " · " +
+            matches + (matches === 1 ? " match" : " matches")
+          : "0";
+      }
+      box.innerHTML = "";
+      if (!rows.length) {
+        const none = document.createElement("div");
+        none.className = "mr-empty";
+        none.textContent = "No battles yet. Win one and it lands here.";
+        box.appendChild(none);
+        return false;
+      }
+      rows.forEach(r => {
+        const card = document.createElement("div");
+        card.className = "mr-player" + (mine && lbNameKey(r.name) === mine ? " me" : "");
+        card.dataset.name = r.name;
+
+        const head = document.createElement("div");
+        head.className = "mr-name";
+        const who = document.createElement("span");
+        who.className = "who";
+        who.textContent = r.name + (mine && lbNameKey(r.name) === mine ? " (you)" : "");
+        const tally = document.createElement("span");
+        tally.className = "mr-tally";
+        tally.innerHTML = "<b>" + r.wins + "W</b> · " + r.losses + "L";
+        head.appendChild(who);
+        head.appendChild(tally);
+        card.appendChild(head);
+
+        r.shown.forEach(g => {
+          const line = document.createElement("div");
+          line.className = "mr-game";
+          const word = document.createElement("span");
+          const many = /,\s/.test(g.foe || "");        /* a Royale: names, not a beater */
+          word.className = "foe " + (g.won ? "beat" : "fell");
+          word.textContent = g.won ? ("beat " + (g.foe || "someone"))
+            : many ? ("out · " + g.foe) : ("lost to " + (g.foe || "someone"));
+          const when = document.createElement("span");
+          when.className = "when";
+          when.textContent = godWhen(g.at, true);
+          line.appendChild(word);
+          line.appendChild(when);
+          card.appendChild(line);
+        });
+
+        if (r.more > 0) {
+          const more = document.createElement("div");
+          more.className = "mr-more";
+          more.textContent = "+" + r.more + " earlier (" + r.moreW + "W · " + r.moreL + "L)";
+          card.appendChild(more);
+        }
+        box.appendChild(card);
+      });
+      return rows.length;
+    }
+
+    /* ---------- where the window sits -------------------------------------
+       Wide screen: docked down the left edge, open for as long as the lobby is.
+       A phone: a slim tab on the left edge, and the window slides in over the
+       lobby when it is tapped — the lobby is never permanently covered. */
+    let mrOpen = false;
+    let mrLobbyOpen = false;
+
+    function mrWide() {
+      try { return window.matchMedia("(min-width: 1080px)").matches; }
+      catch (e) { return (window.innerWidth || 0) >= 1080; }
+    }
+
+    function mrSync() {
+      const rail = document.getElementById("matchRail");
+      const tab = document.getElementById("mrTab");
+      if (!rail || !tab) return false;
+      const wide = mrWide();
+      const open = mrLobbyOpen && (wide || mrOpen);
+      rail.style.display = open ? "flex" : "none";
+      tab.style.display = (mrLobbyOpen && !wide && !mrOpen) ? "flex" : "none";
+      tab.setAttribute("aria-expanded", open ? "true" : "false");
+      const close = document.getElementById("mrClose");
+      if (close) close.style.display = wide ? "none" : "inline-block";
+      if (open) mhPaint();
+      return open;
+    }
+
+    function mrToggle(on) {
+      mrOpen = on === undefined ? !mrOpen : !!on;
+      mrSync();
+      return mrOpen;
+    }
+
+    ['mrTab', 'mrClose'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("click", () => mrToggle(id === "mrTab" ? true : false));
+    });
+    window.addEventListener("resize", () => mrSync());
+
+    /* what the phone already has, before anyone opens the lobby */
+    mhPaint();
 
     /* =========================================================
        God mode, the ladder: 1v1 and Royale are two boards, so they are reset
@@ -7604,6 +8019,11 @@
     } catch (e) { }
 
     /* =========================================================
+       v37 — the match history: a window on the left of the lobby, for everyone.
+       A battle that ends writes one row per player it was fought against (who,
+       whom, who won, when); the window shows ten battles a player at least, the
+       rows are kept on the phone and shared with the room, and nothing is ever
+       cleared — a long list folds its oldest rows into a counted line.
        v36 — the login history only ever grows: a long list folds the oldest visits
        of each name into one row that keeps the count and the first and last time,
        instead of dropping the oldest 400; a rename inside one visit keeps the name

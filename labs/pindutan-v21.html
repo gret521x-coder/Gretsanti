@@ -1921,9 +1921,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v42</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v43</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v42 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v43 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2259,7 +2259,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v42";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v43";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -3729,7 +3729,7 @@
           lastSeen: Date.now()
         };
         /* who came in: the first word from a phone is a login, the SYNCs after it are not */
-        godLogSeen(p.from, peers[p.from].name, false);
+        if (!/^Player_\d+$/.test(peers[p.from].name || "")) godLogSeen(p.from, peers[p.from].name, false);
         if (battlePlayers[p.from] && peers[p.from].name) battleNames[p.from] = peers[p.from].name;
         if (p.t === "HI") {
           sendPacket(Object.assign({ t: "SYNC" }, myState()));
@@ -5185,6 +5185,7 @@
 
     /* ---------- room lifecycle: there is exactly one lobby ---------- */
     const LOBBY_CODE = "LOBBY";
+    var selfVisitPending = false;   /* a phone with no name yet: the history waits */
 
     function joinLobby() {
       if (roomCode === LOBBY_CODE && localChannel) return true;
@@ -5208,7 +5209,9 @@
       startRelays();
       ensureRelaySubs();
       sendPacket(Object.assign({ t: "HI" }, myState()));
-      godLogSeen("self", myDisplayName(), true);
+      /* a phone with no nickname yet talks to the room, but the history waits for a real name */
+      if (/^Player_\d+$/.test(myDisplayName())) selfVisitPending = true;
+      else godLogSeen("self", myDisplayName(), true);
 
       /* the maker arriving is an entrance: lightning, and a fanfare */
       if (isCreator() && !royalSent) {
@@ -5856,7 +5859,8 @@
       {
         day: "Dec 8", items: [
           "<b>The fight screen got dressed up.</b> A bar over the top puts your name against your rival's with the clock between them, a glowing <b>VS</b> seal sits between the two boards, your score, lines and level stand in a column on the left with hold and next under them, and the on-screen row ends in a fat yellow <b>Pause</b> and a red <b>Abandon</b> that walks you back to the lobby. Both wells wear neon frames — cyan for yours, magenta for theirs — so a glance always knows which board is which.",
-          "<b>The left card got shorter.</b> The numbers now stand two to a row and the hold piece is capped, so the boards get their height back."
+          "<b>The left card got shorter.</b> The numbers now stand two to a row and the hold piece is capped, so the boards get their height back.",
+          "<b>A newcomer is written down under the name they typed.</b> A phone with no nickname yet still talks to the room, but the history waits for a real name: nothing is written down until the gate has given one, so no more <code>Player_123</code> rows for phones that had not named themselves yet."
         ]
       },
       {
@@ -8156,6 +8160,10 @@
     function afterGateName(name) {
       const ni = document.getElementById("nicknameInput");
       if (ni) ni.value = name;
+      if (selfVisitPending) {           /* a nameless walk-in: write it down now */
+        selfVisitPending = false;
+        godLogSeen("self", myDisplayName(), true);
+      }
       if (typeof roomCode !== "undefined" && roomCode) {
         sendPacket(Object.assign({ t: "SYNC" }, myState()));
       }

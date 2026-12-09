@@ -722,10 +722,15 @@
     .battle-stage .hud-strip {
       grid-area: stats;
       width: auto;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
       overflow: visible;
     }
-    .battle-stage .hud-strip .chip { min-width: 0; width: 100%; padding: 7px 8px; }
+    .battle-stage .hud-strip .chip { min-width: 0; width: auto; padding: 4px 5px; }
+    .battle-stage .hud-strip .chip:last-child { grid-column: 1 / -1; }
+    .battle-stage .hud-strip .chip h3 { font-size: 0.46rem; letter-spacing: 0.1em; }
+    .battle-stage .hud-strip .chip .val { font-size: 0.78rem; }
     .battle-stage .pods {
       grid-area: pods;
       width: auto;
@@ -739,7 +744,7 @@
       padding: 7px;
     }
     .battle-stage .pods .pod h3 { writing-mode: horizontal-tb; transform: none; }
-    .battle-stage #holdCanvas,
+    .battle-stage #holdCanvas { width: 100%; max-width: 76px; height: auto; margin: 0 auto; }
     .battle-stage #nextCanvas { width: 100%; height: auto; }
     .battle-stage .table-row { grid-area: board; position: relative; }
 
@@ -794,7 +799,6 @@
         grid-template-columns: minmax(0, 1fr);
         grid-template-areas: "stats" "board" "pods";
       }
-      .battle-stage .hud-strip { flex-direction: row; overflow-x: auto; }
       .battle-stage .pods { flex-direction: row; }
       .battle-stage .pods .pod { flex-direction: row; align-items: center; text-align: left; gap: 8px; }
       .battle-stage .pods .pod h3 { writing-mode: vertical-rl; transform: rotate(180deg); }
@@ -1917,9 +1921,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v41</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v42</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v41 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v42 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2255,7 +2259,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v41";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v42";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -5851,7 +5855,8 @@
     const CHANGES = [
       {
         day: "Dec 8", items: [
-          "<b>The fight screen got dressed up.</b> A bar over the top puts your name against your rival's with the clock between them, a glowing <b>VS</b> seal sits between the two boards, your score, lines and level stand in a column on the left with hold and next under them, and the on-screen row ends in a fat yellow <b>Pause</b> and a red <b>Abandon</b> that walks you back to the lobby. Both wells wear neon frames \u2014 cyan for yours, magenta for theirs \u2014 so a glance always knows which board is which.".replace("\u2014", "\u2014")
+          "<b>The fight screen got dressed up.</b> A bar over the top puts your name against your rival's with the clock between them, a glowing <b>VS</b> seal sits between the two boards, your score, lines and level stand in a column on the left with hold and next under them, and the on-screen row ends in a fat yellow <b>Pause</b> and a red <b>Abandon</b> that walks you back to the lobby. Both wells wear neon frames — cyan for yours, magenta for theirs — so a glance always knows which board is which.",
+          "<b>The left card got shorter.</b> The numbers now stand two to a row and the hold piece is capped, so the boards get their height back."
         ]
       },
       {

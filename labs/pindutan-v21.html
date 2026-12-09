@@ -677,6 +677,132 @@
     .touch-controls button.holdb { color: var(--violet); }
     .touch-controls button.pauseb { color: var(--mut); }
 
+    /* ============ v41: the fight screen, dressed for it ============ */
+    .battle-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: linear-gradient(165deg, #131a28, #0b101a);
+      border: 1px solid var(--line);
+    }
+    .bt-side { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .bt-side.bt-right { justify-content: flex-end; }
+    .bt-ava { font-size: 0.9rem; }
+    .bt-side .bt-ava { filter: drop-shadow(0 0 6px rgba(61, 214, 245, 0.55)); }
+    .bt-right .bt-ava { filter: drop-shadow(0 0 6px rgba(217, 70, 239, 0.55)); }
+    .bt-nick {
+      font-size: 0.64rem; font-weight: 900; letter-spacing: 0.13em;
+      text-transform: uppercase; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; max-width: 30vw;
+    }
+    .bt-sc {
+      font-size: 0.8rem; font-weight: 900; font-variant-numeric: tabular-nums;
+      color: var(--cyan); text-shadow: 0 0 8px rgba(61, 214, 245, 0.55);
+    }
+    .bt-right .bt-sc { color: #e879f9; text-shadow: 0 0 8px rgba(217, 70, 239, 0.55); }
+    .bt-clock {
+      font-size: 0.74rem; font-weight: 900; letter-spacing: 0.16em;
+      color: var(--amber); font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 8px rgba(255, 176, 32, 0.5);
+    }
+
+    /* stats stand on the left like a card, the boards take the middle */
+    .battle-stage {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(104px, 148px) minmax(0, 1fr);
+      grid-template-areas: "stats board" "pods board";
+      gap: 8px 10px;
+      align-items: start;
+    }
+    .battle-stage .hud-strip {
+      grid-area: stats;
+      width: auto;
+      flex-direction: column;
+      overflow: visible;
+    }
+    .battle-stage .hud-strip .chip { min-width: 0; width: 100%; padding: 7px 8px; }
+    .battle-stage .pods {
+      grid-area: pods;
+      width: auto;
+      flex-direction: column;
+    }
+    .battle-stage .pods .pod {
+      flex-direction: column;
+      align-items: stretch;
+      text-align: center;
+      gap: 5px;
+      padding: 7px;
+    }
+    .battle-stage .pods .pod h3 { writing-mode: horizontal-tb; transform: none; }
+    .battle-stage #holdCanvas,
+    .battle-stage #nextCanvas { width: 100%; height: auto; }
+    .battle-stage .table-row { grid-area: board; position: relative; }
+
+    /* the seal between the two boards — a pseudo-element, so the row keeps
+       exactly the two children the tests count */
+    .table-row::before {
+      content: "VS";
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-size: 0.68rem; font-weight: 900; letter-spacing: 0.08em;
+      color: #eaf6ff;
+      background: radial-gradient(circle at 35% 30%, #2b3852, #0b101a);
+      border: 1px solid rgba(214, 230, 255, 0.4);
+      box-shadow: 0 0 14px rgba(61, 214, 245, 0.4), 0 0 22px rgba(217, 70, 239, 0.3);
+      z-index: 3;
+      pointer-events: none;
+    }
+    .table-row.rival-none::before,
+    .table-row.rival-wide::before { display: none; }
+
+    /* neon frames: cyan for your well, magenta for theirs */
+    .table-row > .board-wrapper canvas {
+      box-shadow: 0 0 0 1px rgba(61, 214, 245, 0.55), 0 0 16px rgba(61, 214, 245, 0.35);
+    }
+    .rival-col .bot-panel canvas {
+      box-shadow: 0 0 0 1px rgba(217, 70, 239, 0.55), 0 0 16px rgba(217, 70, 239, 0.35);
+    }
+
+    /* thumb-sized buttons that look like the fight they run */
+    .touch-controls button.pauseb {
+      background: linear-gradient(160deg, #ffe066, #ffb020);
+      border-color: transparent;
+      color: #1a1206;
+    }
+    .touch-controls button.pauseb small { color: #5b4712; }
+    .touch-controls button.abandonb {
+      grid-column: 1 / -1;
+      background: linear-gradient(160deg, #ff5f7a, #e11d48);
+      border-color: transparent;
+      color: #fff;
+      letter-spacing: 0.16em;
+    }
+    .touch-controls button.abandonb small { color: rgba(255, 255, 255, 0.85); }
+
+    /* a phone keeps the cards in one column; the board takes the width */
+    @media (max-width: 560px) {
+      .battle-stage {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "stats" "board" "pods";
+      }
+      .battle-stage .hud-strip { flex-direction: row; overflow-x: auto; }
+      .battle-stage .pods { flex-direction: row; }
+      .battle-stage .pods .pod { flex-direction: row; align-items: center; text-align: left; gap: 8px; }
+      .battle-stage .pods .pod h3 { writing-mode: vertical-rl; transform: rotate(180deg); }
+      .battle-stage #holdCanvas { width: 48px; height: 48px; }
+      .battle-stage #nextCanvas { width: 150px; height: 50px; }
+      .bt-nick { max-width: 22vw; }
+    }
+
     footer {
       padding: 10px 14px 16px;
       font-size: 0.58rem;
@@ -1791,9 +1917,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v40</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v41</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v40 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v41 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2018,6 +2144,22 @@
   </div>
 
   <main class="arena">
+    <!-- the bar over a fight: names, scores, the clock between them -->
+    <div class="battle-top">
+      <div class="bt-side">
+        <span class="bt-ava" aria-hidden="true">👤</span>
+        <span class="bt-nick" id="btMeName">PLAYER</span>
+        <span class="bt-sc" id="btMeScore">0</span>
+      </div>
+      <div class="bt-clock" id="btClock">0:00</div>
+      <div class="bt-side bt-right">
+        <span class="bt-sc" id="btFoeScore">–</span>
+        <span class="bt-nick" id="btFoeName">RIVAL</span>
+        <span class="bt-ava" aria-hidden="true">🎮</span>
+      </div>
+    </div>
+
+    <div class="battle-stage">
     <div class="hud-strip">
       <div class="chip hot"><h3>Score</h3><div class="val" id="scoreVal">0</div></div>
       <div class="chip"><h3>Best</h3><div class="val" id="bestVal">0</div></div>
@@ -2080,6 +2222,7 @@
         </div>
       </aside>
     </div>
+    </div>
 
     <div class="power-wrap">
       <div class="power-meter">
@@ -2100,6 +2243,7 @@
     <button id="btnDown">▼<small>SOFT</small></button>
     <button id="btnRight">▶<small>RIGHT</small></button>
     <button class="pauseb" onclick="togglePause()">⏸<small>PAUSE</small></button>
+    <button class="abandonb" onclick="if (confirm('Walk away from this fight?')) openLobby()">✕<small>ABANDON</small></button>
   </div>
 
   <footer>
@@ -2111,7 +2255,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v40";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v41";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -2273,6 +2417,7 @@
       if (name.length < 2) { rejectGateName(); return; }
       gateMarkArmed = false;
       localStorage.setItem("pindutan_nick", name);
+      battleTopSync();
       setCreator(maker);          /* no mark, no crown — asked again next visit */
       const ni = document.getElementById("nicknameInput");
       if (ni) ni.value = name;
@@ -2767,14 +2912,37 @@
       broadcastState(true);
     }
 
+    /* ---------- the bar over a fight ---------- */
+    var btStartedAt = 0;
+    function battleTopSync() {
+      var me = document.getElementById("btMeName");
+      if (me) {
+        var savedNick = "";
+        try { savedNick = localStorage.getItem("pindutan_nick") || ""; } catch (e) { }
+        me.textContent = cleanName(savedNick) || "PLAYER";
+      }
+      var foe = document.getElementById("btFoeName");
+      if (!foe) return;
+      if (currentMode === "bot") { foe.textContent = "CPU"; return; }
+      var names = [];
+      try {
+        battleOpponents().forEach(function (id) { if (peers[id] && peers[id].name) names.push(peers[id].name); });
+      } catch (e) { }
+      foe.textContent = names.length === 1 ? names[0] : (names.length ? "\u00d7" + names.length : "RIVAL");
+    }
+
     /* ---------- hud ---------- */
     function updateHUD() {
       document.getElementById("scoreVal").textContent = score;
+      document.getElementById("btMeScore").textContent = score;
       document.getElementById("linesVal").textContent = lines;
       document.getElementById("levelVal").textContent = level;
       document.getElementById("sentVal").textContent = sentLines;
       document.getElementById("comboVal").textContent = Math.max(0, combo);
       document.getElementById("garbageVal").textContent = pendingGarbage;
+      if (currentMode === "bot" && typeof bot !== "undefined" && bot) {
+        document.getElementById("btFoeScore").textContent = bot.score | 0;
+      }
       if (score > bestScore) {
         bestScore = score;
         localStorage.setItem("pindutan_best", bestScore);
@@ -3057,6 +3225,14 @@
       const delta = Math.min(120, time - (lastTime || time));
       lastTime = time;
 
+      if (btStartedAt && !isPaused && !battleOver) {
+        const clk = document.getElementById("btClock");
+        if (clk) {
+          const btS = Math.floor((Date.now() - btStartedAt) / 1000);
+          clk.textContent = Math.floor(btS / 60) + ":" + String(btS % 60).padStart(2, "0");
+        }
+      }
+
       /* fade floaters even while paused so they never stick */
       if (floaters.length) {
         floaters.forEach(f => { f.life -= delta / 1100; f.y += delta * 0.022; });
@@ -3249,6 +3425,11 @@
 
     function startNewGame() {
       if (isSpectator) return;
+      btStartedAt = Date.now();
+      battleTopSync();
+      document.getElementById("btMeScore").textContent = "0";
+      document.getElementById("btFoeScore").textContent = "\u2013";
+      document.getElementById("btClock").textContent = "0:00";
       board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
       bag = [];
       queue = [];
@@ -5480,6 +5661,12 @@
         empty.textContent = isSpectator
           ? "Nobody else is in the lobby yet."
           : missing ? "Waiting for your opponent's board..." : "Waiting for players...";
+        if (currentMode !== "bot") {
+          var fN0 = document.getElementById("btFoeName");
+          if (fN0) fN0.textContent = "RIVAL";
+          var fS0 = document.getElementById("btFoeScore");
+          if (fS0) fS0.textContent = "\u2013";
+        }
         return;
       }
       if (empty) empty.remove();
@@ -5521,6 +5708,12 @@
         ref.ko.style.color = p.won ? "var(--lime)" : "";
         ref.ko.style.display = (dead || p.won) && !isSpectator ? "block" : "none";
         ref.stats.innerHTML = "Score <b>" + (p.score | 0) + "</b><br>Lines <b>" + (p.lines | 0) + "</b> · Sent <b>" + (p.sent | 0) + "</b>";
+        if (ids.length === 1 && currentMode !== "bot") {
+          var fN1 = document.getElementById("btFoeName");
+          if (fN1) fN1.textContent = p.name;
+          var fS1 = document.getElementById("btFoeScore");
+          if (fS1) fS1.textContent = p.score | 0;
+        }
 
         const mCtx = ref.ctx;
         mCtx.fillStyle = "#070a11";
@@ -5656,6 +5849,11 @@
     const NOTES_SEEN = "pindutan_notes_seen";
     const NOTES_OFF = "pindutan_notes_off";
     const CHANGES = [
+      {
+        day: "Dec 8", items: [
+          "<b>The fight screen got dressed up.</b> A bar over the top puts your name against your rival's with the clock between them, a glowing <b>VS</b> seal sits between the two boards, your score, lines and level stand in a column on the left with hold and next under them, and the on-screen row ends in a fat yellow <b>Pause</b> and a red <b>Abandon</b> that walks you back to the lobby. Both wells wear neon frames \u2014 cyan for yours, magenta for theirs \u2014 so a glance always knows which board is which.".replace("\u2014", "\u2014")
+        ]
+      },
       {
         day: "Dec 2", items: [
           "<b>The maker's login history lives on the host now too — and only the maker can read it.</b> Every phone posts its own visits to the host (<code>?action=logins</code>), signed, through an outbox that waits for a signal; only what changed in a save goes up, never a folded row. The read is sealed to the maker's copy — a player's copy never fetches the log. The host keeps the newest 4,000 visits. <b>Clear</b> empties that box too, and a cut stamp keeps a wipe done offline from coming back on the next pull.",

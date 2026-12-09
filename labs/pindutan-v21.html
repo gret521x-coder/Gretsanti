@@ -1522,27 +1522,24 @@
     .mr-sub { color: var(--mut); font-size: 0.5rem; line-height: 1.5; }
     .mr-list { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; max-height: 40vh; -webkit-overflow-scrolling: touch; }
     .mr-empty { color: var(--mut); font-size: 0.55rem; padding: 3px 2px 5px; }
-    .mr-player {
+    .mr-pill {
       border: 1px solid rgba(120, 180, 255, 0.12); border-radius: 10px;
-      background: rgba(0, 0, 0, 0.22); padding: 5px 7px 6px;
+      background: rgba(0, 0, 0, 0.22); padding: 4px 7px 5px;
     }
-    .mr-player.me { border-color: rgba(255, 176, 32, 0.45); background: rgba(255, 176, 32, 0.06); }
-    .mr-name {
-      display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
-      font-size: 0.6rem; font-weight: 800; color: var(--txt);
-    }
-    .mr-name .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mr-tally { color: var(--mut); font-size: 0.5rem; font-weight: 700; white-space: nowrap; }
-    .mr-tally b { color: var(--lime); font-weight: 900; }
-    .mr-game {
-      display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
-      font-size: 0.52rem; color: var(--mut); line-height: 1.5; padding-top: 1px;
-    }
-    .mr-game .foe { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .mr-game .beat { color: var(--lime); }
-    .mr-game .fell { color: var(--red); }
-    .mr-game .when { color: var(--mut); font-size: 0.46rem; white-space: nowrap; }
-    .mr-more { color: var(--mut); font-size: 0.46rem; letter-spacing: 0.05em; padding-top: 2px; }
+    .mr-pill.me { border-color: rgba(255, 176, 32, 0.45); background: rgba(255, 176, 32, 0.06); }
+    .mr-main { display: flex; align-items: baseline; gap: 5px; font-size: 0.55rem; line-height: 1.5; min-width: 0; }
+    .mr-vs { display: flex; align-items: baseline; gap: 4px; overflow: hidden; min-width: 0; }
+    .mr-vs .p1 { color: var(--txt); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mr-vs .p2 { color: #bcd2ee; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mr-vs i.vs { color: var(--mut); font-size: 0.44rem; font-style: normal; letter-spacing: 0.06em; flex: none; }
+    .mr-tag { color: var(--mut); font-size: 0.44rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; flex: none; }
+    .mr-side { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .mr-verdict { font-size: 0.5rem; font-weight: 900; white-space: nowrap; }
+    .mr-verdict.won { color: var(--lime); }
+    .mr-verdict.lost { color: var(--red); }
+    .mr-verdict.sum { color: var(--mut); font-weight: 700; }
+    .mr-when { color: var(--mut); font-size: 0.46rem; white-space: nowrap; }
+    .mr-tail { color: var(--mut); font-size: 0.46rem; letter-spacing: 0.05em; padding-top: 2px; }
     /* a phone (or a narrow window): the window slides in over the lobby */
     .match-rail {
       position: fixed; left: 0; top: 0; bottom: 0; z-index: 84;
@@ -1900,9 +1897,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v44</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v45</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v44 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v45 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2238,7 +2235,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v44";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v45";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -5837,7 +5834,8 @@
     const CHANGES = [
       {
         day: "Dec 9", items: [
-          "The <b>VS</b> seal between the boards is gone — it sat on the edge of your well and covered the cells under it. The two boards keep their neon frames; nothing else moved."
+          "The <b>VS</b> seal between the boards is gone — it sat on the edge of your well and covered the cells under it. The two boards keep their neon frames; nothing else moved.",
+          "The match window lists <b>one pill per match</b> now — who vs who, who won, and the day on every stamp — instead of one card per player. Nothing recorded changed; only how it reads."
         ]
       },
       {
@@ -6825,7 +6823,7 @@
     const MH_LOG = "pindutan_match_log";
     const MH_MAX = 2000;               /* rows held one by one; older rows fold into a count */
     const MH_KEEP = 1900;              /* that many newest always stay one row per battle */
-    const MH_SHOW = 10;                /* ten battles per player, at least, in the window */
+    const MH_SHOW = 30;                /* thirty pills in the window, at least ten — the rest counted below */
     const MH_SHARE = 80;               /* rows a newcomer is caught up with */
     const MH_HOST = "pindutan_mh_outbox";  /* rows the host has not said yes to yet */
     const MH_ONLINE = 100;             /* rows one pull from the host brings in */
@@ -7084,107 +7082,117 @@
     }
 
     /* the window's model: one card per player, newest battle first */
-    function mhRows() {
-      const map = new Map();
+    /* one pill per match, newest first: who vs who, who won, and the day */
+    function mhFlat() {
+      const list = [];
       mhRead().forEach(r => {
-        const key = lbNameKey(r.who) || "?";
-        let row = map.get(key);
-        if (!row) {
-          row = { key: key, name: r.who, wins: 0, losses: 0, folded: 0, foldedW: 0, foldedL: 0,
-                  last: r.at || 0, games: [] };
-          map.set(key, row);
-        }
-        row.name = r.who || row.name;
         if (r.sum) {
-          row.wins += (r.wins | 0);
-          row.losses += (r.losses | 0);
-          row.folded += (r.wins | 0) + (r.losses | 0);
-          row.foldedW += (r.wins | 0);
-          row.foldedL += (r.losses | 0);
+          list.push({ who: r.who || "?", foe: "", won: false, at: r.at || 0, mode: r.mode || "duel",
+                      sum: true, wins: r.wins | 0, losses: r.losses | 0,
+                      battles: (r.wins | 0) + (r.losses | 0) });
         } else {
-          if (r.won) row.wins++; else row.losses++;
-          row.games.push({ foe: r.foe, won: !!r.won, at: r.at || 0, mode: r.mode });
+          list.push({ who: r.who || "?", foe: r.foe || "", won: !!r.won, at: r.at || 0, mode: r.mode || "duel",
+                      battles: 1 });
         }
-        row.last = Math.max(row.last, r.at || 0);
       });
-      const rows = Array.from(map.values());
-      rows.forEach(r => {
-        r.games.sort((a, b) => b.at - a.at);
-        const shown = r.games.slice(0, MH_SHOW);
-        const rest = r.games.slice(MH_SHOW);
-        const restW = rest.filter(g => g.won).length;
-        r.shown = shown;
-        r.more = rest.length + r.folded;
-        r.moreW = restW + r.foldedW;
-        r.moreL = (rest.length - restW) + r.foldedL;
-        r.total = r.wins + r.losses;
-      });
-      return rows.sort((a, b) => b.last - a.last);
+      list.sort((a, b) => b.at - a.at);
+      return list;
+    }
+
+    /* the day is always on the stamp: Dec 9 · 15:37 — the year joins when it is an older one */
+    function mhWhen(at) {
+      const d = new Date(at || 0);
+      if (!at || isNaN(d.getTime())) return "";
+      const hm = godTwo(d.getHours()) + ":" + godTwo(d.getMinutes());
+      const yr = d.getFullYear() === new Date().getFullYear() ? "" : " " + d.getFullYear();
+      return GOD_MONTHS[d.getMonth()] + " " + d.getDate() + yr + " · " + hm;
     }
 
     function mhPaint() {
       const box = document.getElementById("mrList");
       if (!box) return false;
-      const rows = mhRows();
+      const flat = mhFlat();
       const mine = (typeof myDisplayName === "function" ? myDisplayName() : "").toLowerCase();
-      const matches = rows.reduce((n, r) => n + r.total, 0);
+      const matches = flat.reduce((n, f) => n + f.battles, 0);
+      const players = new Set(flat.map(f => lbNameKey(f.who) || "?")).size;
       const count = document.getElementById("mrCount");
       if (count) {
-        count.textContent = rows.length
-          ? rows.length + (rows.length === 1 ? " player" : " players") + " · " +
+        count.textContent = flat.length
+          ? players + (players === 1 ? " player" : " players") + " · " +
             matches + (matches === 1 ? " match" : " matches")
           : "0";
       }
       box.innerHTML = "";
-      if (!rows.length) {
+      if (!flat.length) {
         const none = document.createElement("div");
         none.className = "mr-empty";
         none.textContent = "No battles yet. Win one and it lands here.";
         box.appendChild(none);
         return false;
       }
-      rows.forEach(r => {
-        const card = document.createElement("div");
-        card.className = "mr-player" + (mine && lbNameKey(r.name) === mine ? " me" : "");
-        card.dataset.name = r.name;
-
-        const head = document.createElement("div");
-        head.className = "mr-name";
-        const who = document.createElement("span");
-        who.className = "who";
-        who.textContent = r.name + (mine && lbNameKey(r.name) === mine ? " (you)" : "");
-        const tally = document.createElement("span");
-        tally.className = "mr-tally";
-        tally.innerHTML = "<b>" + r.wins + "W</b> · " + r.losses + "L";
-        head.appendChild(who);
-        head.appendChild(tally);
-        card.appendChild(head);
-
-        r.shown.forEach(g => {
-          const line = document.createElement("div");
-          line.className = "mr-game";
-          const word = document.createElement("span");
-          const many = /,\s/.test(g.foe || "");        /* a Royale: names, not a beater */
-          word.className = "foe " + (g.won ? "beat" : "fell");
-          word.textContent = g.won ? ("beat " + (g.foe || "someone"))
-            : many ? ("out · " + g.foe) : ("lost to " + (g.foe || "someone"));
-          const when = document.createElement("span");
-          when.className = "when";
-          when.textContent = godWhen(g.at, true);
-          line.appendChild(word);
-          line.appendChild(when);
-          card.appendChild(line);
-        });
-
-        if (r.more > 0) {
-          const more = document.createElement("div");
-          more.className = "mr-more";
-          more.textContent = "+" + r.more + " earlier (" + r.moreW + "W · " + r.moreL + "L)";
-          card.appendChild(more);
-        }
-        box.appendChild(card);
+      const shown = flat.slice(0, MH_SHOW);
+      const rest = flat.slice(MH_SHOW);
+      let restB = 0, restW = 0, restL = 0;
+      rest.forEach(f => {
+        restB += f.battles;
+        if (f.sum) { restW += f.wins; restL += f.losses; }
+        else { if (f.won) restW++; else restL++; }
       });
-      return rows.length;
+      shown.forEach(f => {
+        const pill = document.createElement("div");
+        const isMe = mine && lbNameKey(f.who) === mine;
+        pill.className = "mr-pill" + (isMe ? " me" : "");
+        pill.dataset.b = f.battles;
+
+        const main = document.createElement("div");
+        main.className = "mr-main";
+        const vs = document.createElement("span");
+        vs.className = "mr-vs";
+        const p1 = document.createElement("b");
+        p1.className = "p1";
+        p1.textContent = f.who + (isMe ? " (you)" : "");
+        vs.appendChild(p1);
+        if (!f.sum) {
+          const sep = document.createElement("i");
+          sep.className = "vs";
+          sep.textContent = " vs ";
+          const p2 = document.createElement("b");
+          p2.className = "p2";
+          p2.textContent = f.foe || "someone";
+          vs.appendChild(sep);
+          vs.appendChild(p2);
+        }
+        main.appendChild(vs);
+        if (!f.sum && (f.mode === "group" || /,\s/.test(f.foe || ""))) {
+          const tag = document.createElement("span");
+          tag.className = "mr-tag";
+          tag.textContent = "Royale";
+          main.appendChild(tag);
+        }
+        pill.appendChild(main);
+
+        const side = document.createElement("div");
+        side.className = "mr-side";
+        const verdict = document.createElement("span");
+        verdict.className = "mr-verdict " + (f.sum ? "sum" : (f.won ? "won" : "lost"));
+        verdict.textContent = f.sum ? (f.wins + " wins · " + f.losses + " losses")
+          : f.who + (f.won ? " won" : " lost");
+        const when = document.createElement("span");
+        when.className = "mr-when";
+        when.textContent = mhWhen(f.at);
+        side.appendChild(verdict);
+        side.appendChild(when);
+        pill.appendChild(side);
+        box.appendChild(pill);
+      });
+      if (restB > 0) {
+        const more = document.createElement("div");
+        more.className = "mr-tail";
+        more.dataset.b = restB;
+        more.textContent = "+" + restB + " earlier (" + restW + "W · " + restL + "L)";
+        box.appendChild(more);
+      }
+      return flat.length;
     }
 
     /* ---------- where the window sits -------------------------------------

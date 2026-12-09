@@ -145,10 +145,12 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(e.who, ev('myDisplayName()'), 'for this phone');
     eq(e.mode, 'duel', 'in a 1v1');
     ok(typeof e.at === 'number', 'with a time');
-    const card = d.querySelector('#mrList .mr-player');
-    ok(/beat Bea/.test(card.textContent), 'the window says who was beaten: ' + card.textContent.replace(/\s+/g, ' ').trim());
-    ok(/1W/.test(card.querySelector('.mr-tally').textContent), 'and counts the win');
-    ok(/\(you\)/.test(card.querySelector('.who').textContent), 'and marks it as yours');
+    const pill = d.querySelector('#mrList .mr-pill');
+    ok(/vs Bea/.test(pill.textContent), 'the window says who the match was against: ' + pill.textContent.replace(/\s+/g, ' ').trim());
+    ok(/won/.test(pill.querySelector('.mr-verdict').textContent), 'and says who won');
+    ok(pill.classList.contains('me'), 'and marks it as yours');
+    ok(/^[A-Za-z]+ \d+( \d{4})? · \d\d:\d\d$/.test(pill.querySelector('.mr-when').textContent), 'and the day is on the stamp: ' + pill.querySelector('.mr-when').textContent);
+    eq(d.getElementById('mrCount').textContent, '1 player · 1 match', 'the count line');
   });
 
   t('the same battle recorded twice is one row', () => {
@@ -160,9 +162,9 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     reset(); foe('Kiko', 'F2');
     ev('mhRecord(false)');
     eq(ev('mhRead().length'), 1);
-    const card = d.querySelector('#mrList .mr-player');
-    ok(/lost to Kiko/.test(card.textContent), 'the window says it: ' + card.textContent.replace(/\s+/g, ' ').trim());
-    ok(/0W · 1L/.test(card.querySelector('.mr-tally').textContent), 'and counts the loss');
+    const pill = d.querySelector('#mrList .mr-pill');
+    ok(/vs Kiko/.test(pill.textContent), 'the window says it: ' + pill.textContent.replace(/\s+/g, ' ').trim());
+    ok(/lost/.test(pill.querySelector('.mr-verdict').textContent), 'and says who lost');
   });
 
   t('a group battle is one row per player in it', () => {
@@ -180,17 +182,18 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     foe('Bea', 'F1'); foe('Kiko', 'F2'); foe('Rey', 'F3');
     eq(ev('mhRecord(false)'), 1, 'one row for the one battle');
     eq(ev('mhRead().length'), 1, 'and only one');
-    const card = d.querySelector('#mrList .mr-player');
-    ok(/out · Bea, Kiko, Rey/.test(card.textContent),
-      'the window says who was in it, without claiming each of them beat you: ' + card.textContent.replace(/\s+/g, ' ').trim());
-    ok(!/lost to/.test(card.textContent), 'and no invented beater');
+    const pill = d.querySelector('#mrList .mr-pill');
+    ok(/vs Bea, Kiko, Rey/.test(pill.textContent),
+      'the window says who was in it, without claiming each of them beat you: ' + pill.textContent.replace(/\s+/g, ' ').trim());
+    ok(!/lost to/.test(pill.textContent), 'and no invented beater');
+    ok(/Royale/.test(pill.textContent), 'and wears a Royale tag');
   });
 
   t('a 1v1 loss still names the one who beat you', () => {
     reset(); foe('Kiko', 'F2');
     ev('mhRecord(false)');
     eq(ev('mhRead().length'), 1);
-    ok(/lost to Kiko/.test(d.querySelector('#mrList .mr-player').textContent), 'named');
+    ok(/vs Kiko/.test(d.querySelector('#mrList .mr-pill').textContent), 'named');
   });
 
   t('solo and VS CPU never count', () => {
@@ -206,9 +209,9 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     const k = ev('mhKey("Bea", "Nate", "B999")');
     ev(`onPacket({ t: "MH", from: "OTHER", rows: [{ k: ${JSON.stringify(k)}, who: "Bea", foe: "Nate", won: 1, mode: "duel", at: Date.now() }] })`);
     eq(ev('mhRead().length'), 1, 'kept');
-    const card = d.querySelector('#mrList .mr-player');
-    eq(card.dataset.name, 'Bea', 'under the player who won');
-    ok(/beat Nate/.test(card.textContent), 'and it says who she beat');
+    const pill = d.querySelector('#mrList .mr-pill');
+    ok(/Bea vs Nate/.test(pill.textContent), 'and it says who she beat');
+    ok(/Bea won/.test(pill.querySelector('.mr-verdict').textContent), 'under the player who won');
   });
 
   t('and the same battle from two phones is still one row', () => {
@@ -229,36 +232,35 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(ev('mhRead().length'), before, 'nothing kept');
   });
 
-  /* ---- at least ten battles per player in the window ---- */
-  t('ten battles are shown, and the eleventh is counted not dropped', () => {
+  /* ---- at least ten matches in the window ---- */
+  t('thirty matches are shown, and the thirty-first is counted not dropped', () => {
     reset();
     ev(`(() => {
-      for (let i = 0; i < 11; i++) {
+      for (let i = 0; i < 31; i++) {
         const list = mhRead();
         list.push({ k: "m>x>nate>" + i, who: "Nate", foe: "Foe" + i, won: 1, mode: "duel", at: Date.now() - i * 60000 });
         mhSave(list);
       }
       mhPaint();
     })()`);
-    const card = d.querySelector('#mrList .mr-player');
-    eq(card.querySelectorAll('.mr-game').length, 10, 'ten lines in the window');
-    ok(/\+1 earlier/.test(card.textContent), 'and the eleventh is counted: ' + card.textContent.replace(/\s+/g, ' ').trim());
-    eq(ev('mhRead().length'), 11, 'all eleven are still on the phone');
+    eq(d.querySelectorAll('#mrList .mr-pill').length, 30, 'thirty pills in the window');
+    ok(/\+1 earlier/.test(d.getElementById('mrList').textContent), 'and the thirty-first is counted: ' + d.getElementById('mrList').textContent.replace(/\s+/g, ' ').trim());
+    eq(ev('mhRead().length'), 31, 'all thirty-one are still on the phone');
   });
 
-  t('the newest battle is at the top, the oldest of the ten last', () => {
-    const foes = [...d.querySelectorAll('#mrList .mr-player .mr-game')].map(g => g.querySelector('.foe').textContent);
-    eq(foes[0], 'beat Foe0', 'newest first');
-    eq(foes[9], 'beat Foe9', 'ten of them');
+  t('the newest match is the first pill, the oldest of the thirty last', () => {
+    const foes = [...d.querySelectorAll('#mrList .mr-pill .p2')].map(p => p.textContent);
+    eq(foes[0], 'Foe0', 'newest first');
+    eq(foes[29], 'Foe29', 'thirty of them');
   });
 
-  t('players are ordered by who was seen last', () => {
+  t('matches are ordered by when they were fought, newest pill first', () => {
     ev(`(() => {
       const list = mhRead();
       list.push({ k: "m>y>kiko>1", who: "Kiko", foe: "Nate", won: 0, mode: "duel", at: Date.now() + 1000 });
       mhSave(list); mhPaint();
     })()`);
-    eq([...d.querySelectorAll('#mrList .mr-player')].map(c => c.dataset.name), ['Kiko', 'Nate'], 'Kiko just played, so she is first');
+    ok(/Kiko vs Nate/.test(d.querySelector('#mrList .mr-pill').textContent), 'the newest match is the first pill');
   });
 
   /* ---- nothing deletes it ---- */
@@ -291,16 +293,16 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     const total = ev('mhRead().reduce((n, r) => n + (r.sum ? (r.wins + r.losses) : 1), 0)');
     eq(total, 3000, 'every battle is still counted');
     ok(ev('mhRead().length') <= 2000, 'the phone copy stays a sensible size: ' + ev('mhRead().length'));
-    const row = ev('mhRows().find(r => r.name === "Nate")');
-    eq(row.total, 3000, 'and the player card says three thousand');
-    eq(row.wins + row.losses, 3000, 'wins and losses add up');
+    eq(ev('mhFlat().reduce((n, f) => n + f.battles, 0)'), 3000, 'and the feed still counts three thousand');
+    eq(ev('mhFlat().reduce((n, f) => n + (f.sum ? f.wins : (f.won ? 1 : 0)), 0)'), 2000, 'wins add up');
   });
 
-  t('the window still shows ten of them with the rest counted', () => {
+  t('the window stays light with the rest counted', () => {
     ev('mhPaint()');
-    const card = d.querySelector('#mrList .mr-player');
-    eq(card.querySelectorAll('.mr-game').length, 10, 'ten lines');
-    ok(/\+2990 earlier/.test(card.textContent), 'and the rest counted: ' + card.querySelector('.mr-more').textContent);
+    ok(d.querySelectorAll('#mrList .mr-pill').length <= 30, 'at most thirty pills: ' + d.querySelectorAll('#mrList .mr-pill').length);
+    ok(/\+\d+ earlier/.test(d.getElementById('mrList').textContent), 'and the rest counted: ' + d.getElementById('mrList').textContent.replace(/\s+/g, ' ').trim());
+    const laid = [...d.querySelectorAll('#mrList [data-b]')].reduce((n, el) => n + Number(el.dataset.b), 0);
+    eq(laid, 3000, 'and nothing dropped from the window count');
   });
 
   /* ---- it travels with the room ---- */
@@ -388,10 +390,10 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(await w.eval('mhOnlinePull(true)'), 0, 'pulling again adds nothing');
     eq(ev('mhRead().length'), 3, 'still three');
     const text = d.getElementById('mrList').textContent;
-    ok(/beat Bea/.test(text), 'the win is in the window');
-    ok(/lost to Rey/.test(text), 'and the loss');
-    ok(/out · Bea, Kiko, Rey/.test(text),
-      'the Royale row keeps the names in the room: ' + text.replace(/\s+/g, ' ').trim().slice(0, 160));
+    ok(/Nate vs Bea/.test(text) && /Nate won/.test(text), 'the win is in the window');
+    ok(/Kiko vs Rey/.test(text) && /Kiko lost/.test(text), 'and the loss');
+    ok(/Ace vs Bea, Kiko, Rey/.test(text),
+      'the Royale pill keeps the names in the room: ' + text.replace(/\s+/g, ' ').trim().slice(0, 160));
     w.fetch = () => Promise.reject(new Error('offline in the harness'));
   });
 

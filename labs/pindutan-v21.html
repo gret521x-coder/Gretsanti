@@ -748,27 +748,6 @@
     .battle-stage #nextCanvas { width: 100%; height: auto; }
     .battle-stage .table-row { grid-area: board; position: relative; }
 
-    /* the seal between the two boards — a pseudo-element, so the row keeps
-       exactly the two children the tests count */
-    .table-row::before {
-      content: "VS";
-      position: absolute;
-      left: 50%; top: 50%;
-      transform: translate(-50%, -50%);
-      width: 40px; height: 40px;
-      border-radius: 50%;
-      display: grid; place-items: center;
-      font-size: 0.68rem; font-weight: 900; letter-spacing: 0.08em;
-      color: #eaf6ff;
-      background: radial-gradient(circle at 35% 30%, #2b3852, #0b101a);
-      border: 1px solid rgba(214, 230, 255, 0.4);
-      box-shadow: 0 0 14px rgba(61, 214, 245, 0.4), 0 0 22px rgba(217, 70, 239, 0.3);
-      z-index: 3;
-      pointer-events: none;
-    }
-    .table-row.rival-none::before,
-    .table-row.rival-wide::before { display: none; }
-
     /* neon frames: cyan for your well, magenta for theirs */
     .table-row > .board-wrapper canvas {
       box-shadow: 0 0 0 1px rgba(61, 214, 245, 0.55), 0 0 16px rgba(61, 214, 245, 0.35);
@@ -1921,9 +1900,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v43</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v44</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v43 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v44 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2259,7 +2238,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v43";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v44";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -5856,6 +5835,11 @@
     const NOTES_SEEN = "pindutan_notes_seen";
     const NOTES_OFF = "pindutan_notes_off";
     const CHANGES = [
+      {
+        day: "Dec 9", items: [
+          "The <b>VS</b> seal between the boards is gone — it sat on the edge of your well and covered the cells under it. The two boards keep their neon frames; nothing else moved."
+        ]
+      },
       {
         day: "Dec 8", items: [
           "<b>The fight screen got dressed up.</b> A bar over the top puts your name against your rival's with the clock between them, a glowing <b>VS</b> seal sits between the two boards, your score, lines and level stand in a column on the left with hold and next under them, and the on-screen row ends in a fat yellow <b>Pause</b> and a red <b>Abandon</b> that walks you back to the lobby. Both wells wear neon frames — cyan for yours, magenta for theirs — so a glance always knows which board is which.",

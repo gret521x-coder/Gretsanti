@@ -16,6 +16,8 @@
  *    POST ?action=reset    {key}
  *    GET  ?action=history&limit=100        the newest battles, for anyone
  *    POST ?action=history   {rows, ts, sig}  append battles, signed
+ *    GET  ?action=decisions                  the newest decision packet, for anyone
+ *    POST ?action=decisions {packet,ts,sig}  store a new packet (DISPATCH_KEY)
  *    GET  ?action=logins&key=…              the maker's login log (shared key)
  *    POST ?action=logins   {rows, ts, sig}   append visits, signed (any phone)
  *    POST ?action=logins   {key, clear:true} the maker's Clear, empties it
@@ -148,6 +150,14 @@ function lbHash(str) {
 
 function signature(r) {
   return lbHash(r.name + "|" + r.mode + "|" + r.win + "|" + r.score + "|" + r.lines + "|" + r.ts + "|" + LB_SECRET);
+}
+
+/* The signature over a decision packet. The deck computes the same digest
+   over the same string, so a packet written in a browser can be stored here
+   without the key ever leaving the machine that typed it. */
+function dispSig(packet, ts, key) {
+  const canon = typeof packet === "string" ? packet : JSON.stringify(packet || {});
+  return lbHash(canon + "|" + ts + "|" + key);
 }
 
 /* One visit as the host stores it, or null. Checked only after the signature
@@ -719,7 +729,42 @@ async function handle(request, env) {
     return out({ ok: true, added: added, total: log.rows.length, rows: log.rows.slice(-MAX_LOGIN_LIMIT) });
   }
 
+  /* --------------------------------------------------- decision packet */
+  /* The newest decision packet for the Dispatch Deck: the master prompt, the
+     rules file and the decision ledger, in one file. GET is open to anyone,
+     the same posture as the match history — a decision packet is not a
+     secret and every copy of the desk needs it. POST stores a new packet and
+     it needs the key that lives in the Worker settings as DISPATCH_KEY, never
+     the public ladder secret, because this one changes how calls are routed. */
+  if (action === "decisions") {
+    if (request.method === "GET" || request.method === "HEAD") {
+      await rateLimit(env, ip, RATE_READS, "dec");
+      let packet = null;
+      try { packet = await env.LADDER.get("decisions", "json"); } catch (e) { packet = null; }
+      return out({ ok: true, packet: packet });
+    }
+    if (request.method !== "POST") return fail("GET or POST here", 405);
+
+    const key = (env && env.DISPATCH_KEY) || "";
+    if (!key) return fail("set DISPATCH_KEY in the Worker settings before a packet can be stored", 500);
+
+    let body = null;
+    try { body = await request.json(); } catch (e) { return fail("the body was not JSON", 400); }
+    if (!body || !body.packet) return fail("no packet in the body", 400);
+    const ts = String(body.ts == null ? "" : body.ts);
+    if (dispSig(body.packet, ts, key) !== String(body.sig || "")) return fail("bad signature", 403);
+
+    const packet = body.packet;
+    if (!packet || typeof packet !== "object") return fail("the packet is not an object", 400);
+    if (!Array.isArray(packet.decisions)) return fail("the packet has no decisions", 400);
+    if (packet.decisions.length > 200) return fail("too many decisions", 400);
+
+    await env.LADDER.put("decisions", JSON.stringify(packet));
+    return out({ ok: true, build: packet.build || "?", updated: packet.updated || "?", decisions: packet.decisions.length });
+  }
+
   return fail("unknown action", 404);
 }
 
 export default { fetch: handle };
+export { lbHash, dispSig };

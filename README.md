@@ -25,8 +25,8 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | `aurora-v4.html` | 118 KB | Aurora — FreeModel only, KDL skin |
 | `api-free.php` | 10 KB | FreeModel relay — key typed once in a browser form, streamed answers |
 | `worker-free.js` | 5 KB | Same relay as a free Cloudflare Worker, for a host that blocks cross-site calls |
-| `dispatch.html` | 323 KB | **The Dispatch Deck** — a call desk that reads a live caption and writes the dispatch blocks: summary paragraph, Safety Status line, destination lines, Why, Unconfirmed, Probing Questions, the Notice line and the two follow-up chips. The local engine decides the routing from the Rules V22 tables (all 24 Safety reasons, the 7 Non-Safety categories, the 14 On Trip names, the destination order and the urgency rules), and the host relay writes the summary prose when a key is set. Commands: `n` new call, `c` combined, `ns` non-safety routing, `status`, `help` |
-| `dispatch/` | 213 KB | The decision pack — `master-prompt-v8.txt` (how the answer is written), `rules-v22.txt` (how the call is classified) and `dispatch-build.json` (the pointer the page reads, plus the decision ledger). `node dispatch/build-pack.js` drops the two text files into the page as the embedded baseline |
+| `dispatch.html` | 368 KB | **The Dispatch Deck** — a call desk that reads a live caption and writes the dispatch blocks: summary paragraph, Safety Status line, destination lines, Why, Unconfirmed, Probing Questions, the Notice line and the two follow-up chips. The local engine decides the routing from the Rules V22 tables (all 24 Safety reasons, the 7 Non-Safety categories, the 14 On Trip names, the destination order and the urgency rules), and the host relay writes the summary prose when a key is set. Commands: `n` new call, `c` combined, `ns` non-safety routing, `status`, `help` |
+| `dispatch/` | 236 KB | The decision pack — `master-prompt-v8.txt` (how the answer is written), `rules-v22.txt` (how the call is classified), `dispatch-build.json` (the pointer the page reads, plus the decision ledger), and `dispatch-write.php` (the host-side writer: key-checked, atomic, deployed at the host root). `node dispatch/build-pack.js` drops the two text files into the page as the embedded baseline |
 | `aurora-v3.html` · `aurora-v2.html` · `Aurora.html` | 96 · 83 · 53 KB | Older Aurora builds, kept as fallback |
 | `pindutan.html` | 44 KB | **The game hub — Alpha** — the page the first runner opens: **the password gate**, then seven chairs, all seven live (Pindutan, Chess, Zumang, Counter, Armstrong, 8 Ballers, 2048), what changed and a short about-this-page. Holds no game code, keeps itself current from `menuBuild`; its chairs load `feed.arena`, `feed.chess`, `feed.three`, `feed.counter`, `feed.armstrong`, `feed.ballers` and `feed.game2048` |
 | `labs/zuma.html` | 108 KB | **Zumang, game three** — a zuma-style marble shooter on a carved stone board: a jade frog idol flanked by two gold sunbursts aims at your pointer (or your finger) and fires on click or **Space**, a chain that inserts where the marble lands, 3+ of a colour pops, a cut chain **pulls its back half up** to the front and chains the reaction, power-up marbles (🌀 reverse, 🐌 slow, 💣 bomb), a shot that misses breaks on the wall instead of bouncing, rings blooming where a colour pops, a gold quota gauge and green life gems on an ornate bar over the board (score, lives, quota — no level plate), a gold skull at the end of the track, the levels a name has **finished** ticked ✓ in the grid so they can be picked again, **100 levels in ten temples, each with a board of its own** (spiral, serpent, corridor, rosette or ring, fixed by the level number) with the pace, colours and quota tightening, Web Audio sound made from oscillators, a nickname door, and a score kept **by name** on the device with a **solo** post to the ladder when there is a signal |
@@ -45,7 +45,7 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | `labs/pindutan-v21.html` | 359 KB | Pindutan v45 — the game: the arena, its six other chairs behind ☰ Games (**Chess**, **Zumang**, **Counter**, **Armstrong**, **8 Ballers** and **2048** each open from the feed by their own field, checked before they run), a hall of fame with two boards (**1V1** and **Royale**, no **All**), Royale tiers read off Royale wins, and a **new season** button, and the build that keeps itself current. **God mode** (the maker's `++v` name) has two tabs now — **Ban / Kick**, and a **History** of every phone that walked into the lobby with the time this phone saw it, kept across reloads, in three places on the phone (a backup key and IndexedDB beside `localStorage`), posted to the host signed (`?action=logins`) where only God mode can read them back, and never trimmed: a long list folds the oldest visits of each name into one row that keeps the count and the first and last time, so no name or first-seen date falls off the top. The lobby carries a **match history** window on the left — who fought whom and who won, ten battles a player at least, for everyone in the room, never cleared; every battle also goes up to the ladder host (`?action=history`), signed, through an outbox that waits for a signal, and the same address, GET, is the public copy anyone can read. The gate opens straight on the nickname now. The **GLIDE** panel sets how a held piece moves, for the arrow keys and the on-screen ◀ ▶ ▼ alike |
 | `labs/pindutan-v20.html` | 192 KB | Previous Pindutan build, kept as the tested copy |
 | `labs/pindutan-build.json` | 1 KB | The build pointer — which Pindutan is newest, where the deck lives (`menu` / `menuBuild`), and the ladder's address |
-| `labs/worker-leaderboard.js` | 27 KB | The ladder as a Cloudflare Worker, for when a PHP host is not wanted — and, since v39, the public match history (`?action=history`: GET for anyone, POST signed) and the maker's login log (`?action=logins`: GET with the shared key, POST signed, Clear wipes it) that the PHP file does not have yet |
+| `labs/worker-leaderboard.js` | 27 KB | The ladder as a Cloudflare Worker, for when a PHP host is not wanted — and, since v39, the public match history (`?action=history`: GET for anyone, POST signed) and the maker's login log (`?action=logins`: GET with the shared key, POST signed, Clear wipes it) that the PHP file does not have yet; plus `?action=decisions` — GET returns the stored Dispatch Deck packet, POST stores one signed with `DISPATCH_KEY` (200 decisions max, bad signature refused) |
 | `wrangler.jsonc` | 1 KB | Cloudflare build config — the worker, its entry file, and its KV box |
 | `labs/index.html` | 12 KB | The experiment list |
 | `labs/` | 7 KB + | Experiments: Castle Defense, Call Spider (one file), the transcript extension, the auto clicker APK |
@@ -61,10 +61,13 @@ Unconfirmed, Probing Questions, the Notice line, then the two chips.
   24 Safety reasons with their rank, the 7 Non-Safety categories, the 14 On Trip names, the destination order
   (Safety, Resolutions, Trust, Claims, Regulatory Response) and the urgency rules. Urgency is computed and
   shown in the telemetry panel, and it never reaches the status line.
-- **The newest decision wins.** The page reads `dispatch/dispatch-build.json` from the host first, then from
-  the repo, then falls back to the copy inside the page. The packet carries the master prompt, the rules file
-  and a **decision ledger**, and a ledger entry can change what the engine does — `note`, `suppress`, `boost`,
-  `remap` or `absorb`. A packet that suppresses a trigger really stops that trigger, not just the badge.
+- **The newest packet wins.** The page reads `dispatch/dispatch-build.json` from the host, from the repo
+  and (in auto mode) from Cloudflare, compares every copy's `updated` date and numeric `build` and keeps
+  the newest — a stale local copy can no longer shadow a fresher remote one, and a tie goes to the local
+  file, falling back to the copy inside the page. The packet carries the master prompt, the rules file
+  and a **decision ledger**, and a ledger entry can change what the engine does — `note`, `suppress`,
+  `boost`, `remap` or `absorb`. A packet that suppresses a trigger really stops that trigger, not just
+  the badge.
 - **The host relay writes the prose.** The FreeModel relay on the host is the default, so the key never sits
   in the page; the system prompt is the Master Prompt plus a condensed Rules digest plus the ledger. The local
   engine still classifies when the relay is off, so the desk never goes blank.
@@ -83,16 +86,45 @@ Unconfirmed, Probing Questions, the Notice line, then the two chips.
   trigger it speaks to and the decision itself. It is kept in `localStorage` under `dispatch_decisions_v1`,
   it wins over the same id in the packet, it can be turned off and back on, and it survives a reload.
   **Export** writes the whole ledger out as a packet that can be pasted over `dispatch/dispatch-build.json`.
-- **To put it on the host:** upload `dispatch.html` to the root of the PHP host and the `dispatch/` folder
-  beside it — the pointer, the master prompt and the rules file. The page reads them from there first, then
-  from the repo, then from the copy inside the page. To publish a newer decision, edit
-  `dispatch/dispatch-build.json`, bump `build` and `updated`, and the desk picks it up on the next sync.
+- **Nothing publishes itself.** A decision written on a device stays on that device — in
+  `localStorage` — until the **Publish** button in the ledger panel is pressed. Publishing sends the
+  whole effective packet (the ledger plus the pointer fields) to one destination, chosen right beside
+  the button:
+  - **GitHub** — commits `dispatch/dispatch-build.json` through the Contents API. Needs a fine-grained
+    personal access token with *Contents: write* on `gret521x-coder/Gretsanti`, the repository and the
+    branch. The token stays in the browser's `localStorage` (`dispatch_cfg_v1`), is sent only to
+    `api.github.com`, and is typed into Settings → Publish.
+  - **Host (unaux)** — POSTs the packet to `dispatch-write.php`, a small atomic writer uploaded to the
+    root of the PHP host beside `dispatch.html` and the `dispatch/` folder. Set your own key in
+    `DISPATCH_KEY` inside that file and type the same key in Settings → Publish; the key is checked
+    before anything is written and is never echoed back. It writes `dispatch/dispatch-build.json` in
+    one go (temp file + rename), so a reader never sees half a packet. A GET on the same address
+    returns the stored packet.
+  - **Cloudflare** — signs the packet with `DISPATCH_KEY` and POSTs it to the ladder Worker
+    (`labs/worker-leaderboard.js`, `?action=decisions`), which stores it in KV under the `decisions`
+    key. Set `DISPATCH_KEY` as a secret in the Worker's settings and type the same key here. The stored
+    packet is public on GET (any copy of the deck can read it); POSTs are limited to 200 decisions and
+    refuse a bad signature.
+- **The newest packet wins, whichever copy it came from.** On sync the deck reads the packet from the
+  host, from the repo, and (in auto mode) from Cloudflare, compares each one's `updated` date and
+  numeric `build`, and keeps the newest — a local copy no longer shadows a fresher remote one, and a
+  tie goes to the local file. The effective ledger is that packet plus this device's own decisions,
+  which always win over the same id in any packet.
+- **To put it on the host:** upload `dispatch.html` to the root of the PHP host and the `dispatch/`
+  folder beside it — the pointer, the master prompt and the rules file — plus `dispatch-write.php` at
+  the root if the host destination will be used. The page reads the packet from there first, then from
+  the repo, then from the copy inside the page. A newer decision reaches every copy either by pressing
+  **Publish** (above) or by editing `dispatch/dispatch-build.json` directly and bumping `build` and
+  `updated`; the desk picks it up on the next sync.
 
 New, in `.arena-tests`: **`node dispatch.js`** (the routing, the block shapes, the chips, the reset art, the
 urgency rules and the summary rules), **`node dispatch-sync.js`** (a fake host serving a newer packet, the
-ledger changing the routing, the packet surviving a reload, the pre-check and the auto-reset) and
+ledger changing the routing, the packet surviving a reload, the pre-check and the auto-reset),
 **`node dispatch-decisions.js`** (a local run reading the folder beside the page, a decision written in the
-page winning over the packet, a decision turned off, the decisions surviving a reload, and the export).
+page winning over the packet, a decision turned off, the decisions surviving a reload, and the export) and
+**`node dispatch-publish.js`** (each of the three destinations receiving the packet with its key, a wrong
+key refused, the Cloudflare signature verified against the Worker's own `dispSig`, the host writer's key
+check and atomic rename, and the newest-packet selection across local, host, repo and Cloudflare).
 
 **The maker's login history lives on the host now too — and only God mode can read it.** The three
 on-device copies from the last build stay exactly as they were; the host box is a fourth, and the one that

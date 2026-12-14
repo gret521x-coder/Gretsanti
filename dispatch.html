@@ -302,6 +302,15 @@ footer{padding:22px 18px 40px;text-align:center;font-family:var(--font-mono);fon
           <button class="btn" id="btnExportDecisions">Export</button>
           <button class="btn" id="btnClearLocalDecisions">Clear mine</button>
         </div>
+        <div class="row" style="margin-bottom:9px">
+          <select id="pubTarget" style="flex:1;min-width:160px">
+            <option value="github">Publish to GitHub</option>
+            <option value="host">Publish to the host</option>
+            <option value="cf">Publish to Cloudflare</option>
+          </select>
+          <button class="btn primary" id="btnPublish">Publish</button>
+        </div>
+        <div class="hint" id="pubMsg">A decision written here stays on this device until it is published. Publishing puts it in the playbook, and every other copy reads the playbook on its next sync.</div>
         <div class="dform" id="decisionForm" hidden>
           <div class="two f">
             <div><label>Id</label><input type="text" id="dfId" placeholder="D-013"></div>
@@ -401,6 +410,46 @@ footer{padding:22px 18px 40px;text-align:center;font-family:var(--font-mono);fon
       <div class="field">
         <div class="switch-row"><label class="switch"><input type="checkbox" id="setFullRules"><span style="margin-left:6px">send the full Rules V22 file with every request</span></label></div>
         <div class="hint">Off by default — the condensed digest is what the relay gets. Turn it on when a case sits on a fine line.</div>
+      </div>
+
+      <div class="field">
+        <label>Where a published packet goes</label>
+        <select id="setPubTarget">
+          <option value="github">GitHub — commits dispatch/dispatch-build.json</option>
+          <option value="host">Host (unaux) — writes the packet in place</option>
+          <option value="cf">Cloudflare — stores the packet in KV</option>
+        </select>
+        <div class="hint">The playbook is the file <code>dispatch/dispatch-build.json</code>. Wherever it is published, every other copy of the deck reads it on the next sync.</div>
+      </div>
+
+      <div class="field" id="fldGithub">
+        <label>GitHub token (stays in this browser)</label>
+        <input type="password" id="setGhToken" placeholder="github_pat_…">
+        <div class="hint">A fine-grained token with Contents: write on that one repo. It is kept in this browser only, is sent to api.github.com and nowhere else, and never leaves this machine. Leave it empty and the publish button explains what is missing.</div>
+      </div>
+      <div class="two field" id="fldGithub2">
+        <div><label>Repository</label><input type="text" id="setGhRepo" placeholder="gret521x-coder/Gretsanti"></div>
+        <div><label>Branch</label><input type="text" id="setGhBranch" placeholder="main"></div>
+      </div>
+
+      <div class="field" id="fldHost">
+        <label>Host write endpoint</label>
+        <input type="text" id="setHostWrite" placeholder="https://aidekupal.unaux.com/dispatch-write.php">
+        <div class="hint">Upload <code>dispatch/dispatch-write.php</code> beside dispatch.html and the dispatch folder, put your own key in DISPATCH_KEY inside it, and type the same key here.</div>
+      </div>
+      <div class="field" id="fldHost2">
+        <label>Host key</label>
+        <input type="password" id="setHostKey" placeholder="the same key as DISPATCH_KEY">
+      </div>
+
+      <div class="field" id="fldCf">
+        <label>Cloudflare store address</label>
+        <input type="text" id="setCfStore" placeholder="https://pindutan-ladder.pindutan-ladder1x1.workers.dev/">
+        <div class="hint">The worker answers <code>?action=decisions</code>. Set DISPATCH_KEY as a secret in the Worker settings, then type the same key here.</div>
+      </div>
+      <div class="field" id="fldCf2">
+        <label>Cloudflare key</label>
+        <input type="password" id="setCfKey" placeholder="DISPATCH_KEY">
       </div>
       <div class="row"><button class="btn primary" id="btnSaveSet">Save</button><button class="btn" id="btnTest">Test relay</button></div>
       <div id="setMsg" style="margin-top:12px"></div>
@@ -2487,7 +2536,15 @@ var state = {
     source: 'auto',
     mode: 'auto',
     fullRules: false,
-    syncEvery: 180
+    syncEvery: 180,
+    ghToken: '',
+    ghRepo: 'gret521x-coder/Gretsanti',
+    ghBranch: 'main',
+    hostWrite: 'https://aidekupal.unaux.com/dispatch-write.php',
+    hostKey: '',
+    cfStore: '',
+    cfKey: '',
+    pubTarget: 'github'
   },
   shots: [],
   localDecisions: [],
@@ -3471,9 +3528,13 @@ function renderLedger() {
   var where = $('#ledgerWhere');
   if (where) {
     var n = (state.localDecisions || []).length;
-    where.innerHTML = '<b>Playbook</b> — dispatch/dispatch-build.json, the packet that is versioned in git and pushed to the host. ' +
+    var pubTarget = ($('#pubTarget') || {}).value || state.cfg.pubTarget || 'github';
+    var pubName = { github: 'GitHub', host: 'the host (unaux)', cf: 'Cloudflare' }[pubTarget] || pubTarget;
+    where.innerHTML = '<b>Playbook</b> — dispatch/dispatch-build.json, the packet that is versioned in git. ' +
       '<b>This device</b> — ' + n + ' decision' + (n === 1 ? '' : 's') + ' written here in the browser, kept in localStorage under ' + LOCAL_DECISIONS_KEY + '. ' +
-      'A decision written here wins over the same id in the packet. <b>Packet source</b> — ' + esc(state.pack.source || 'embedded baseline') + '.';
+      'A decision written here wins over the same id in the packet. <b>Packet source</b> — ' + esc(state.pack.source || 'embedded baseline') + '. ' +
+      '<b>Publishing</b> — a decision written here stays on this device until you press Publish, and Publish sends it to ' +
+      esc(pubName) + '. Nothing reaches Uaux, GitHub or Cloudflare on its own.';
   }
 }
 
@@ -3580,27 +3641,39 @@ function copyDecision(d) {
   } else { toast('clipboard not available', 'warn'); }
 }
 
-/* Export the playbook: the packet plus this device's decisions, ready to be
-   pasted into dispatch/dispatch-build.json and pushed. */
-function exportDecisions() {
+/* The playbook, as one packet: the master prompt, the rules file and every
+   decision that is on. This is what gets published, and what gets exported. */
+function buildPacket() {
   var led = ledgerOf().filter(function (d) { return !d.disabled; });
-  var out = {
-    build: state.pack.build || 'd1',
+  var build = String(state.pack.build || 'd1');
+  var n = parseInt(build.replace(/\D+/g, ''), 10);
+  if (!isFinite(n)) n = 1;
+  return {
+    build: 'd' + (n + 1),
     masterVersion: 'V8',
     rulesVersion: 'V22',
     updated: today(),
     source: 'https://aidekupal.unaux.com/dispatch/dispatch-build.json',
     master: [
       'https://aidekupal.unaux.com/dispatch/master-prompt-v8.txt',
+      'https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/dispatch/master-prompt-v8.txt',
       'dispatch/master-prompt-v8.txt'
     ],
     rules: [
       'https://aidekupal.unaux.com/dispatch/rules-v22.txt',
+      'https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/dispatch/rules-v22.txt',
       'dispatch/rules-v22.txt'
     ],
     decisions: led,
-    note: 'Exported from the Dispatch Deck on ' + today() + '. Paste this file over dispatch/dispatch-build.json and push it to publish the decisions.'
+    note: 'Written on the Dispatch Deck on ' + today() + '. The decisions are the newest ones; the build number goes up every time it is published.'
   };
+}
+
+/* Export the playbook: the packet plus this device's decisions, ready to be
+   pasted into dispatch/dispatch-build.json and pushed. */
+function exportDecisions() {
+  var out = buildPacket();
+  var led = out.decisions;
   var text = JSON.stringify(out, null, 2);
   try {
     var blob = new Blob([text], { type: 'application/json' });
@@ -3891,12 +3964,51 @@ function isLocalRun() {
 
 function pointerSources() {
   if (state.cfg.source === 'off') return [];
-  if (state.cfg.source === 'host') return [POINTER_HOST];
-  if (state.cfg.source === 'repo') return [POINTER_REPO];
-  if (state.cfg.source === 'local') return [POINTER_LOCAL];
+  var list;
+  if (state.cfg.source === 'host') list = [POINTER_HOST];
+  else if (state.cfg.source === 'repo') list = [POINTER_REPO];
+  else if (state.cfg.source === 'local') list = [POINTER_LOCAL];
   /* auto: the folder beside the page wins when the page is run locally */
-  if (isLocalRun()) return [POINTER_LOCAL, POINTER_REPO, POINTER_HOST];
-  return [POINTER_HOST, POINTER_REPO, POINTER_LOCAL];
+  else if (isLocalRun()) list = [POINTER_LOCAL, POINTER_REPO, POINTER_HOST];
+  else list = [POINTER_HOST, POINTER_REPO, POINTER_LOCAL];
+  var cf = (state.cfg.cfStore || '').trim();
+  /* the store answers ?action=decisions, and it answers with the packet */
+  if (cf && state.cfg.source !== 'local') list.push(cf.replace(/\?.*$/, '') + '?action=decisions');
+  return list;
+}
+
+/* Every source is asked, and the newest packet wins. A copy that has gone
+   stale never shadows a newer one — not the folder beside the page, not the
+   repo, not the store. The folder beside the page still wins a tie, because
+   that is the copy the person sitting here is working on. */
+function packetRank(entry) {
+  var p = (entry && entry.pointer) || {};
+  var digits = String(p.build || '').replace(/[^0-9]/g, '');
+  var n = digits ? parseInt(digits, 10) : 0;
+  return {
+    updated: String(p.updated || ''),
+    build: isNaN(n) ? 0 : n,
+    local: (entry && entry.url === POINTER_LOCAL) ? 1 : 0
+  };
+}
+
+function newestPacket(list) {
+  if (!list.length) return null;
+  return list.slice().sort(function (a, b) {
+    var ra = packetRank(a), rb = packetRank(b);
+    if (ra.updated !== rb.updated) return ra.updated < rb.updated ? 1 : -1;
+    if (ra.build !== rb.build) return rb.build - ra.build;
+    if (ra.local !== rb.local) return rb.local - ra.local;
+    return 0;
+  })[0];
+}
+
+/* A pointer is the packet itself, or the store's answer wrapped around it. */
+function readPointer(url) {
+  return getJson(url).then(function (j) {
+    if (j && j.packet && typeof j.packet === 'object') return j.packet;
+    return j;
+  });
 }
 
 function getJson(url) {
@@ -3935,7 +4047,15 @@ function syncDecisions(manual) {
   }
   $('#syncBadge').textContent = 'syncing…';
   $('#syncBadge').className = 'pill warn';
-  return firstOk(sources, getJson).then(function (pointer) {
+  return Promise.all(sources.map(function (u) {
+    return readPointer(u).then(function (p) { return { url: u, pointer: p }; })
+      .catch(function () { return null; });
+  })).then(function (list) {
+    var good = list.filter(Boolean);
+    if (!good.length) throw new Error('no source answered');
+    var winner = newestPacket(good);
+    var pointer = winner.pointer;
+    state.lastPointerSource = winner.url;
     var build = pointer.build || 'remote';
     var changed = (state.pack.build !== build) || (state.pack.updated !== (pointer.updated || ''));
     var list = function (v) { return Array.isArray(v) ? v : (v ? [v] : []); };
@@ -3962,7 +4082,8 @@ function syncDecisions(manual) {
       state.pack = {
         master: both[0], rules: both[1], digest: EMBED.digest,
         build: build, updated: pointer.updated || '', ledger: led,
-        source: pointer.source || sources[0], note: pointer.note || ''
+        source: pointerSource === POINTER_LOCAL ? 'the folder beside the page' : pointerSource,
+        note: pointer.note || ''
       };
       try { localStorage.setItem('dispatch_pack_v1', JSON.stringify({ master: both[0], rules: both[1], build: build, updated: pointer.updated || '', ledger: led })); } catch (e) { }
       $('#packBadge').textContent = 'PACK ' + (pointer.masterVersion || 'V8') + '/' + (pointer.rulesVersion || 'V22');
@@ -3994,6 +4115,157 @@ function syncDecisions(manual) {
     }
     return null;
   });
+}
+
+
+/* ══════════════════════════════════════════════════════ publishing ════ */
+/* A decision written on the desk is only a decision until it is published.
+   Three places to publish it: the playbook in GitHub, the live host, and the
+   Cloudflare store. Wherever it lands, the other copies read it on the next
+   sync, because the deck always takes the newest packet it can find. */
+
+function b64(str) {
+  var bytes = new TextEncoder().encode(String(str));
+  var bin = '';
+  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+/* The same digest the worker computes: FNV-1a 32 for the first half, a plain
+   rolling hash for the second, printed as 16 hex characters. */
+function lbHash(str) {
+  var h1 = 0x811c9dc5, h2 = 0;
+  for (var i = 0; i < str.length; i++) {
+    var c = str.charCodeAt(i) & 0xff;
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = (Math.imul(h2, 131) + c) >>> 0;
+  }
+  var hex = function (n) { return ('0000000' + (n >>> 0).toString(16)).slice(-8); };
+  return hex(h1) + hex(h2);
+}
+
+function dispSig(packet, ts, key) {
+  return lbHash(JSON.stringify(packet) + '|' + ts + '|' + key);
+}
+
+function publishMsg(text, kind) {
+  var box = $('#pubMsg');
+  if (!box) return;
+  box.innerHTML = kind === 'bad' ? '<span class="err">' + esc(text) + '</span>'
+    : (kind === 'good' ? '<span class="pill good">' + esc(text) + '</span>' : esc(text));
+}
+
+/* ── to GitHub: the playbook file, committed in the repo ─────────────── */
+function publishToGithub() {
+  if (!state.cfg.ghToken) {
+    publishMsg('no GitHub token yet — put one in Settings, or use Export and paste the file by hand', 'bad');
+    return;
+  }
+  var repo = (state.cfg.ghRepo || '').trim();
+  var branch = (state.cfg.ghBranch || 'main').trim();
+  var file = 'dispatch/dispatch-build.json';
+  var api = 'https://api.github.com/repos/' + repo + '/contents/' + file;
+  var headers = {
+    'Authorization': 'Bearer ' + state.cfg.ghToken,
+    'Accept': 'application/vnd.github+json'
+  };
+  var packet = buildPacket();
+  publishMsg('publishing to GitHub…');
+  fetch(api + '?ref=' + encodeURIComponent(branch), { headers: headers })
+    .then(function (r) {
+      if (!r.ok) throw new Error('the repo answered ' + r.status + ' — check the token, the repo and the branch');
+      return r.json();
+    })
+    .then(function (cur) {
+      var body = {
+        message: 'Dispatch decisions ' + packet.build + ' (' + packet.decisions.length + ' decisions, ' + packet.updated + ')',
+        content: b64(JSON.stringify(packet, null, 2) + '\n'),
+        branch: branch
+      };
+      if (cur && cur.sha) body.sha = cur.sha;
+      return fetch(api, {
+        method: 'PUT',
+        headers: Object.assign({ 'Content-Type': 'application/json' }, headers),
+        body: JSON.stringify(body)
+      });
+    })
+    .then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) throw new Error((j && j.message) || ('GitHub answered ' + r.status));
+        return j;
+      });
+    })
+    .then(function (j) {
+      var url = (j.commit && j.commit.html_url) || (j.content && j.content.html_url) || '';
+      publishMsg('published — ' + packet.decisions.length + ' decisions are in the playbook' + (url ? ' · ' + url : ''), 'good');
+      toast('the playbook is published to GitHub');
+      state.pack.build = packet.build;
+      state.pack.updated = packet.updated;
+      $('#packBadge').textContent = 'PACK ' + packet.masterVersion + '/' + packet.rulesVersion;
+      renderLedger();
+    })
+    .catch(function (err) { publishMsg('GitHub refused it: ' + err.message, 'bad'); });
+}
+
+/* ── to the host: the file is written in place ───────────────────────── */
+function publishToHost() {
+  if (!state.cfg.hostKey) {
+    publishMsg('no host key yet — put the same key in DISPATCH_KEY inside dispatch-write.php, and type it in Settings', 'bad');
+    return;
+  }
+  var url = (state.cfg.hostWrite || '').trim();
+  if (!url) { publishMsg('no host write endpoint in Settings', 'bad'); return; }
+  var packet = buildPacket();
+  publishMsg('publishing to the host…');
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ packet: packet, key: state.cfg.hostKey })
+  })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (ans) {
+      if (!ans.ok) throw new Error((ans.j && ans.j.error) || 'the host refused it');
+      publishMsg('published — the host holds ' + ans.j.decisions + ' decisions (' + ans.j.build + ')', 'good');
+      toast('the playbook is published to the host');
+      state.pack.build = ans.j.build || packet.build;
+      state.pack.updated = ans.j.updated || packet.updated;
+      renderLedger();
+    })
+    .catch(function (err) { publishMsg('the host refused it: ' + err.message, 'bad'); });
+}
+
+/* ── to Cloudflare: the packet in the worker's KV ─────────────────────── */
+function publishToCloudflare() {
+  var url = (state.cfg.cfStore || '').trim();
+  if (!url) { publishMsg('no Cloudflare store address in Settings', 'bad'); return; }
+  if (!state.cfg.cfKey) { publishMsg('no Cloudflare key yet — set DISPATCH_KEY in the Worker settings and type it in Settings', 'bad'); return; }
+  var packet = buildPacket();
+  var ts = String(Date.now());
+  publishMsg('publishing to Cloudflare…');
+  fetch(url.replace(/\?.*$/, '') + '?action=decisions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ packet: packet, ts: ts, sig: dispSig(packet, ts, state.cfg.cfKey) })
+  })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (ans) {
+      if (!ans.ok) throw new Error((ans.j && ans.j.error) || 'the worker refused it');
+      publishMsg('published — the store holds ' + ans.j.decisions + ' decisions (' + ans.j.build + ')', 'good');
+      toast('the playbook is published to Cloudflare');
+      state.pack.build = ans.j.build || packet.build;
+      state.pack.updated = ans.j.updated || packet.updated;
+      renderLedger();
+    })
+    .catch(function (err) { publishMsg('Cloudflare refused it: ' + err.message, 'bad'); });
+}
+
+function publishNow() {
+  var target = ($('#pubTarget') || {}).value || state.cfg.pubTarget || 'github';
+  state.cfg.pubTarget = target;
+  saveCfg();
+  if (target === 'github') publishToGithub();
+  else if (target === 'host') publishToHost();
+  else publishToCloudflare();
 }
 
 /* ══════════════════════════════════════════════════════════ settings ══ */
@@ -4030,6 +4302,28 @@ function applyCfg() {
   $('#setMode').value = state.cfg.mode;
   $('#setSync').value = String(state.cfg.syncEvery);
   $('#setFullRules').checked = !!state.cfg.fullRules;
+  $('#setPubTarget').value = state.cfg.pubTarget || 'github';
+  $('#setGhToken').value = state.cfg.ghToken || '';
+  $('#setGhRepo').value = state.cfg.ghRepo || '';
+  $('#setGhBranch').value = state.cfg.ghBranch || 'main';
+  $('#setHostWrite').value = state.cfg.hostWrite || '';
+  $('#setHostKey').value = state.cfg.hostKey || '';
+  $('#setCfStore').value = state.cfg.cfStore || '';
+  $('#setCfKey').value = state.cfg.cfKey || '';
+  $('#pubTarget').value = state.cfg.pubTarget || 'github';
+  showTargetFields();
+}
+
+/* Only the fields the chosen target needs are on show. */
+function showTargetFields() {
+  var t = ($('#setPubTarget') || {}).value || 'github';
+  var on = function (id, yes) { var el = $(id); if (el) el.style.display = yes ? '' : 'none'; };
+  on('#fldGithub', t === 'github');
+  on('#fldGithub2', t === 'github');
+  on('#fldHost', t === 'host');
+  on('#fldHost2', t === 'host');
+  on('#fldCf', t === 'cf');
+  on('#fldCf2', t === 'cf');
 }
 
 /* ═════════════════════════════════════════════════════════════ wire ══ */
@@ -4132,7 +4426,16 @@ function init() {
     state.cfg.mode = $('#setMode').value;
     state.cfg.syncEvery = parseInt($('#setSync').value, 10);
     state.cfg.fullRules = $('#setFullRules').checked;
+    state.cfg.pubTarget = $('#setPubTarget').value;
+    state.cfg.ghToken = $('#setGhToken').value.trim();
+    state.cfg.ghRepo = $('#setGhRepo').value.trim();
+    state.cfg.ghBranch = $('#setGhBranch').value.trim() || 'main';
+    state.cfg.hostWrite = $('#setHostWrite').value.trim();
+    state.cfg.hostKey = $('#setHostKey').value.trim();
+    state.cfg.cfStore = $('#setCfStore').value.trim();
+    state.cfg.cfKey = $('#setCfKey').value.trim();
     saveCfg();
+    $('#pubTarget').value = state.cfg.pubTarget;
     restartSync();
     $('#setMsg').innerHTML = '<span class="pill good">saved</span>';
     setTimeout(function () { $('#drawerSet').classList.remove('on'); }, 450);
@@ -4145,6 +4448,13 @@ function init() {
       .catch(function (e) { $('#relayBadge').textContent = 'relay offline'; $('#relayBadge').className = 'pill bad'; $('#setMsg').innerHTML = '<span class="err">relay failed: ' + esc(e.message) + '</span>'; });
   };
   $('#btnSync').onclick = function () { syncDecisions(true); };
+  $('#btnPublish').onclick = function () { publishNow(); };
+  $('#pubTarget').onchange = function () {
+    state.cfg.pubTarget = $('#pubTarget').value;
+    saveCfg();
+    renderLedger();
+  };
+  $('#setPubTarget').onchange = function () { showTargetFields(); };
 
   /* the decision editor */
   $('#btnNewDecision').onclick = function () { openDecisionForm(null); };
@@ -4213,6 +4523,17 @@ function paintRules(tab) {
 /* ══════════════════════════════════════════════════════════ exports ═══ */
 window.DispatchEngine = {
   classify: classify,
+  buildPacket: buildPacket,
+  publishToGithub: publishToGithub,
+  publishToHost: publishToHost,
+  publishToCloudflare: publishToCloudflare,
+  publishNow: publishNow,
+  lbHash: lbHash,
+  dispSig: dispSig,
+  newestPacket: newestPacket,
+  readPointer: readPointer,
+  syncDecisions: syncDecisions,
+  pointerSources: pointerSources,
   EMBED: EMBED,
   rulesLoaded: rulesLoaded,
   rolesIn: rolesIn,

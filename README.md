@@ -73,14 +73,26 @@ Unconfirmed, Probing Questions, the Notice line, then the two chips.
   every neighbour complaint is Safety whoever relays it, a host report always carries an Unconfirmed line, and
   a trauma case never gets a probing question.
 - **The pre-check is real.** Without the rules file the desk says only: please upload Rules V22.txt.
+- **It runs on the maker's own machine too, and then the folder beside the page is the playbook.** Open it
+  from `localhost` and the deck reads `dispatch/dispatch-build.json`, `dispatch/master-prompt-v8.txt` and
+  `dispatch/rules-v22.txt` from disk first, then the repo, then the host. A page opened as a file cannot
+  read the folder beside it, so the desk says so and asks for a small server:
+  `python3 -m http.server 8000`, then `http://localhost:8000/dispatch.html`.
+- **A new decision can be written in the page, and it is kept.** The ledger panel has an editor: **New
+  decision** takes an id, a date, an area, an effect (`note`, `suppress`, `boost`, `remap`, `absorb`), the
+  trigger it speaks to and the decision itself. It is kept in `localStorage` under `dispatch_decisions_v1`,
+  it wins over the same id in the packet, it can be turned off and back on, and it survives a reload.
+  **Export** writes the whole ledger out as a packet that can be pasted over `dispatch/dispatch-build.json`.
 - **To put it on the host:** upload `dispatch.html` to the root of the PHP host and the `dispatch/` folder
   beside it — the pointer, the master prompt and the rules file. The page reads them from there first, then
   from the repo, then from the copy inside the page. To publish a newer decision, edit
   `dispatch/dispatch-build.json`, bump `build` and `updated`, and the desk picks it up on the next sync.
 
 New, in `.arena-tests`: **`node dispatch.js`** (the routing, the block shapes, the chips, the reset art, the
-urgency rules and the summary rules) and **`node dispatch-sync.js`** (a fake host serving a newer packet, the
-ledger changing the routing, the packet surviving a reload, the pre-check and the auto-reset).
+urgency rules and the summary rules), **`node dispatch-sync.js`** (a fake host serving a newer packet, the
+ledger changing the routing, the packet surviving a reload, the pre-check and the auto-reset) and
+**`node dispatch-decisions.js`** (a local run reading the folder beside the page, a decision written in the
+page winning over the packet, a decision turned off, the decisions surviving a reload, and the export).
 
 **The maker's login history lives on the host now too — and only God mode can read it.** The three
 on-device copies from the last build stay exactly as they were; the host box is a fourth, and the one that

@@ -149,6 +149,20 @@ select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,va
 .ledger .did{color:var(--violet)} .ledger .darea{color:var(--accent-cyan)}
 .ledger .dn{font-size:.79rem;color:#cfd8e3;line-height:1.55}
 .ledger .src{font-family:var(--font-mono);font-size:.6rem;color:var(--text-dim);margin-top:4px}
+.ledger li.off{opacity:.42}
+.ledger li.off .dn{text-decoration:line-through}
+.ledger .dtools{display:flex;gap:5px;margin-top:6px}
+.ledger .dtools button{font-family:var(--font-mono);font-size:.58rem;letter-spacing:.8px;text-transform:uppercase;
+  border:1px solid var(--border-line);background:#0a0c0f;color:var(--text-secondary);border-radius:2px;padding:2px 7px;cursor:pointer}
+.ledger .dtools button:hover{border-color:var(--accent-cyan);color:var(--accent-cyan)}
+.dform{border:1px solid var(--border-line);background:#0a0c0f;border-radius:3px;padding:12px;margin-bottom:12px}
+.dform .f{margin-bottom:9px}
+.dform label{display:block;font-family:var(--font-mono);font-size:.58rem;letter-spacing:1.4px;text-transform:uppercase;
+  color:var(--text-dim);margin-bottom:4px}
+.dform .two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.where{font-family:var(--font-mono);font-size:.62rem;line-height:1.65;color:var(--text-dim);
+  border:1px dashed #232b35;border-radius:3px;padding:8px 10px;margin-bottom:11px}
+.where b{color:var(--accent-cyan);font-weight:400}
 
 /* ------------------------------------------------------------- timeline */
 .tl{list-style:none}
@@ -281,7 +295,39 @@ footer{padding:22px 18px 40px;text-align:center;font-family:var(--font-mono);fon
 
     <section class="panel">
       <div class="panel-h"><span class="num">04</span> Decision ledger<span class="spacer"></span><span class="pill" id="ledgerCount">0</span></div>
-      <div class="panel-b"><ul class="ledger" id="ledger"></ul></div>
+      <div class="panel-b">
+        <div class="where" id="ledgerWhere"></div>
+        <div class="row" style="margin-bottom:11px">
+          <button class="btn" id="btnNewDecision">+ New decision</button>
+          <button class="btn" id="btnExportDecisions">Export</button>
+          <button class="btn" id="btnClearLocalDecisions">Clear mine</button>
+        </div>
+        <div class="dform" id="decisionForm" hidden>
+          <div class="two f">
+            <div><label>Id</label><input type="text" id="dfId" placeholder="D-013"></div>
+            <div><label>Date</label><input type="text" id="dfDate" placeholder="2026-12-14"></div>
+          </div>
+          <div class="two f">
+            <div><label>Area</label><input type="text" id="dfArea" placeholder="Weapons"></div>
+            <div><label>Effect</label><select id="dfEffect">
+              <option value="note">note</option><option value="suppress">suppress</option>
+              <option value="boost">boost</option><option value="remap">remap</option><option value="absorb">absorb</option>
+            </select></div>
+          </div>
+          <div class="f"><label>Trigger</label><select id="dfTrigger"></select></div>
+          <div class="f"><label>Decision</label><textarea id="dfNote" rows="3" placeholder="What the newest decision says, and why."></textarea></div>
+          <div class="two f">
+            <div><label>Source</label><input type="text" id="dfSource" placeholder="Rules V22 §3.12"></div>
+            <div><label>Remap target (remap only)</label><input type="text" id="dfTo" placeholder="party"></div>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="dfSave">Save decision</button>
+            <button class="btn" id="dfCancel">Cancel</button>
+            <button class="btn" id="dfDelete">Delete</button>
+          </div>
+        </div>
+        <ul class="ledger" id="ledger"></ul>
+      </div>
     </section>
   </div>
 
@@ -330,7 +376,8 @@ footer{padding:22px 18px 40px;text-align:center;font-family:var(--font-mono);fon
         <div class="grow"><label class="label">Temperature</label><input type="number" id="setTemp" step="0.1" min="0" max="1"></div>
         <div class="grow"><label class="label">Decision source</label>
           <select id="setSource">
-            <option value="auto">auto — host first, then repo</option>
+            <option value="auto">auto — local first when run locally</option>
+            <option value="local">local folder only</option>
             <option value="host">host only</option>
             <option value="repo">repo only</option>
             <option value="off">off — embedded baseline</option>
@@ -2443,8 +2490,11 @@ var state = {
     syncEvery: 180
   },
   shots: [],
+  localDecisions: [],
   ai: null
 };
+
+var LOCAL_DECISIONS_KEY = 'dispatch_decisions_v1';
 
 /* ═══════════════════════════════════════════════════════════════ rules ══ */
 
@@ -2837,17 +2887,28 @@ function roleLabel(r) {
 }
 
 /* ═══════════════════════════════════════════════════════ the engine ════ */
-function ledgerOf() {
-  var l = state.pack.ledger;
-  return (l && l.length) ? l : DEFAULT_LEDGER;
+/* The playbook: the packet's decisions, plus the ones written on this
+   device. A decision written here wins over the same id in the packet. */
+function mergedLedger() {
+  var base = (state.pack.ledger && state.pack.ledger.length) ? state.pack.ledger.slice() : DEFAULT_LEDGER.slice();
+  var byId = {};
+  for (var i = 0; i < base.length; i++) if (base[i] && base[i].id) byId[base[i].id] = base[i];
+  var mine = state.localDecisions || [];
+  for (var j = 0; j < mine.length; j++) if (mine[j] && mine[j].id) byId[mine[j].id] = mine[j];
+  var out = [];
+  for (var k in byId) if (Object.prototype.hasOwnProperty.call(byId, k)) out.push(byId[k]);
+  out.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+  return out;
 }
+
+function ledgerOf() { return mergedLedger(); }
 
 function ledgerEffect(key) {
   var eff = { notes: [], suppress: [], boost: [], remap: {}, absorb: {} };
   var led = ledgerOf();
   for (var i = 0; i < led.length; i++) {
     var d = led[i];
-    if (!d || !d.trigger) continue;
+    if (!d || !d.trigger || d.disabled) continue;
     if (d.effect === 'suppress' && eff.suppress.indexOf(d.trigger) < 0) eff.suppress.push(d.trigger);
     else if (d.effect === 'boost') eff.boost.push({ key: d.trigger, n: d.n || 10 });
     else if (d.effect === 'remap') eff.remap[d.trigger] = d.to;
@@ -3383,14 +3444,178 @@ function renderTimeline() {
 
 function renderLedger() {
   var led = ledgerOf();
+  var mine = {};
+  (state.localDecisions || []).forEach(function (d) { if (d && d.id) mine[d.id] = true; });
   $('#ledgerCount').textContent = led.length + (led.length ? ' · newest ' + led[0].id : '');
   $('#ledger').innerHTML = led.map(function (d, i) {
-    return '<li class="' + (i === 0 ? 'newest' : '') + '"><div class="dh"><span class="did">' + esc(d.id || '—') + '</span>' +
+    var off = d.disabled ? ' off' : '';
+    var tag = mine[d.id] ? ' · MINE' : '';
+    return '<li class="' + (i === 0 ? 'newest' : '') + off + '"><div class="dh"><span class="did">' + esc(d.id || '—') + '</span>' +
       '<span class="darea">' + esc(d.area || '') + '</span><span>' + esc(d.date || '') + '</span>' +
-      '<span style="margin-left:auto">' + esc((d.effect || 'note').toUpperCase()) + '</span></div>' +
+      '<span style="margin-left:auto">' + esc((d.effect || 'note').toUpperCase()) + tag + '</span></div>' +
       '<div class="dn">' + esc(d.note || '') + '</div>' +
-      '<div class="src">' + esc(d.source || '') + (d.trigger ? ' · trigger ' + esc(d.trigger) : '') + '</div></li>';
+      '<div class="src">' + esc(d.source || '') + (d.trigger ? ' · trigger ' + esc(d.trigger) : '') + '</div>' +
+      '<div class="dtools"><button data-act="toggle" data-id="' + esc(d.id) + '">' + (d.disabled ? 'turn on' : 'turn off') + '</button>' +
+      '<button data-act="edit" data-id="' + esc(d.id) + '">edit</button>' +
+      '<button data-act="copy" data-id="' + esc(d.id) + '">copy</button></div></li>';
   }).join('');
+  Array.prototype.forEach.call($('#ledger').querySelectorAll('button[data-act]'), function (btn) {
+    btn.onclick = function () {
+      var id = btn.getAttribute('data-id');
+      var act = btn.getAttribute('data-act');
+      if (act === 'toggle') toggleDecision(id);
+      else if (act === 'edit') openDecisionForm(findDecision(id));
+      else copyDecision(findDecision(id));
+    };
+  });
+  var where = $('#ledgerWhere');
+  if (where) {
+    var n = (state.localDecisions || []).length;
+    where.innerHTML = '<b>Playbook</b> — dispatch/dispatch-build.json, the packet that is versioned in git and pushed to the host. ' +
+      '<b>This device</b> — ' + n + ' decision' + (n === 1 ? '' : 's') + ' written here in the browser, kept in localStorage under ' + LOCAL_DECISIONS_KEY + '. ' +
+      'A decision written here wins over the same id in the packet. <b>Packet source</b> — ' + esc(state.pack.source || 'embedded baseline') + '.';
+  }
+}
+
+function paintTriggerList() {
+  var sel = $('#dfTrigger');
+  if (!sel) return;
+  var seen = {};
+  var keys = [];
+  for (var i = 0; i < TRIGGERS.length; i++) { if (!seen[TRIGGERS[i].key]) { seen[TRIGGERS[i].key] = 1; keys.push(TRIGGERS[i].key); } }
+  keys.push('host.report', 'trauma.restraint', 'none');
+  sel.innerHTML = keys.map(function (k) {
+    var t = TRIGGERS.filter(function (x) { return x.key === k; })[0];
+    return '<option value="' + esc(k) + '">' + esc(k) + (t ? ' · ' + esc(t.label) : '') + '</option>';
+  }).join('');
+}
+
+function findDecision(id) {
+  var led = ledgerOf();
+  for (var i = 0; i < led.length; i++) if (led[i] && led[i].id === id) return led[i];
+  return null;
+}
+
+/* A decision written on this device. It is kept in localStorage and applied
+   straight away, and it can be exported into the playbook file. */
+function saveLocalDecisions() {
+  try { localStorage.setItem(LOCAL_DECISIONS_KEY, JSON.stringify(state.localDecisions || [])); } catch (e) { }
+}
+
+function loadLocalDecisions() {
+  try {
+    var raw = localStorage.getItem(LOCAL_DECISIONS_KEY);
+    if (raw) {
+      var a = JSON.parse(raw);
+      if (Array.isArray(a)) state.localDecisions = a;
+    }
+  } catch (e) { }
+}
+
+function nextDecisionId() {
+  var led = ledgerOf(), max = 0;
+  led.forEach(function (d) {
+    var m = /^D-(\d+)$/.exec(d.id || '');
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  });
+  return 'D-' + ('00' + (max + 1)).slice(-3);
+}
+
+function upsertLocalDecision(d) {
+  var list = state.localDecisions || [];
+  for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === d.id) { list[i] = d; break; }
+  if (i === list.length) list.push(d);
+  state.localDecisions = list;
+  saveLocalDecisions();
+  renderLedger();
+  if (state.call.last) runClassification();
+}
+
+function toggleDecision(id) {
+  var d = findDecision(id);
+  if (!d) return;
+  var copy = JSON.parse(JSON.stringify(d));
+  copy.disabled = !d.disabled;
+  upsertLocalDecision(copy);
+  toast(copy.disabled ? d.id + ' turned off' : d.id + ' turned on');
+}
+
+function openDecisionForm(d) {
+  var form = $('#decisionForm');
+  form.hidden = false;
+  $('#dfId').value = d ? (d.id || '') : nextDecisionId();
+  $('#dfDate').value = d ? (d.date || today()) : today();
+  $('#dfArea').value = d ? (d.area || '') : '';
+  $('#dfEffect').value = d ? (d.effect || 'note') : 'note';
+  $('#dfTrigger').value = d ? (d.trigger || '') : '';
+  $('#dfNote').value = d ? (d.note || '') : '';
+  $('#dfSource').value = d ? (d.source || '') : '';
+  $('#dfTo').value = d ? (d.to || '') : '';
+  $('#dfDelete').style.display = (d && (state.localDecisions || []).some(function (x) { return x && x.id === d.id; })) ? '' : 'none';
+  $('#dfId').focus();
+}
+
+function closeDecisionForm() { $('#decisionForm').hidden = true; }
+
+function today() { return new Date().toISOString().slice(0, 10); }
+
+function readDecisionForm() {
+  return {
+    id: $('#dfId').value.trim() || nextDecisionId(),
+    date: $('#dfDate').value.trim() || today(),
+    area: $('#dfArea').value.trim() || 'General',
+    effect: $('#dfEffect').value,
+    trigger: $('#dfTrigger').value.trim(),
+    note: $('#dfNote').value.trim(),
+    source: $('#dfSource').value.trim() || 'written on the desk',
+    to: $('#dfTo').value.trim()
+  };
+}
+
+function copyDecision(d) {
+  if (!d) return;
+  var text = JSON.stringify(d, null, 2);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast(d.id + ' copied'); }, function () { toast('copy refused', 'warn'); });
+  } else { toast('clipboard not available', 'warn'); }
+}
+
+/* Export the playbook: the packet plus this device's decisions, ready to be
+   pasted into dispatch/dispatch-build.json and pushed. */
+function exportDecisions() {
+  var led = ledgerOf().filter(function (d) { return !d.disabled; });
+  var out = {
+    build: state.pack.build || 'd1',
+    masterVersion: 'V8',
+    rulesVersion: 'V22',
+    updated: today(),
+    source: 'https://aidekupal.unaux.com/dispatch/dispatch-build.json',
+    master: [
+      'https://aidekupal.unaux.com/dispatch/master-prompt-v8.txt',
+      'dispatch/master-prompt-v8.txt'
+    ],
+    rules: [
+      'https://aidekupal.unaux.com/dispatch/rules-v22.txt',
+      'dispatch/rules-v22.txt'
+    ],
+    decisions: led,
+    note: 'Exported from the Dispatch Deck on ' + today() + '. Paste this file over dispatch/dispatch-build.json and push it to publish the decisions.'
+  };
+  var text = JSON.stringify(out, null, 2);
+  try {
+    var blob = new Blob([text], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'dispatch-build.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  } catch (e) { }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast(led.length + ' decisions exported — the file is downloaded and copied'); },
+      function () { toast(led.length + ' decisions exported to the file'); });
+  } else {
+    toast(led.length + ' decisions exported to the file');
+  }
 }
 
 function toast(msg, kind) {
@@ -3654,10 +3879,23 @@ function commitTurn(raw, rows, role, local, shown) {
 }
 
 /* ═══════════════════════════════════════════════ the decision packet ══ */
+/* Are we running on the maker's own machine? Then the folder beside the page
+   is the playbook, and it is read first. */
+function isLocalRun() {
+  try {
+    if (location.protocol === 'file:') return true;
+    var h = location.hostname;
+    return !h || h === 'localhost' || h === '127.0.0.1' || h === '::1' || /\.local$/.test(h);
+  } catch (e) { return false; }
+}
+
 function pointerSources() {
   if (state.cfg.source === 'off') return [];
   if (state.cfg.source === 'host') return [POINTER_HOST];
   if (state.cfg.source === 'repo') return [POINTER_REPO];
+  if (state.cfg.source === 'local') return [POINTER_LOCAL];
+  /* auto: the folder beside the page wins when the page is run locally */
+  if (isLocalRun()) return [POINTER_LOCAL, POINTER_REPO, POINTER_HOST];
   return [POINTER_HOST, POINTER_REPO, POINTER_LOCAL];
 }
 
@@ -3680,7 +3918,10 @@ function firstOk(list, fn) {
   function step() {
     if (i >= list.length) return Promise.reject(new Error('no source answered'));
     var url = list[i++];
-    return fn(url).then(function (v) { return v; }).catch(function () { return step(); });
+    return fn(url).then(function (v) {
+      if (typeof state !== 'undefined') state.lastPointerSource = url;
+      return v;
+    }).catch(function () { return step(); });
   }
   return step();
 }
@@ -3700,13 +3941,21 @@ function syncDecisions(manual) {
     var list = function (v) { return Array.isArray(v) ? v : (v ? [v] : []); };
     var masterUrls = list(pointer.master);
     var rulesUrls = list(pointer.rules);
+    /* the folder beside the page is the playbook when it is the source that
+       answered: read the files there, not the host copy */
+    if (state.lastPointerSource === POINTER_LOCAL) {
+      masterUrls = ['dispatch/master-prompt-v8.txt'];
+      rulesUrls = ['dispatch/rules-v22.txt'];
+    }
     if (!masterUrls.length) masterUrls = [POINTER_HOST.replace('dispatch-build.json', 'master-prompt-v8.txt'), 'dispatch/master-prompt-v8.txt'];
     if (!rulesUrls.length) rulesUrls = [POINTER_HOST.replace('dispatch-build.json', 'rules-v22.txt'), 'dispatch/rules-v22.txt'];
 
+    var pointerSource = state.lastPointerSource;
     return Promise.all([
       firstOk(masterUrls, getText).catch(function () { return state.pack.master; }),
       firstOk(rulesUrls, getText).catch(function () { return state.pack.rules; })
     ]).then(function (both) {
+      state.lastPointerSource = pointerSource;
       var led = pointer.decisions && pointer.decisions.length ? pointer.decisions : DEFAULT_LEDGER;
       led.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
       var before = state.pack.ledger.length;
@@ -3731,10 +3980,18 @@ function syncDecisions(manual) {
       return state.pack;
     });
   }).catch(function (err) {
-    $('#syncBadge').textContent = 'sync failed';
+    var fileProtocol = false;
+    try { fileProtocol = location.protocol === 'file:'; } catch (e) { }
+    $('#syncBadge').textContent = fileProtocol ? 'needs a server' : 'sync failed';
     $('#syncBadge').className = 'pill bad';
     $('#lamp').className = 'bad';
-    if (manual) toast('could not reach the decision source: ' + err.message, 'bad');
+    if (fileProtocol) {
+      var hint = 'A page opened as a file cannot read the folder beside it. Run a small server in the folder and open it there: python3 -m http.server 8000';
+      toast(hint, 'warn');
+      if (manual) $('#setMsg').innerHTML = '<span class="err">' + esc(hint) + '</span>';
+    } else if (manual) {
+      toast('could not reach the decision source: ' + err.message, 'bad');
+    }
     return null;
   });
 }
@@ -3801,7 +4058,9 @@ function paintShots() {
 
 function init() {
   loadCfg();
+  loadLocalDecisions();
   applyCfg();
+  paintTriggerList();
   renderLedger();
   renderTimeline();
   renderMeta(null);
@@ -3886,6 +4145,35 @@ function init() {
       .catch(function (e) { $('#relayBadge').textContent = 'relay offline'; $('#relayBadge').className = 'pill bad'; $('#setMsg').innerHTML = '<span class="err">relay failed: ' + esc(e.message) + '</span>'; });
   };
   $('#btnSync').onclick = function () { syncDecisions(true); };
+
+  /* the decision editor */
+  $('#btnNewDecision').onclick = function () { openDecisionForm(null); };
+  $('#btnExportDecisions').onclick = function () { exportDecisions(); };
+  $('#btnClearLocalDecisions').onclick = function () {
+    if (!state.localDecisions.length) { toast('no decisions written on this device', 'warn'); return; }
+    state.localDecisions = [];
+    saveLocalDecisions();
+    renderLedger();
+    if (state.call.last) runClassification();
+    toast('this device is back to the packet decisions');
+  };
+  $('#dfSave').onclick = function () {
+    var d = readDecisionForm();
+    if (!d.note) { toast('the decision needs a line of its own', 'warn'); return; }
+    upsertLocalDecision(d);
+    closeDecisionForm();
+    toast(d.id + ' saved on this device');
+  };
+  $('#dfCancel').onclick = function () { closeDecisionForm(); };
+  $('#dfDelete').onclick = function () {
+    var id = $('#dfId').value.trim();
+    state.localDecisions = (state.localDecisions || []).filter(function (x) { return !x || x.id !== id; });
+    saveLocalDecisions();
+    closeDecisionForm();
+    renderLedger();
+    if (state.call.last) runClassification();
+    toast(id + ' deleted');
+  };
 
   /* keyboard */
   document.addEventListener('keydown', function (e) {

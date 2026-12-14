@@ -4188,7 +4188,6 @@ function init() {
   syncDecisions(false);
   restartSync();
   document.addEventListener('visibilitychange', function () { if (!document.hidden) syncDecisions(false); });
-  setInterval(function () { if (state.cfg.syncEvery > 0) syncDecisions(false); }, 60000);
 
   $('#lamp').className = 'ok';
   $('#lampText').textContent = 'deck ready';

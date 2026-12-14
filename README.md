@@ -12,6 +12,7 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | Group chat | `https://aidekupal.unaux.com/gc-v5.html` |
 | Pindutan | `https://aidekupal.unaux.com/pindutan-run.html` |
 | FreeModel relay | `https://aidekupal.unaux.com/api-free.php` |
+| Dispatch Deck | `https://aidekupal.unaux.com/dispatch.html` |
 
 ## Files
 
@@ -24,6 +25,8 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | `aurora-v4.html` | 118 KB | Aurora — FreeModel only, KDL skin |
 | `api-free.php` | 10 KB | FreeModel relay — key typed once in a browser form, streamed answers |
 | `worker-free.js` | 5 KB | Same relay as a free Cloudflare Worker, for a host that blocks cross-site calls |
+| `dispatch.html` | 323 KB | **The Dispatch Deck** — a call desk that reads a live caption and writes the dispatch blocks: summary paragraph, Safety Status line, destination lines, Why, Unconfirmed, Probing Questions, the Notice line and the two follow-up chips. The local engine decides the routing from the Rules V22 tables (all 24 Safety reasons, the 7 Non-Safety categories, the 14 On Trip names, the destination order and the urgency rules), and the host relay writes the summary prose when a key is set. Commands: `n` new call, `c` combined, `ns` non-safety routing, `status`, `help` |
+| `dispatch/` | 213 KB | The decision pack — `master-prompt-v8.txt` (how the answer is written), `rules-v22.txt` (how the call is classified) and `dispatch-build.json` (the pointer the page reads, plus the decision ledger). `node dispatch/build-pack.js` drops the two text files into the page as the embedded baseline |
 | `aurora-v3.html` · `aurora-v2.html` · `Aurora.html` | 96 · 83 · 53 KB | Older Aurora builds, kept as fallback |
 | `pindutan.html` | 44 KB | **The game hub — Alpha** — the page the first runner opens: **the password gate**, then seven chairs, all seven live (Pindutan, Chess, Zumang, Counter, Armstrong, 8 Ballers, 2048), what changed and a short about-this-page. Holds no game code, keeps itself current from `menuBuild`; its chairs load `feed.arena`, `feed.chess`, `feed.three`, `feed.counter`, `feed.armstrong`, `feed.ballers` and `feed.game2048` |
 | `labs/zuma.html` | 108 KB | **Zumang, game three** — a zuma-style marble shooter on a carved stone board: a jade frog idol flanked by two gold sunbursts aims at your pointer (or your finger) and fires on click or **Space**, a chain that inserts where the marble lands, 3+ of a colour pops, a cut chain **pulls its back half up** to the front and chains the reaction, power-up marbles (🌀 reverse, 🐌 slow, 💣 bomb), a shot that misses breaks on the wall instead of bouncing, rings blooming where a colour pops, a gold quota gauge and green life gems on an ornate bar over the board (score, lives, quota — no level plate), a gold skull at the end of the track, the levels a name has **finished** ticked ✓ in the grid so they can be picked again, **100 levels in ten temples, each with a board of its own** (spiral, serpent, corridor, rosette or ring, fixed by the level number) with the pace, colours and quota tightening, Web Audio sound made from oscillators, a nickname door, and a score kept **by name** on the device with a **solo** post to the ladder when there is a signal |
@@ -48,6 +51,36 @@ from there. The repository is public, which is what lets a hosted page read a bu
 | `labs/` | 7 KB + | Experiments: Castle Defense, Call Spider (one file), the transcript extension, the auto clicker APK |
 
 ## Latest changes
+
+**A dispatch desk now sits in the launcher, and it updates itself from the newest decision.** `dispatch.html`
+reads a live caption — pasted text, a dropped screenshot, or both — and answers with the blocks the Master
+Prompt asks for, in the fixed order: summary paragraph, Safety Status line, destination lines, Why,
+Unconfirmed, Probing Questions, the Notice line, then the two chips.
+
+- **The routing is decided by the rules, not by the model.** A local engine holds the Rules V22 tables: all
+  24 Safety reasons with their rank, the 7 Non-Safety categories, the 14 On Trip names, the destination order
+  (Safety, Resolutions, Trust, Claims, Regulatory Response) and the urgency rules. Urgency is computed and
+  shown in the telemetry panel, and it never reaches the status line.
+- **The newest decision wins.** The page reads `dispatch/dispatch-build.json` from the host first, then from
+  the repo, then falls back to the copy inside the page. The packet carries the master prompt, the rules file
+  and a **decision ledger**, and a ledger entry can change what the engine does — `note`, `suppress`, `boost`,
+  `remap` or `absorb`. A packet that suppresses a trigger really stops that trigger, not just the badge.
+- **The host relay writes the prose.** The FreeModel relay on the host is the default, so the key never sits
+  in the page; the system prompt is the Master Prompt plus a condensed Rules digest plus the ledger. The local
+  engine still classifies when the relay is off, so the desk never goes blank.
+- **The boundaries that decide the hard cases are in the engine**: a discharge that is not aimed never becomes
+  Physical violence, a weed smell alone never becomes Drugs, an under-36-hour overstay never becomes Safety,
+  every neighbour complaint is Safety whoever relays it, a host report always carries an Unconfirmed line, and
+  a trauma case never gets a probing question.
+- **The pre-check is real.** Without the rules file the desk says only: please upload Rules V22.txt.
+- **To put it on the host:** upload `dispatch.html` to the root of the PHP host and the `dispatch/` folder
+  beside it — the pointer, the master prompt and the rules file. The page reads them from there first, then
+  from the repo, then from the copy inside the page. To publish a newer decision, edit
+  `dispatch/dispatch-build.json`, bump `build` and `updated`, and the desk picks it up on the next sync.
+
+New, in `.arena-tests`: **`node dispatch.js`** (the routing, the block shapes, the chips, the reset art, the
+urgency rules and the summary rules) and **`node dispatch-sync.js`** (a fake host serving a newer packet, the
+ledger changing the routing, the packet surviving a reload, the pre-check and the auto-reset).
 
 **The maker's login history lives on the host now too — and only God mode can read it.** The three
 on-device copies from the last build stay exactly as they were; the host box is a fourth, and the one that

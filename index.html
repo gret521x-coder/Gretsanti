@@ -729,7 +729,8 @@
         { code: "PLD-05", icon: "🛰️", title: "OpenRouter Console", desc: "Telemetry & credits", url: "https://openrouter.ai/settings/keys", newTab: true },
         { code: "PLD-06", icon: "🌌", title: "Aurora", desc: "Aurora command module", url: "aurora-v4.html", newTab: true },
         { code: "PLD-07", icon: "🏰", title: "Armstrong", desc: "Kingdom defense · new build", url: "armstrong.html", newTab: true },
-        { code: "PLD-08", icon: "🎱", title: "8 Ballers", desc: "8-ball pool · 1v1 / vs CPU", url: "8-ballers.html", newTab: true }
+        { code: "PLD-08", icon: "🎱", title: "8 Ballers", desc: "8-ball pool · 1v1 / vs CPU", url: "8-ballers.html", newTab: true },
+        { code: "PLD-09", icon: "🛰️", title: "Dispatch Deck", desc: "Call triage · newest rules", url: "dispatch.html", newTab: true }
     ];
 
     /* the wording the launcher shows for the game, kept in one place — no version
@@ -1038,6 +1039,14 @@
                 touched = true;
             }
             localStorage.setItem("kdl_new_chairs_seeded", "1");
+        }
+        /* the dispatch desk lands in an older saved grid once, and only once */
+        if (localStorage.getItem("kdl_dispatch_seeded") !== "1") {
+            if (!apps.some(a => a && a.url === "dispatch.html")) {
+                apps.push({ code: "PLD-09", icon: "\u{1F6F0}\uFE0F", title: "Dispatch Deck", desc: "Call triage \u00b7 newest rules", url: "dispatch.html", newTab: true });
+                touched = true;
+            }
+            localStorage.setItem("kdl_dispatch_seeded", "1");
         }
         if (touched) localStorage.setItem("kdl_spacex_apps_v11", JSON.stringify(apps));
         return apps;

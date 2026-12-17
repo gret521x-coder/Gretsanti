@@ -898,6 +898,9 @@
     .opponents-panel.duel .opp-card .opp-info { max-width: 180px; }
     .opponents-panel.duel .opp-name { font-size: 0.7rem; }
     .opponents-panel.duel .opp-stats { font-size: 0.6rem; }
+
+    /* v47 — the live view: one canvas, every board fitted inside it */
+    .spec-canvas { display: block; width: 100%; border-radius: 8px; }
     .opp-card.live { border-color: rgba(61, 214, 245, 0.45); }
     .opp-card .ko {
       position: absolute;
@@ -1897,9 +1900,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v46</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v47</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v46 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v47 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2195,7 +2198,7 @@
             </div>
           </div>
           <div id="opponentsGrid">
-            <div style="color:var(--mut); font-size:0.68rem; padding:10px; text-align:center;">
+            <div class="opp-empty" style="color:var(--mut); font-size:0.68rem; padding:10px; text-align:center;">
               Waiting for players to join the room...
             </div>
           </div>
@@ -2235,7 +2238,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v46";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v47";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -3191,7 +3194,7 @@
       drawBoard();
     }
 
-    window.addEventListener("resize", () => { resizeBoard(); drawQueue(); });
+    window.addEventListener("resize", () => { resizeBoard(); drawQueue(); renderOpponentsGrid(); });
 
     /* ---------- main loop ---------- */
     function gravityMs() {
@@ -5606,6 +5609,94 @@
       else setTimeout(run, 0);
     }
 
+    /* ---------- the live view (v47) ---------------------------------------
+       Watching gets its own renderer: one canvas, every board drawn into it,
+       sized to fit. Two players sit side by side like the battle itself; a
+       group packs all the wells the room holds — nothing scrolls, nothing
+       stretches. KO dims a board, WIN crowns it. */
+    function specLayout(n, availW, availH) {
+      const cols = n <= 1 ? 1 : Math.min(n, Math.ceil(Math.sqrt(n)));
+      const rows = Math.max(1, Math.ceil(n / cols));
+      const gap = 10;
+      const nameBar = 14;
+      const pad = 8;
+      let cell = Math.floor(Math.min(
+        (availW - pad * 2 - gap * (cols - 1)) / (cols * COLS),
+        (availH - pad * 2 - gap * (rows - 1) - nameBar * rows) / (rows * ROWS)
+      ));
+      cell = Math.max(4, Math.min(cell, 26));
+      return { cols, rows, cell, gap, nameBar, pad };
+    }
+
+    function paintSpecView(grid, ids) {
+      /* the battle-mode cards never belong in the live view */
+      grid.querySelectorAll(".opp-card").forEach(c => c.remove());
+      const idsShown = ids.slice(0, MAX_PLAYERS);
+      let canvas = grid.querySelector(".spec-canvas");
+      if (!canvas) {
+        canvas = document.createElement("canvas");
+        canvas.className = "spec-canvas";
+        grid.appendChild(canvas);
+      }
+      const cssW = Math.max(grid.clientWidth || 0, 240);
+      const availH = Math.max((window.innerHeight || 640) * 0.72, 300);
+      const L = specLayout(Math.max(idsShown.length, 1), cssW, availH);
+      const boardW = COLS * L.cell, boardH = ROWS * L.cell;
+      const H = L.pad * 2 + L.rows * (L.nameBar + boardH) + L.gap * (L.rows - 1);
+      if (canvas.width !== cssW) canvas.width = cssW;
+      canvas.height = Math.round(H);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#070a11";
+      ctx.fillRect(0, 0, cssW, canvas.height);
+
+      idsShown.forEach((id, i) => {
+        const p = peers[id] || {};
+        const col = i % L.cols, row = Math.floor(i / L.cols);
+        const colW = (cssW - L.pad * 2 - L.gap * (L.cols - 1)) / L.cols;
+        const x = Math.round(L.pad + col * (colW + L.gap) + (colW - boardW) / 2);
+        const y = Math.round(L.pad + row * (L.nameBar + boardH + L.gap));
+        const dead = !p.alive && !!p.board;
+        const frame = i === 0 ? "rgba(61,214,245,0.65)" : i === 1 ? "rgba(217,70,239,0.65)" : "rgba(120,180,255,0.28)";
+
+        ctx.font = "800 10px sans-serif";
+        ctx.textBaseline = "alphabetic";
+        ctx.textAlign = "left";
+        ctx.fillStyle = dead ? "rgba(180,196,222,0.5)" : "#eaf6ff";
+        ctx.fillText((p.name || "?").slice(0, 12), x, y + 10);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffb020";
+        ctx.fillText(String(p.score | 0), x + boardW, y + 10);
+
+        ctx.fillStyle = "rgba(3,6,12,0.9)";
+        ctx.fillRect(x, y + L.nameBar, boardW, boardH);
+        ctx.strokeStyle = frame;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x + 0.5, y + L.nameBar + 0.5, boardW - 1, boardH - 1);
+        ctx.strokeStyle = "rgba(255,255,255,0.045)";
+        ctx.lineWidth = 1;
+        for (let c = 1; c < COLS; c++) { ctx.beginPath(); ctx.moveTo(x + c * L.cell + 0.5, y + L.nameBar); ctx.lineTo(x + c * L.cell + 0.5, y + L.nameBar + boardH); ctx.stroke(); }
+        for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.moveTo(x, y + L.nameBar + r * L.cell + 0.5); ctx.lineTo(x + boardW, y + L.nameBar + r * L.cell + 0.5); ctx.stroke(); }
+
+        if (p.board) {
+          if (dead) ctx.globalAlpha = 0.45;
+          for (let r = 0; r < ROWS; r++) {
+            for (let c = 0; c < COLS; c++) {
+              const v = p.board[r] && p.board[r][c];
+              if (v) drawCell(ctx, x + c * L.cell, y + L.nameBar + r * L.cell, L.cell, COLORS[v] || "#94a3b8", { garbage: v === "G" });
+            }
+          }
+          ctx.globalAlpha = 1;
+        }
+        if (dead || p.won) {
+          ctx.font = "900 12px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = p.won ? "#a3e635" : "#ff5a5a";
+          ctx.fillText(p.won ? "WIN" : "KO", x + boardW / 2, y + L.nameBar + boardH / 2 + 4);
+        }
+      });
+      return L;
+    }
+
     function paintOpponentsGrid() {
       const panel = document.getElementById("opponentsPanel");
       const grid = document.getElementById("opponentsGrid");
@@ -5653,6 +5744,11 @@
         return;
       }
       if (empty) empty.remove();
+
+      if (isSpectator) { paintSpecView(grid, ids); return; }
+
+      /* and the live canvas never belongs beside the battle cards */
+      grid.querySelectorAll(".spec-canvas").forEach(c => c.remove());
 
       ids.slice(0, MAX_PLAYERS).forEach(id => {
         const p = peers[id];
@@ -5832,6 +5928,11 @@
     const NOTES_SEEN = "pindutan_notes_seen";
     const NOTES_OFF = "pindutan_notes_off";
     const CHANGES = [
+      {
+        day: "Dec 17", items: [
+          "Watching a battle got a <b>real live view</b>: in a 1v1 the two wells sit side by side like the fight itself, and a group packs every board inside the view, sized to fit — no more stretched blobs, no scrolling. The stray “Waiting for players” line no longer hangs over a live game."
+        ]
+      },
       {
         day: "Dec 10", items: [
           "Pressing <b>T</b> now fires the Pindutan burst too — same as <b>E</b>. The gauge still has to be full before anything happens."

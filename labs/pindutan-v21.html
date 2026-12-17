@@ -1935,9 +1935,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v50</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v51</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v50 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v51 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <button id="keysPickBtn" class="build-line games" title="Pick your keys again">⌨ Keys</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
@@ -2296,7 +2296,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v50";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v51";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -2394,11 +2394,13 @@
     function setCreator(on) {
       creatorOn = !!on;
       if (!creatorOn) { kupalLightOn = false; autoPlan = null; royalSent = false; }
-      /* older builds left the crown in the browser for good — clear it */
+      /* the crown never lives in permanent storage — older builds left it there,
+         so that one is cleared — but it does ride the same tab through a reload */
       try {
         localStorage.removeItem("pindutan_creator");
-        sessionStorage.removeItem("pindutan_creator");
         sessionStorage.removeItem("pindutan_kupal_join");
+        if (creatorOn) sessionStorage.setItem("pindutan_creator", "1");
+        else sessionStorage.removeItem("pindutan_creator");
       } catch (e) {}
       const storm = document.getElementById("stormBtn");
       if (storm) storm.style.display = creatorOn ? "" : "none";
@@ -2491,6 +2493,12 @@
 
     if (sessionStorage.getItem("pindutan_unlocked") === "1" && cleanName(localStorage.getItem("pindutan_nick")).length >= 2) {
       lockScreen.style.display = "none";
+      /* a reload inside the same tab keeps the crown: the mark was proven here,
+         and the sessionStorage dies with the tab like the unlock flag does */
+      if (sessionStorage.getItem("pindutan_creator") === "1") {
+        royalSent = true;          /* back on the throne quietly, no storm again */
+        setCreator(true);
+      }
     } else {
       sessionStorage.removeItem("pindutan_unlocked");
       lockScreen.style.display = "flex";
@@ -3848,7 +3856,7 @@
 
         battle.joiners[p.from] = true;
         if (battle.mode === "1v1") {
-          scheduleHostStart(900);
+          hostStartBattle();       /* at once — a backgrounded phone must not sit on a timer */
           roomStatusText("⚔ " + who + " accepted — starting...");
         } else {
           /* group: keep the invite window open so everyone gets the chance to tap Join */
@@ -5295,6 +5303,7 @@
 
     function beginBattle(data) {
       if (!keySchemeChoice) { keysAsk(() => beginBattle(data)); return; }   /* keys before the board, every path */
+      if (data.battleId && battleId === data.battleId && gameRunning && !battleOver) return;   /* already on this board */
       const ids = data.players || [];
       if (!ids.includes(myId)) return;
       battleReported = false;
@@ -5439,7 +5448,12 @@
       sendPacket({ t: "JOIN", to: inv.from, battleId: inv.battleId });
       showInviteBar(null);
       pendingInvite = null;
-      roomStatusText("Joined " + (inv.kind === "duel" ? "the 1v1" : "the group battle") + " — waiting for the start.");
+      if (inv.kind === "duel") {
+        /* straight onto the board — no waiting on the other phone's timer */
+        beginBattle({ players: [myId, inv.from], mode: "1v1", battleId: inv.battleId });
+      } else {
+        roomStatusText("Joined the group battle — waiting for the start.");
+      }
     }
 
     /* ---------- state pushes ---------- */
@@ -6005,7 +6019,8 @@
           "Watching a battle got a <b>real live view</b>: in a 1v1 the two wells sit side by side like the fight itself, and a group packs every board inside the view, sized to fit — no more stretched blobs, no scrolling. The stray “Waiting for players” line no longer hangs over a live game.",
           "Before you challenge anyone, the game asks once: <b>arrow keys or WASD</b>. It keeps your pick until the next login, and <b>Space</b>, <b>E / T</b> and <b>P</b> stay the same in both.",
           "Fix: the picker was opening <b>underneath the lobby</b> — invisible, holding your challenge back. It sits on top now, and a ⌨ Keys button beside ☰ Games opens it any time.",
-          "The <b>invitee picks keys too</b>: tapping JOIN pops the same picker before the join goes out, and nobody reaches the board without keys — once the last player picks, both sides land on the battle at once."
+          "The <b>invitee picks keys too</b>: tapping JOIN pops the same picker before the join goes out, and nobody reaches the board without keys — once the last player picks, both sides land on the battle at once.",
+          "Two fixes from the floor: the crown <b>survives a reload</b> of the same tab (K and I work again without re-proving the mark, and the K / I keys themselves now toggle the pilot), and a 1v1 <b>starts the instant the join lands</b> — no more waiting on a phone that is face-down on the table."
         ]
       },
       {
@@ -8805,6 +8820,11 @@
         togglePause();
         return;
       }
+      if (e.code === "KeyK" || e.code === "KeyI") {
+        chooseAutopilot(e.code === "KeyK" ? "kupal" : "intermediate");
+        return;
+      }
+
       if (!gameRunning || isPaused || isSpectator) return;
 
       /* ← → ▼ are holds, exactly like the ◀ ▶ ▼ buttons: the glide panel decides

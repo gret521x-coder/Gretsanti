@@ -270,6 +270,63 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(ev('currentMode'), '1v1', 'in the right mode');
   });
 
+  t('the crown rides a reload of the same tab, dies with it', () => {
+    ev('setCreator(true)');
+    eq(ev('sessionStorage.getItem("pindutan_creator")'), '1', 'crown parked in the session');
+    eq(ev('isCreator()'), true, 'maker on');
+    ev('setCreator(false)');
+    eq(ev('sessionStorage.getItem("pindutan_creator")'), null, 'crown gone when it is given back');
+    eq(ev('localStorage.getItem("pindutan_creator")'), null, 'and never in permanent storage');
+  });
+
+  t('the K and I keys toggle the pilot, for the maker only', () => {
+    ev('setCreator(true)');
+    press('KeyK');
+    eq(ev('kupalLightOn'), true, 'K lights the kupal pilot');
+    press('KeyI');
+    eq(ev('kupalLightOn'), true, 'I switches to the intermediate pilot');
+    press('KeyI');
+    eq(ev('kupalLightOn'), false, 'again takes the hands back');
+    ev('setCreator(false)');
+    press('KeyK');
+    eq(ev('kupalLightOn'), false, 'and nobody else can light it');
+  });
+
+  t('a 1v1 join starts the battle the moment it lands, no timer', () => {
+    ev(`(() => {
+      keySchemeChoice = "arrows";
+      battle = { id: "DX", mode: "1v1", host: myId, joiners: {}, started: false };
+      window.__sent = [];
+    })()`);
+    ev('onPacket({ t: "JOIN", from: "P9", battleId: "DX" })');
+    const starts = ev('(window.__sent || []).filter(p => p.t === "START")');
+    eq(starts.length, 1, 'START went out synchronously');
+    eq(ev('gameRunning'), true, 'and the host is on the board too');
+    eq(ev('battleId'), 'DX', 'the right battle');
+  });
+
+  t('landing on the same battle twice is one board, a new one re-deals', () => {
+    ev('score = 123');
+    ev('beginBattle({ players: [myId, "P9"], mode: "1v1", battleId: "DX" })');
+    eq(ev('score'), 123, 'the same battleId did not re-deal');
+    ev('beginBattle({ players: [myId, "P9"], mode: "1v1", battleId: "DY" })');
+    eq(ev('battleId'), 'DY', 'a fresh battle took over');
+    eq(ev('score'), 0, 'and it deals fresh');
+  });
+
+  t('the invitee walks straight onto the board after picking keys', () => {
+    roomReady(); arm();
+    ev('keySchemeChoice = "arrows"');
+    ev('onPacket({ t: "INVITE", kind: "duel", to: myId, battleId: "DZ", name: "Nate", from: "P9" })');
+    d.getElementById('inviteJoin').click();
+    eq(d.getElementById('keysModal').style.display, 'none', 'no picker — keys already picked');
+    eq(joinCount(), 1, 'the JOIN went out');
+    eq(ev('gameRunning'), true, 'and the invitee is ON THE BOARD');
+    eq(ev('battleId'), 'DZ', 'the right battle');
+    eq(ev('currentMode'), '1v1', 'in the right mode');
+    eq(d.getElementById('inviteBar').style.display, 'none', 'invite bar cleared');
+  });
+
   t('the page never threw on the way through', () => {
     eq(errs.filter(e => !/not implemented/i.test(e)), [], errs.join(' | '));
   });

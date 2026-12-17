@@ -1935,9 +1935,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v49</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v50</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v49 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v50 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <button id="keysPickBtn" class="build-line games" title="Pick your keys again">⌨ Keys</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
@@ -2296,7 +2296,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v49";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v50";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -5294,6 +5294,7 @@
     }
 
     function beginBattle(data) {
+      if (!keySchemeChoice) { keysAsk(() => beginBattle(data)); return; }   /* keys before the board, every path */
       const ids = data.players || [];
       if (!ids.includes(myId)) return;
       battleReported = false;
@@ -5428,6 +5429,11 @@
     }
 
     function acceptInvite() {
+      if (!pendingInvite) return;
+      keysAsk(acceptInviteNow);   /* the invitee picks keys too — "not now" keeps the invite up */
+    }
+
+    function acceptInviteNow() {
       if (!pendingInvite) return;
       const inv = pendingInvite;
       sendPacket({ t: "JOIN", to: inv.from, battleId: inv.battleId });
@@ -5998,7 +6004,8 @@
         day: "Dec 17", items: [
           "Watching a battle got a <b>real live view</b>: in a 1v1 the two wells sit side by side like the fight itself, and a group packs every board inside the view, sized to fit — no more stretched blobs, no scrolling. The stray “Waiting for players” line no longer hangs over a live game.",
           "Before you challenge anyone, the game asks once: <b>arrow keys or WASD</b>. It keeps your pick until the next login, and <b>Space</b>, <b>E / T</b> and <b>P</b> stay the same in both.",
-          "Fix: the picker was opening <b>underneath the lobby</b> — invisible, holding your challenge back. It sits on top now, and a ⌨ Keys button beside ☰ Games opens it any time."
+          "Fix: the picker was opening <b>underneath the lobby</b> — invisible, holding your challenge back. It sits on top now, and a ⌨ Keys button beside ☰ Games opens it any time.",
+          "The <b>invitee picks keys too</b>: tapping JOIN pops the same picker before the join goes out, and nobody reaches the board without keys — once the last player picks, both sides land on the battle at once."
         ]
       },
       {

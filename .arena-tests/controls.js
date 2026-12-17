@@ -67,7 +67,22 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
   /* the battle must be "on" for the handler to route, and the gate passed */
   const arm = () => ev('(() => { gameRunning = true; isPaused = false; isSpectator = false; lockScreen.style.display = "none"; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); })()');
   const press = (code) => d.dispatchEvent(new w.KeyboardEvent('keydown', { code, bubbles: true }));
+  /* the removal test takes the picker apart — this puts the whole thing back */
+  const KEYS_MODAL_HTML = d.getElementById('keysModal').outerHTML;
+  const keysModalRestore = () => {
+    if (!d.getElementById('keysModal') || !d.getElementById('keysArrows')) {
+      if (d.getElementById('keysModal')) d.getElementById('keysModal').remove();
+      d.body.insertAdjacentHTML('beforeend', KEYS_MODAL_HTML);
+      d.getElementById('keysArrows').addEventListener('click', () => ev('keysPick("arrows")'));
+      d.getElementById('keysWasd').addEventListener('click', () => ev('keysPick("wasd")'));
+      d.getElementById('keysCancel').addEventListener('click', () => {
+        d.getElementById('keysModal').style.display = 'none';
+        ev('keysPending = null');
+      });
+    }
+  };
   const sent = () => ev('(window.__sent || []).filter(p => p.t === "INVITE")');
+  const joinCount = () => ev('(window.__sent || []).filter(p => p.t === "JOIN").length');
   const stored = () => { try { return w.localStorage.getItem("pindutan_keyscheme"); } catch (e) { return null; } };
 
   /* spy on the movement verbs, exactly like keys.js spies on the burst */
@@ -217,7 +232,42 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     d.getElementById('keysModal').remove();
     ev('challenge("P9")');
     eq(sent().filter(i => i.kind === 'duel').length, 1, 'the invite went out without the picker');
-    d.getElementById('keysModal') || ev('document.body.insertAdjacentHTML("beforeend", "<div id=keysModal style=display:none></div>")');
+    keysModalRestore();
+    eq(d.querySelectorAll('#keysModal .keys-opt').length, 2, 'the whole picker is back for the next tests');
+  });
+
+  t('the invitee gets the picker before the JOIN goes out', () => {
+    freshScheme(); roomReady(); arm();
+    ev(`onPacket({ t: "INVITE", kind: "duel", to: myId, battleId: "D77", name: "Nate", from: "P9" })`);
+    eq(d.getElementById('inviteBar').style.display, 'block', 'the invite bar is up');
+    d.getElementById('inviteJoin').click();
+    eq(d.getElementById('keysModal').style.display, 'flex', 'the invitee is asked for keys');
+    eq(joinCount(), 0, 'and nothing joined yet');
+    d.getElementById('keysArrows').click();
+    eq(joinCount(), 1, 'picking sends the JOIN now');
+    eq(ev('(window.__sent || []).filter(p => p.t === "JOIN")[0].battleId'), 'D77', 'for the right battle');
+    eq(d.getElementById('inviteBar').style.display, 'none', 'and the bar is gone');
+  });
+
+  t('"not now" at the door keeps the invite up and sends nothing', () => {
+    freshScheme(); roomReady();
+    ev(`onPacket({ t: "INVITE", kind: "duel", to: myId, battleId: "D78", name: "Nate", from: "P9" })`);
+    d.getElementById('inviteJoin').click();
+    eq(d.getElementById('keysModal').style.display, 'flex', 'asked');
+    d.getElementById('keysCancel').click();
+    eq(d.getElementById('keysModal').style.display, 'none', 'folded');
+    eq(joinCount(), 0, 'no join went out');
+    eq(d.getElementById('inviteBar').style.display, 'block', 'and the invite is still up to try again');
+  });
+
+  t('nobody reaches the board without keys, whatever the path', () => {
+    freshScheme(); arm();
+    ev('beginBattle({ players: [myId, "P9"], mode: "1v1", battleId: "BX" })');
+    eq(d.getElementById('keysModal').style.display, 'flex', 'the picker stands before the board');
+    ok(ev('battleId') !== 'BX', 'and the battle has not begun (battleId still ' + ev('battleId') + ')');
+    d.getElementById('keysWasd').click();
+    eq(ev('battleId'), 'BX', 'picking drops both players on the board');
+    eq(ev('currentMode'), '1v1', 'in the right mode');
   });
 
   t('the page never threw on the way through', () => {

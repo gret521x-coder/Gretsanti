@@ -901,6 +901,41 @@
 
     /* v47 — the live view: one canvas, every board fitted inside it */
     .spec-canvas { display: block; width: 100%; border-radius: 8px; }
+
+    /* v48 — the keys picker: two clickable options, keycaps drawn in CSS */
+    #keysModal {
+      display: none; position: fixed; inset: 0; z-index: 60;
+      background: rgba(3, 6, 12, 0.72);
+      align-items: center; justify-content: center; padding: 14px;
+    }
+    .keys-card {
+      background: #0b111e; border: 1px solid rgba(61, 214, 245, 0.35); border-radius: 14px;
+      box-shadow: 0 0 26px rgba(61, 214, 245, 0.18); padding: 16px 16px 12px;
+      max-width: 380px; width: 100%; text-align: center;
+    }
+    .keys-card h3 { margin: 0 0 3px; font-size: 0.9rem; letter-spacing: 0.14em; color: var(--txt); }
+    .keys-sub { margin: 0 0 12px; font-size: 0.58rem; color: var(--mut); }
+    .keys-row { display: flex; gap: 8px; }
+    .keys-opt {
+      flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      background: #0e1626; border: 1px solid rgba(120, 180, 255, 0.28); border-radius: 12px;
+      padding: 12px 8px 10px; cursor: pointer; color: var(--txt);
+    }
+    .keys-opt:active { border-color: rgba(61, 214, 245, 0.75); box-shadow: 0 0 14px rgba(61, 214, 245, 0.3); }
+    .keys-opt b { font-size: 0.66rem; letter-spacing: 0.1em; }
+    .keys-opt small { font-size: 0.5rem; color: var(--mut); }
+    .cap-row { display: flex; gap: 4px; }
+    .cap {
+      font-style: normal; font-weight: 900; font-size: 0.7rem; color: #eaf6ff;
+      background: #101a2c; border: 1px solid rgba(160, 200, 255, 0.4); border-bottom-width: 3px;
+      border-radius: 6px; width: 26px; height: 26px; line-height: 21px; text-align: center;
+    }
+    .keys-note { margin: 12px 0 8px; font-size: 0.55rem; color: var(--mut); }
+    .keys-note b { color: var(--txt); }
+    .keys-cancel {
+      background: none; border: none; color: var(--mut); font-size: 0.6rem; cursor: pointer;
+      letter-spacing: 0.06em; padding: 2px 6px;
+    }
     .opp-card.live { border-color: rgba(61, 214, 245, 0.45); }
     .opp-card .ko {
       position: absolute;
@@ -1900,9 +1935,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v47</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v48</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v47 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v48 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2234,11 +2269,33 @@
     <b>Space</b> hard drop · <b>C</b> hold · <b>E / T</b> Pindutan burst · <b>P</b> pause
   </footer>
 
+  <!-- the keys picker: asked once, before the first challenge, saved until the next login -->
+  <div id="keysModal">
+    <div class="keys-card">
+      <h3>PICK YOUR KEYS</h3>
+      <p class="keys-sub">how you will move &mdash; saved until you log in again</p>
+      <div class="keys-row">
+        <button class="keys-opt" id="keysArrows" type="button">
+          <span class="cap-row"><i class="cap">&#9664;</i><i class="cap">&#9654;</i><i class="cap">&#9660;</i><i class="cap">&#9650;</i></span>
+          <b>ARROW KEYS</b>
+          <small>move &middot; rotate &middot; soft drop</small>
+        </button>
+        <button class="keys-opt" id="keysWasd" type="button">
+          <span class="cap-row"><i class="cap">W</i><i class="cap">A</i><i class="cap">S</i><i class="cap">D</i></span>
+          <b>WASD</b>
+          <small>move &middot; rotate &middot; soft drop</small>
+        </button>
+      </div>
+      <p class="keys-note"><b>Space</b> hard drop &middot; <b>E / T</b> burst &mdash; the same either way</p>
+      <button class="keys-cancel" id="keysCancel" type="button">&#10005; not now</button>
+    </div>
+  </div>
+
 <script>
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v47";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v48";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -5331,6 +5388,10 @@
     }
 
     function inviteAll() {
+      keysAsk(() => inviteAllNow());
+    }
+
+    function inviteAllNow() {
       if (!roomCode) {
         roomStatusText("Not connected yet — give the relays a second, then try again.");
         openLobby();
@@ -5344,6 +5405,10 @@
     }
 
     function challenge(id) {
+      keysAsk(() => challengeNow(id));
+    }
+
+    function challengeNow(id) {
       if (!roomCode) { roomStatusText("Still connecting — try again in a second."); return; }
       if (!peers[id]) return;
       const duelId = "D" + Date.now().toString(36).toUpperCase();
@@ -5930,7 +5995,8 @@
     const CHANGES = [
       {
         day: "Dec 17", items: [
-          "Watching a battle got a <b>real live view</b>: in a 1v1 the two wells sit side by side like the fight itself, and a group packs every board inside the view, sized to fit — no more stretched blobs, no scrolling. The stray “Waiting for players” line no longer hangs over a live game."
+          "Watching a battle got a <b>real live view</b>: in a 1v1 the two wells sit side by side like the fight itself, and a group packs every board inside the view, sized to fit — no more stretched blobs, no scrolling. The stray “Waiting for players” line no longer hangs over a live game.",
+          "Before you challenge anyone, the game asks once: <b>arrow keys or WASD</b>. It keeps your pick until the next login, and <b>Space</b>, <b>E / T</b> and <b>P</b> stay the same in both."
         ]
       },
       {
@@ -8258,6 +8324,9 @@
     function afterGateName(name) {
       const ni = document.getElementById("nicknameInput");
       if (ni) ni.value = name;
+      /* a new login picks its keys again: the saved scheme lived until now */
+      try { localStorage.removeItem("pindutan_keyscheme"); } catch (e) { }
+      keySchemeChoice = null;
       if (selfVisitPending) {           /* a nameless walk-in: write it down now */
         selfVisitPending = false;
         godLogSeen("self", myDisplayName(), true);
@@ -8678,6 +8747,37 @@
       drawBoard();
     }
 
+    /* ---------- the keys scheme (v48) --------------------------------------
+       Arrow keys or WASD, picked once and kept until the next login. Space,
+       E / T, Z / X / C and P mean the same thing in both schemes. */
+    let keySchemeChoice = null;
+    try {
+      const savedScheme = localStorage.getItem("pindutan_keyscheme");
+      if (savedScheme === "arrows" || savedScheme === "wasd") keySchemeChoice = savedScheme;
+    } catch (e) { /* private mode */ }
+    let keysPending = null;
+
+    function keysAsk(then) {
+      if (keySchemeChoice) { then(); return; }
+      keysPending = then;
+      document.getElementById("keysModal").style.display = "flex";
+    }
+
+    function keysPick(scheme) {
+      keySchemeChoice = scheme;
+      try { localStorage.setItem("pindutan_keyscheme", scheme); } catch (e) { }
+      document.getElementById("keysModal").style.display = "none";
+      const fn = keysPending; keysPending = null;
+      if (fn) fn();
+    }
+
+    document.getElementById("keysArrows").addEventListener("click", () => keysPick("arrows"));
+    document.getElementById("keysWasd").addEventListener("click", () => keysPick("wasd"));
+    document.getElementById("keysCancel").addEventListener("click", () => {
+      document.getElementById("keysModal").style.display = "none";
+      keysPending = null;
+    });
+
     document.addEventListener("keydown", e => {
       if (lockScreen.style.display !== "none") return;
       if (document.activeElement && document.activeElement.tagName === "INPUT") return;
@@ -8694,17 +8794,31 @@
       /* ← → ▼ are holds, exactly like the ◀ ▶ ▼ buttons: the glide panel decides
          how fast they repeat, and the keyboard's own auto-repeat is ignored so
          the two never fight over the same piece */
-      if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+      const ks = keySchemeChoice === "wasd" ? "wasd" : "arrows";
+      if (ks === "arrows" && (e.code === "ArrowLeft" || e.code === "ArrowRight")) {
         if (!e.repeat) slideStart(e.code === "ArrowLeft" ? -1 : 1);
         return;
       }
-      if (e.code === "ArrowDown") {
+      if (ks === "wasd" && (e.code === "KeyA" || e.code === "KeyD")) {
+        if (!e.repeat) slideStart(e.code === "KeyA" ? -1 : 1);
+        return;
+      }
+      if (ks === "arrows" && e.code === "ArrowDown") {
+        if (!e.repeat) softHoldStart();
+        return;
+      }
+      if (ks === "wasd" && e.code === "KeyS") {
         if (!e.repeat) softHoldStart();
         return;
       }
 
       switch (e.code) {
         case "ArrowUp":
+          if (ks === "arrows") tryRotate(1);
+          break;
+        case "KeyW":
+          if (ks === "wasd") tryRotate(1);
+          break;
         case "KeyX": tryRotate(1); break;
         case "KeyZ": tryRotate(-1); break;
         case "Space": hardDrop(); break;
@@ -8719,8 +8833,8 @@
 
     /* a key let go of stops the glide it started; so does the window losing focus */
     document.addEventListener("keyup", e => {
-      if (e.code === "ArrowLeft" || e.code === "ArrowRight") slideStop();
-      else if (e.code === "ArrowDown") softHoldStop();
+      if (e.code === "ArrowLeft" || e.code === "ArrowRight" || e.code === "KeyA" || e.code === "KeyD") slideStop();
+      else if (e.code === "ArrowDown" || e.code === "KeyS") softHoldStop();
     });
     window.addEventListener("blur", () => { slideStop(); softHoldStop(); });
 

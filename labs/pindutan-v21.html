@@ -467,7 +467,7 @@
     .chip {
       flex: 1 0 auto;
       min-width: 56px;
-      padding: 5px 8px;
+      padding: 4px 6px;
       border-radius: 10px;
       background: linear-gradient(165deg, #131a28, #0b101a);
       border: 1px solid var(--line);
@@ -639,12 +639,9 @@
 
     /* ============ TOUCH PAD ============ */
     .touch-controls {
-      width: 100%;
-      max-width: 460px;
-      padding: 9px 12px 0;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
+      /* retired in v52: Pindutan is played on a PC keyboard now — the keys and
+         the top bar carry hold, soft drop, pause and leaving */
+      display: none;
     }
 
     .touch-controls button {
@@ -953,12 +950,10 @@
     @media (min-width: 700px) {
       h1 { font-size: 1.5rem; }
       .board-wrapper { width: min(100%, 34vh, 300px); }
-      .touch-controls { display: none; }
       .chip .val { font-size: 1rem; }
     }
 
     @media (max-width: 360px) {
-      .touch-controls button { height: 42px; }
       .chip { min-width: 50px; }
     }
     /* ================= v16: rooms, lobby, bot ================= */
@@ -1025,8 +1020,8 @@
     .play-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 
     .play-bar button {
-      padding: 9px 3px;
-      font-size: 0.6rem;
+      padding: 6px 3px;
+      font-size: 0.58rem;
       font-weight: 800;
       letter-spacing: 0.05em;
       border-radius: 10px;
@@ -1935,9 +1930,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v51</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v52</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v51 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v52 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <button id="keysPickBtn" class="build-line games" title="Pick your keys again">⌨ Keys</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
@@ -2253,17 +2248,6 @@
   </main>
 
   <!-- MOBILE TOUCH CONTROLS -->
-  <div class="touch-controls">
-    <button class="holdb" onclick="mobileAction('hold')">⇄<small>HOLD</small></button>
-    <button class="rot" onclick="mobileAction('rotCCW')">↺<small>ROTATE</small></button>
-    <button class="rot" onclick="mobileAction('rotCW')">↻<small>ROTATE</small></button>
-    <button class="hard" onclick="mobileAction('drop')">⤓<small>DROP</small></button>
-    <button id="btnLeft">◀<small>LEFT</small></button>
-    <button id="btnDown">▼<small>SOFT</small></button>
-    <button id="btnRight">▶<small>RIGHT</small></button>
-    <button class="pauseb" onclick="togglePause()">⏸<small>PAUSE</small></button>
-    <button class="abandonb" onclick="if (confirm('Walk away from this fight?')) openLobby()">✕<small>ABANDON</small></button>
-  </div>
 
   <footer>
     <b>← →</b> move · <b>↑ / X</b> rotate · <b>Z</b> rotate back · <b>↓</b> soft drop ·
@@ -2296,7 +2280,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v51";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v52";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -3249,7 +3233,16 @@
     /* ---------- responsive canvas ---------- */
     function resizeBoard() {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const w = Math.max(120, boardWrapper.clientWidth);
+      /* the board must fit the screen: it is half again as tall as it is wide,
+         so the width gives way when the window cannot hold the height — a PC
+         at 100% zoom sees the whole fight at once, no scrolling */
+      let availH = window.innerHeight || 640;
+      try {
+        const top = boardWrapper.getBoundingClientRect().top;
+        availH = Math.max(280, availH - top - 74);
+      } catch (e) { }
+      try { boardWrapper.style.maxWidth = Math.floor(availH / 2) + "px"; } catch (e) { }
+      const w = Math.max(120, Math.min(boardWrapper.clientWidth, Math.floor(availH / 2)));
       const h = w * 2;
       mainCanvas.width = Math.round(w * dpr);
       mainCanvas.height = Math.round(h * dpr);
@@ -6020,7 +6013,8 @@
           "Before you challenge anyone, the game asks once: <b>arrow keys or WASD</b>. It keeps your pick until the next login, and <b>Space</b>, <b>E / T</b> and <b>P</b> stay the same in both.",
           "Fix: the picker was opening <b>underneath the lobby</b> — invisible, holding your challenge back. It sits on top now, and a ⌨ Keys button beside ☰ Games opens it any time.",
           "The <b>invitee picks keys too</b>: tapping JOIN pops the same picker before the join goes out, and nobody reaches the board without keys — once the last player picks, both sides land on the battle at once.",
-          "Two fixes from the floor: the crown <b>survives a reload</b> of the same tab (K and I work again without re-proving the mark, and the K / I keys themselves now toggle the pilot), and a 1v1 <b>starts the instant the join lands</b> — no more waiting on a phone that is face-down on the table."
+          "Two fixes from the floor: the crown <b>survives a reload</b> of the same tab (K and I work again without re-proving the mark, and the K / I keys themselves now toggle the pilot), and a 1v1 <b>starts the instant the join lands</b> — no more waiting on a phone that is face-down on the table.",
+          "Played on a PC now: the on-screen button pad is <b>gone</b> — the keyboard and the top bar carry hold, pause and leaving, the board always fits the screen at 100% zoom with nothing to scroll, and the mode row and chips run smaller."
         ]
       },
       {

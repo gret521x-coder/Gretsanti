@@ -1,0 +1,128 @@
+{
+  "build": "d1",
+  "masterVersion": "V8",
+  "rulesVersion": "V22",
+  "updated": "2026-12-14T00:00:00Z",
+  "source": "https://aidekupal.unaux.com/dispatch/dispatch-build.json",
+  "master": [
+    "https://aidekupal.unaux.com/dispatch/master-prompt-v8.txt",
+    "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/dispatch/master-prompt-v8.txt",
+    "dispatch/master-prompt-v8.txt"
+  ],
+  "rules": [
+    "https://aidekupal.unaux.com/dispatch/rules-v22.txt",
+    "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/dispatch/rules-v22.txt",
+    "dispatch/rules-v22.txt"
+  ],
+  "decisions": [
+    {
+      "id": "D-012",
+      "date": "2026-12-13",
+      "area": "Safety ranking",
+      "effect": "note",
+      "trigger": "threat.violent",
+      "note": "A threat made while holding a weapon, with no attempt at physical violence, is Violent threats and stalking, not Weapon(s) reported. Rank stays: violent threats beat abusive behaviour.",
+      "source": "Rules V22 #19"
+    },
+    {
+      "id": "D-011",
+      "date": "2026-12-13",
+      "area": "Cameras",
+      "effect": "note",
+      "trigger": "camera.undisclosed",
+      "note": "Disclosure never cures an indoor camera, a camera on a private outdoor space, or a concealed device. A concealed device is Hidden camera; a visible or undisclosed one is Security camera.",
+      "source": "Rules V22 section 8"
+    },
+    {
+      "id": "D-010",
+      "date": "2026-12-12",
+      "area": "Dogs and animals",
+      "effect": "note",
+      "trigger": "animal.dangerous",
+      "note": "A bark or a growl with no contact and no injury is not Dangerous animal. Ask whether the animal made physical contact or caused an injury.",
+      "source": "Rules V22 #3"
+    },
+    {
+      "id": "D-009",
+      "date": "2026-12-12",
+      "area": "Bait and switch",
+      "effect": "note",
+      "trigger": "ns.bait.switch",
+      "note": "A guest moved to a different place than advertised, or charged for a listed amenity, routes to Trust with the reason Listing does not match online description. Never to On Trip.",
+      "source": "Rules V22 section R11"
+    },
+    {
+      "id": "D-008",
+      "date": "2026-12-11",
+      "area": "Legal",
+      "effect": "note",
+      "trigger": "ns.legal",
+      "note": "A spoken threat to involve a lawyer is not Regulatory Response on its own. A lawyer, a lawyer letter, a court document, a named regulator, a quoted law or a demand phrase is.",
+      "source": "Rules V22 section S9.1"
+    },
+    {
+      "id": "D-007",
+      "date": "2026-12-11",
+      "area": "Reviews",
+      "effect": "note",
+      "trigger": "ns.review",
+      "note": "Extortion and fake-review language with no threat of violence, doxxing or blackmail is Non-Safety, How Airbnb reviews work.",
+      "source": "Rules V22 section 3.2"
+    },
+    {
+      "id": "D-006",
+      "date": "2026-12-10",
+      "area": "Noise",
+      "effect": "note",
+      "trigger": "ns.noise",
+      "note": "Street and construction noise with no neighbour complaint and no gathering stays Non-Safety. The moment either appears the case is Part 1 Safety.",
+      "source": "Rules V22 section 3.10"
+    },
+    {
+      "id": "D-005",
+      "date": "2026-12-10",
+      "area": "Trauma",
+      "effect": "note",
+      "trigger": "trauma.restraint",
+      "note": "Sexual assault, intimate partner violence, suicide and trafficking never get probing questions at the desk. Disengage only for suicide and self-harm.",
+      "source": "Rules V22 section 5"
+    },
+    {
+      "id": "D-004",
+      "date": "2026-12-09",
+      "area": "Host reports",
+      "effect": "note",
+      "trigger": "host.report",
+      "note": "A host report always carries an Unconfirmed line, because the open fact is what the host actually needs: a repair, a cancellation, a listing change or documentation.",
+      "source": "Master Prompt V8"
+    },
+    {
+      "id": "D-003",
+      "date": "2026-12-09",
+      "area": "Overstay",
+      "effect": "note",
+      "trigger": "access.violation",
+      "note": "An overstay under 36 hours with no refusal to leave stays Non-Safety, Guest overstaying checkout. 36 hours or more, or any explicit refusal to vacate, is Safety.",
+      "source": "Rules V22 section 3.4"
+    },
+    {
+      "id": "D-002",
+      "date": "2026-12-09",
+      "area": "Odors",
+      "effect": "note",
+      "trigger": "drugs.active",
+      "note": "Cannabis or smoke odour alone never raises Drugs. Only active possession, use, cultivation or paraphernalia does.",
+      "source": "Rules V22 section 3.7"
+    },
+    {
+      "id": "D-001",
+      "date": "2026-12-09",
+      "area": "Weapons",
+      "effect": "note",
+      "trigger": "weapon.present",
+      "note": "A firearm discharged but not aimed at a person, animal or listing is never Physical violence. Inside a gathering the written reason stays Reporting a party or event.",
+      "source": "Rules V22 section 3.12"
+    }
+  ],
+  "note": "The decision packet for the Dispatch Deck. The page reads this file first from the host, then from the repo, then falls back to the copy inside dispatch.html. Bump build and updated to push a new packet, and add a decision with the newest date to change how the local engine routes. A decision can be a note, a suppress, a boost, a remap or an absorb."
+}

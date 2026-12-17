@@ -1,0 +1,1642 @@
+<rules version="V22" type="classification_reference">
+
+<how_to_use>
+This file classifies and defines contact reasons. It does not describe output formatting, case splitting, or transfer steps; those live in the Master Prompt.
+Read in this order: check the Universal Exclusion first, then the 24 Safety reasons, then the 7 Non-Safety categories, then No Known Contact Reason.
+A Safety reason that matches always wins over every Non-Safety, Trust, Claims, Resolutions, or Regulatory Response concern, whatever its urgency label says.
+</how_to_use>
+
+
+<part name="KNOWLEDGE CENTER CLASSIFICATION & POLICY DEFINITIONS (MASTER REFERENCE - V22)">
+
+<category name="CLASSIFICATION ACCURACY & BOUNDARY CHECKS (APPLY BEFORE CLASSIFYING)">
+
+<section name="1. Strict Evaluation Hierarchy">
+SAFETY IS ALWAYS AT THE TOP, whatever its urgency label says. Urgent and non-urgent are equal in rank. A non-urgent Safety reason outranks every urgent Non-Safety issue, every Trust reason, every Regulatory Response trigger, and every On Trip issue. Urgency decides how fast a case moves. It never decides whether Safety comes first, and it can never push a Safety reason below a Non-Safety one.
+Always evaluate every call, live caption, or written message in this exact order:
+1. Universal Exclusion (Safety Ghosting): If the caller/user has already had their account suspended or removed by Safety and is reaching out to appeal, inquire about status, or dispute a Safety decision, classify as Non-Safety: Appeal account suspension.
+2. Part 1 — All 24 Standalone Safety Contact Reasons: Evaluate for any active, ongoing, or historical Safety violation definition first. Never classify as Non-Safety if a Part 1 Safety definition is met or strongly suspected.
+3. Part 2 — All 7 Non-Safety Categories: Only classify as Non-Safety if no Universal Exclusion or Part 1 Safety definition applies.
+4. No Known Contact Reason: This is the last step and only fires after all 24 Safety reasons and all 7 Non-Safety categories have been checked and none of them match. It applies to Safety and Non-Safety alike, and it is not a Safety classification.
+- The contact reason name is: No Known Contact Reason (Unclassified / General Inquiry).
+- Never force a nearby reason to fill the gap. If nothing matched, say nothing matched.
+- Examples that land here: vague one-word greetings ("Hello", "Help"), app or technical bugs unrelated to account compromise, general tax form questions (W-9/1099/VAT), hypothetical policy questions such as Superhost status or co-hosting splits, wrong-number inquiries, and vague post-case thank-you replies.
+- This step never overrides a genuine match. If a Safety or Non-Safety reason does match, that reason wins and step 4 is not used.
+- Never route No Known Contact Reason to Safety, and never write an escalation on it. There is no Safety concern, so there is nothing to escalate.
+
+</section>
+
+<section name="2. Multi-Violation Priority Hierarchy (When Multiple Issues Happen at Once)">
+This ordering applies ONLY among Safety reasons, to pick which Safety reason to write. It never ranks a Safety reason against a Non-Safety, Trust, Regulatory Response, or On Trip issue, because Safety wins all of those outright, urgent or not.
+When a single call or ticket involves multiple overlapping safety issues, always classify and prioritize the highest-severity / most immediate life-safety contact reason first:
+1. Immediate Life-Safety & Critical Harm (Top Priority):
+   - Death of a user / Incapacitation or Severe Injury on an active reservation
+   - Suicide or self-harm (active threat or attempt)
+   - Kidnapping of a Child or Vulnerable Adult / Child Sexual Abuse Material (CSAM)
+   - Trafficking or exploitation (Human Trafficking, Forced Labor, Sex Trafficking, Pimping/Pandering/Procuring, Child Labor, Child Sexual Exploitation, Human Smuggling)
+   - Emergency in Progress (EIP): Active threats with weapons, ongoing violent assault, fire, or active Gas Leak
+2. Direct Interpersonal Violence & Sexual Harm:
+   - Sexual assault and misconduct (Sexual misconduct)
+   - Intimate partner violence (IPV)
+   - Physical violence (Physical assault — explicitly takes priority over Community Disturbances when violence happens during a party/gathering)
+   - Neglect and endangerment (involving a Child, Vulnerable Adult, or animal in active danger)
+3. Covert Privacy, Weapons & Severe Property/Substance Violations:
+   - Hidden camera in a listing (takes priority over visible/undisclosed Security Cameras)
+   - Physical privacy intrusions (non-shared space or personal items) & Security camera or recording device in listing
+   - Weapon(s) reported (Weapons and Dangerous Objects)
+   - Harassment and threats (Violent threats & stalking — takes priority over Abusive behavior)
+   - Dangerous animal / Drugs / Sex work / Restricted & prohibited listings or services
+4. Community Disturbances & Access Violations:
+   - Community disturbance - Reporting a party or event (takes priority over Neighbor complaint)
+   - Community disturbance - Neighbor complaint
+   - Guest violation of listing access rules (36h+ overstay or explicit refusal to vacate)
+</section>
+
+<section name="2B. MULTIPLE CONCERNS: WHICH SINGLE REASON WINS">
+A call can carry several concerns at once. Exactly ONE contact reason is written. This section decides which one, and where the others belong. The mechanical output shape is not defined here; it lives in the Master Prompt.
+
+WHICH REASON WINS, in this order. Stop at the first rule that decides.
+1. SAFETY BEATS NON-SAFETY, ALWAYS. If any Safety reason matches, the written reason is that Safety reason. A non-urgent Safety reason still beats an urgent Non-Safety, Trust, Regulatory Response, or On Trip concern. This is the whole point of the hierarchy.
+2. AMONG SAFETY REASONS, use the ranking in Section 2. Highest severity wins. Physical violence beats Neighbor complaint even when the violence happened at a party. Hidden camera beats an undisclosed security camera. Violent threats beat Abusive behavior.
+3. AMONG NON-SAFETY CONCERNS, with no Safety reason matching, the winner is the reason that best describes WHY the person contacted us, not the loudest or the most expensive fact they mentioned. A guest who opens with "the aircon is broken" and later mentions a dirty bathroom is classified Broken or missing amenities.
+4. TIE. If two reasons sit at the same level and neither clearly explains the contact, the one with the more immediate consequence if unaddressed wins.
+
+WHERE THE OTHER CONCERNS GO. They are still classified. Every matched concern keeps its own reason and its own destination team.
+- DESTINATIONS ARE COUNTED PER TEAM, NOT PER CALL. Each team that has a real match is listed once, with its own reason.
+- If ANY Safety reason matched, Safety is always one of the listed teams and it comes first. Safety owning the Safety piece does not erase a separate service issue in another team's remit.
+- A Non-Safety concern that genuinely matches its own team is listed against that team even when a Safety concern is also present.
+- A team is listed only when it has a real match. Never list a team to fill the block, and never infer a team from a concern that did not match.
+- Typical shape: one Safety reason plus one Resolutions reason, because most Safety calls carry an ordinary service problem underneath.
+- Never two reasons for the same team.
+
+CLASSIFICATION PATTERNS THAT RECUR.
+- An assault plus a party maps to Physical violence. Physical violence outranks Community disturbance under Section 2, so the party does not win.
+- A gas leak reported alongside a cockroach complaint maps to Gas Leaks. The pest issue is a real but losing On Trip concern.
+- A hidden camera plus a listing that materially differs from its photos maps to Hidden camera in a listing. The misrepresentation is a separate Trust matter and does not outrank it.
+- A refund demand plus a dirty listing, with no Safety reason: if the person is asking for money the winner is the refund-related reason, and if they are asking for the place to be cleaned the winner is Messy or dirty listing. Same facts, different reason, purely on what they asked for.
+- A host using the word "punched" about a wall maps to Host damage protection, NOT Physical violence. Physical violence requires harm or threatened harm to a person or an animal. Property damage is a money concern.
+- "Threatened to kick us out" over a service animal maps to Reporting discrimination, NOT Violent threats and stalking. A conditional consequence about the reservation is not a statement of intent to injure.
+
+WHAT NEVER HAPPENS.
+- Two reasons written as one, joined by "and", a slash, or a comma.
+- A reason written for a concern that did not match any definition.
+- A losing Safety concern reclassified as Non-Safety because a bigger Safety reason won.
+- A Non-Safety concern escalated to Safety solely because it arrived in the same call as a Safety concern.
+- A property-damage claim classified as Physical violence.
+- A reservation consequence classified as a threat of violence.
+
+</section>
+
+<section name="3. Grey-Area Tie-Breakers (16 Critical Boundaries)">
+1. Shared Living Space / Cancellation Requests: Requests to cancel/refund over unexpected shared living spaces or host presence in common areas classify as Non-Safety: I'm uncomfortable with this reservation unless intentional unauthorized entry into a private non-shared space is confirmed (#16 Physical privacy intrusions).
+2. Fake Reviews, Review Manipulation & "Extortion" Buzzwords: Claims of fake bookings, fake reviews, review manipulation, or using words like "extortion" to describe rating/review disputes (without actual threats of violence, doxxing/PII exposure, or coercive blackmail) classify strictly as Non-Safety: How Airbnb reviews work — never Safety Harassment & Threats.
+3. Defective Locks, Safes & Standard Amenities vs. Life-Safety Equipment: Malfunctioning or defective door locks, sliding glass door locks, window locks, unsecured safes, TVs, washers/dryers, or air conditioners with no break-in or injury classify strictly as Non-Safety: Broken or missing amenities. Only faulty or incorrectly maintained life-safety equipment (smoke alarms, carbon monoxide alarms, fire extinguishers) falls under Listing Safety (Severe Hazard).
+4. Checkout Overstays: Overstays under 36 hours with no explicit refusal to vacate classify as Non-Safety: Guest overstaying checkout. Overstays of 36 hours or more OR any explicit refusal to vacate classify as Safety #6: Guest violation of listing access rules.
+5. Unresponsive Users vs. Missing Persons: Unresponsive host/guest at check-in or during communication delays classifies as Non-Safety: Can't reach host/guest. True disappearance, welfare concern, or law enforcement involvement classifies as Safety #14: Missing person.
+6. Listing Hazards vs. Broken Items: Any recognized Moderate or Severe Hazard from the Hazard Comparison Guide with NO physical incident or injury is an uninjured listing safety risk (non-incident). If the hazard caused an actual physical incident, injury, shock, fire, or break-in, classify as Safety #13: Listing safety - Hazards with incident or injury. General broken amenities or minor cosmetic wear without safety risk classify as Non-Safety: Broken or missing amenities.
+7. Odors & Smoke: Musty, cigarette, or marijuana smell alone classifies as Non-Safety: Messy or dirty listing. Active possession, consumption, cultivation, production, or distribution of Cannabis or Illicit Drugs classifies as Safety #5: Drugs. Strong smell of gas, faulty gas appliances leaking gas, or sounding CO alarms classifies as Safety #12: Listing safety - Gas leaks.
+8. Cameras & Noise Monitors: Disclosed exterior security cameras in general outdoor spaces or disclosed common-area noise decibel monitors are Non-Safety (permitted). Undisclosed exterior cameras, cameras monitoring private outdoor spaces (e.g., outdoor shower, fenced hot tub), or any indoor camera (except Japan Hotel Business License entryway exception) classify as Safety #20: Security camera or recording device in listing. Intentionally disguised or physically concealed devices classify as Safety #9: Hidden camera in a listing.
+9. Threats vs. Abusive Behavior: Threats to leave a bad review, contact media/regulators, or pursue legitimate legal remedies classify as Non-Safety. Targeted insults, slurs, demeaning personal attacks, doxxing/PII sharing, or knowingly false coercive claims classify as Safety #7: Harassment and threats (Abusive behavior). Direct or indirect threats of physical harm, property destruction, or stalking classify as Safety #8: Harassment and threats (Violent threats & stalking).
+10. Street Noise vs. Neighbor Complaints vs. Parties: A neighborhood disturbance unrelated to a party, event, or gathering classifies as Non-Safety: Noise or neighborhood disturbance. That includes ambient city, traffic, or construction noise. EVERY party or event report that meets the Section A gathering definition, 2 or more people, is Safety #2: Community disturbance - Reporting a party or event, from any reporter. EVERY neighbor complaint is Safety #1: Community disturbance - Neighbor complaint, whoever relays it, including a single-guest disturbance with no gathering. A party and a neighbor complaint can never be written as Non-Safety. Section A decides the party's severity, never its destination.
+11. ADDED - Neighbor complaint is Safety no matter who relays it. Identity of the reporter no longer changes the classification. If a neighbor, HOA, building management, third party, or a HOST relaying a complaint they received about their guest raises a neighbor complaint about a GUEST, it is Safety #1 Neighbor complaint. The one thing that is not #1 is a neighborhood disturbance unrelated to a party, event, or gathering, where no guest behaviour is being reported.
+    - A HOST relaying a neighbor, HOA, or building management complaint about their guest = Safety #1 Neighbor complaint. Do not downgrade it to House rules violation and do not treat it as a cancellation request first.
+    - A guest or host describing ambient city, traffic, or construction noise, with no neighbor complaint and no party being reported = Non-Safety: Noise or neighborhood disturbance. This is the ONLY noise outcome that stays Non-Safety.
+12. ADDED - Gunshots: aimed decides the reason. AIM is the test, not whether the gun went off.
+    - A gun aimed at a Person, an animal, or a listing, or a shot fired at someone, is #17 Physical violence, Contact Reason Physical assault. That includes shooting at someone and missing. This is the armed/aggravated branch and it is always urgent.
+    - A weapon discharged but NOT aimed at a Person, an animal, or a listing is NOT Physical violence. The Physical violence article puts it in Community disturbance, #2 Reporting a party or event. Examples from the article: shooting a gun into the air as part of a celebration, or shooting cans in a backyard. Raising a stakeholder notification is an internal step and is not a contact reason.
+    - An undisclosed or unsecured firearm, or a projectile, that is present but not used, fired, or pointed at a Person is #19 Weapon(s) reported, not Physical violence.
+    - A threat with a Weapon and no attempt at physical violence, such as a holstered weapon or a weapon held but not swung, is #8 Harassment and threats, not Physical violence.
+    - Weapon fired for fun or as part of a game, not aimed at a person, animal, or listing, goes to the Community disturbance workflow per the Weapons article.
+    - WHERE THAT LANDS IN OUR TOOLSET: the Community disturbance outlet for a non-aimed discharge is the noise reason, Contact Reason Reporting noise or construction, which is Non-Safety. The article sends it to Community disturbance and never to Physical violence, so it is NOT a Safety escalation and it does NOT get an Escalate to Safety line. Write it as No Safety Concern and use Reporting noise or construction as the Contact Reason. If the same report also contains a neighbor complaint or a party, that part is still Safety under #1 and #2 and must be written as such.
+    So the ladder is: aimed or shot at someone = #17 Safety; discharged but not aimed = Reporting noise or construction, Non-Safety; present but not used, fired, or pointed = #19 Safety; brandished as a threat only = #8 Safety.
+- SHOOTING INSIDE A PARTY, order of operations. Work it in this sequence:
+    1. Aimed at or fired at a Person, an animal, or a listing, or a shot that strikes someone, including a shot that misses: #17 Physical violence, Physical assault. This beats the party every time, and an ongoing shooting is an Emergency in Progress.
+    2. Fired but not aimed at anyone, such as into the air in celebration or at cans: the discharge itself maps to Reporting noise or construction, but the PARTY DOES NOT. A gathering of 2 or more people is still #2 Reporting a party or event. The written reason is #2 and the discharge is described in the summary paragraph. The noise reason never absorbs a party, a gathering, or a neighbor complaint, no matter what was fired.
+    3. A firearm present at the party but not used, fired, or pointed at anyone: #19 Weapon(s) reported, and the gathering is still #2.
+    Severity is a separate axis from the contact reason. Section A lists gunshots fired as a Severe Safety Incident, so a party where a shot goes off is graded a Severe Disturbance whether or not anyone was aimed at. That grade drives the outcome and the case notes. It never changes which contact reason you write.
+13. ADDED - Harassment vs. Threats splitter (#7 vs. #8). The deciding test: does the conduct threaten or imply physical harm to a person, pet, or property, or involve following or monitoring someone? If no, it is #7 Harassment and threats, Contact Reason Abusive behavior. If yes, it is #8 Harassment and threats, Contact Reason Violent threats & stalking. Use the wrong one and you either burn an urgent escalation slot on an insult or leave a real threat sitting in the wrong workflow.
+    - #7 Abusive behavior captures conduct that causes psychological or emotional harm and involves no promise of physical harm: targeted insults, slurs, demeaning personal attacks, doxxing or sharing PII publicly, contacting someone after a clear no-contact request including through new accounts, contacting a workplace or family, sustained insulting messages over 2+ days or 20+ messages in 4 hours, manipulated photos published to shame or harm, knowingly false coercive claims, or refusing to return belongings until a demand is met. Contact Reason Abusive behavior, and it is NOT automatically urgent. Ask for the exact words used and whether any physical or property threat was implied.
+    - #8 Violent threats & stalking captures any direct or indirect threat of harm to a person, pet, or Airbnb employee or partner, plus stalking: credible statements of intent to injure or damage property, threats made while holding a weapon, realistic gun photos during a dispute, threats to burn down a house, threats to travel or show up, threats aimed at Airbnb offices, implied harm such as "watch your back" or "I know where you live" or a gun emoji during a dispute, and following, monitoring, showing up uninvited, or repeated unwanted contact or gifts causing fear for safety. Contact Reason Violent threats & stalking, and it is ALWAYS urgent.
+    - Escalation: the same message thread can start with insults (#7) and later add "I will find your house," which upgrades the classification to #8 in that same update under the Multi-Part Call Escalation Rule. When both reasons appear at once, #8 takes priority over #7 in the Multi-Violation Priority Hierarchy.
+    - Common misroutes:
+      - "I'll get you kicked off Airbnb" or "I'll get you fired" is coercion, not physical harm. #7, or Non-Safety when it is only a review dispute.
+      - "I'll sue you," "I'll go to the media," or "I'll report you to a regulator" is a legitimate legal or regulatory threat. Neither #7 nor #8. Route to the Legal or media threat workflow, Non-Safety.
+      - "Extortion" used about a rating, review, or refund, with no threats of violence, doxxing, or PII exposure, is Non-Safety: How Airbnb reviews work. Never #7 or #8.
+      - "I hope you die," "I hope karma gets you," or "you'll regret this" with no stated harm is non-violating ill-will. At most insulting language under #7, and often not a violation at all.
+      - "I know where you live," "watch your back," or a gun emoji sent during a dispute is an implied threat. #8, even with no explicit verb of harm.
+      - Posting someone's address or phone number without any accompanying threat is PII exposure without a threat of harm. #7.
+      - Insulting or threatening an Airbnb employee or partner on a call or in a message follows the same split: insults are #7, any threat of harm is #8.
+
+</section>
+
+<section name="4. Multi-Part Call Escalation Rule">
+If a call begins as Non-Safety (e.g., refund request, lock issue, or noise complaint) and later captions reveal a Safety trigger (e.g., violent threat, hidden camera, physical assault, gas leak), the classification immediately becomes the Safety reason and the earlier Non-Safety concern becomes a losing concern under 2B.
+
+</section>
+
+<section name="5. Frontline Triage & Probing Guardrails">
+- No "Safe Place" / Specialist-Only Welfare Checks: Frontline agents MUST NOT ask "Are you in a safe place?" or conduct safety-plan checks.
+- Strictly Open-Ended Classification Questions: Ask only 1–2 concise questions needed to confirm classification or severity (e.g., "Can you describe in your own words what exact actions took place?", "Was the device disclosed before booking?", or "Did anyone suffer a physical injury?"). Never suggest or feed specific examples (such as swinging, lunging, or grabbing) to the caller.
+- Trauma-Informed Restraint: Never ask investigative or probing "what happened" questions on Sexual Assault/Misconduct (#22), Intimate Partner Violence (#11), Suicide/Self-Harm (#23), or Trafficking/Exploitation (#24).
+
+</section>
+
+<section name="6. ADDED - Urgency and Active Reservation">
+- Active reservation: from 00:00 on the check-in date minus 1 day to 23:59 on the checkout date plus 1 day, based on the listing local time. If a reservation was cancelled after check-in, it is active from check-in minus 1 day to the cancellation date plus 1 day. Neighbor Complaint Form exception: active from the issue date on the form plus 24 hours.
+- HOW URGENCY WORKS. Three labels, applied in this order. These are urgency labels only. They are not Safety tiers and they never appear on the status line. Urgency never changes rank in the hierarchy above: Safety stays at the top whether the case is urgent or non-urgent. A reason marked ALWAYS NON-URGENT, such as Guest refuses to check out or Restricted and prohibited listings, is still Safety and still outranks every Non-Safety, Trust, Regulatory Response, and On Trip issue.
+- ALWAYS URGENT. These eight are urgent no matter what the reservation status is, because the article states the user issue may relate to an active OR inactive reservation. This is the list to reach for first:
+  Sexual Assault and Misconduct (#22, contact reason Sexual misconduct) · Sex Work (#21) · Death of a User (#4) · Listing Safety - Gas Leaks (#12) · Intimate Partner Violence (#11) · Harassment and Threats - Violent Threats & Stalking (#8, contact reason Violent threats) · Suicide and Self-Harm (#23) · Trafficking or Exploitation (#24).
+- URGENT BY CONDITION. Urgent if the condition is met, otherwise apply ALWAYS NON-URGENT:
+  - Any active reservation, or any reservation cancelled by admin.
+  - An Emergency in Progress, or an ongoing life safety incident where Airbnb can influence the outcome.
+  - Any Service or Experience reservation, in every case.
+  - A user arrested during an active reservation.
+  - Police involvement due to a safety incident, or an unexplained severe injury.
+- ALWAYS NON-URGENT. The article marks these rows "transfer all cases as non-urgent" regardless of reservation status:
+  - Guest Violation of Listing Access Rules (#6, contact reason Guest refuses to check out).
+  - Restricted & Prohibited Listings (#18). This is the HOMES variant only.
+- CORRECTION - the Restricted & Prohibited pair is SPLIT, not shared. #18 Restricted & Prohibited Listings is always non-urgent. #19 Restricted & Prohibited Service or Experience is URGENT, because its own mapping row says transfer all reservations urgently and because every Service or Experience reservation is urgent. Never mark #19 non-urgent.
+- Everything else: active reservation means urgent, inactive reservation means non-urgent.
+- Note on the source: the article does not label any other reason as inherently urgent in its own transfer mapping. The per-reason rows only split active from inactive, with one exception, an injury split for Dangerous Animal. The eight above are urgent because the Urgent definition says so, not because their mapping rows say so.
+
+</section>
+
+<section name="7. ADDED - What Safety Escalation Means">
+Every Safety contact reason escalates the same way, whatever its severity. There are no tiers, no variants, and no exceptions. Guest refuses to check out escalates on the same footing as every other Safety reason; the only thing special about it is that it is always non-urgent.
+- There is no tier number attached to any Safety reason. Severity affects urgency, never the destination.
+- Escalation wording and status line construction are output mechanics and belong to the Master Prompt, not here.
+
+WE ARE THE SAFETY TEAM, so only the DISPATCH TRANSFER MAPPING applies to us, and inside it the "All other cases" branch.
+- Do NOT apply the "Premium Support, Services, or Experiences cases" branch. It is not us.
+- Do NOT use the "Non-safety teams to Safety transfer mapping" at all. Ignore it.
+A ghosting appeal that does not meet Safety transfer criteria is not an escalation. It goes to Safety Appeals per the Appeal account suspension workflow.
+
+</section>
+
+<section name="8. ADDED - Boundaries from the live article that Part 2 does not name">
+- A neighbor alleging the host listing is illegal or unlicensed -> Regulatory Response, not Safety.
+- A fraudulent listing -> Fraudulent Listings & Behavior, not Safety.
+- Offensive language or images confined to a listing or a travel story -> Reporting a listing, message, or profile, not Safety.
+- Police involvement with NO reported safety incident and NO arrest -> Law Enforcement contact workflow, do NOT transfer to Safety. An officer requesting information about a host, guest, or case also goes there.
+- Police involvement due to a safety incident or an unexplained severe injury -> Safety, urgent, using the matching contact reason, or Physical Violence if nothing fits.
+- Missing keys or a standard lock change -> Guest Violation of Listing Access Rules plus Host Damage Protection. A lock change caused by an inactive or closed safety issue where the lock is not physically damaged -> Safety for discretionary loss review.
+- Camera disclosure gate: disclosure can only cure a security camera in a general outdoor space that is in plain sight. Standard hosts must disclose in Listing editor > Guest safety > Safety devices, naming the location. Software-connected hosts must disclose in the listing description, naming the camera, its location, and whether it records. A welcome message, chat, or in-stay note never counts, and "cameras outside" is not specific enough. Disclosure never cures any indoor camera, with an enclosed garage counting as indoor, any camera pointed into a private space or into an indoor common area or entryway, a private outdoor space such as an enclosed shower or hot-tub enclosure, an exterior camera not in plain sight, a hidden camera, or a decibel monitor in a bedroom, bathroom, or sleeping area.
+
+</section>
+</category>
+</part>
+
+<part name="UNIVERSAL EXCLUSION: SAFETY GHOSTING">
+- Definition: The caller/user has already had their account suspended or removed by Safety and is reaching out to ask why they were suspended, appeal the removal, or request reactivation.
+- Classification: Non-Safety — Appeal account suspension (DO NOT classify under Part 1 Safety Contact Reasons).
+
+</part>
+
+<part name="PART 1: ALL 24 STANDALONE SAFETY CONTACT REASONS">
+
+<reason id="1" name="Community disturbance - Neighbor complaint">
+- Captures: Any report of a neighbor complaint about an Airbnb guest, listing, or stay, from any reporter. That includes neighbors, HOAs, building management, third parties contacting Airbnb directly, someone submitting the Neighbor Complaint Form, and a HOST relaying a complaint they received. Covers excessive noise, parking nuisances, trespassing, smoking nuisances, excessive trash, chronic disturbance reports, and single-guest disruptions. There is no size threshold and no gathering requirement, because every neighbor complaint is Safety.
+- Host relaying a complaint: If a HOST contacts Airbnb reporting that a neighbor, HOA, building management, or a third party complained to them about their guest, this is still Safety #1 Neighbor complaint. Do not downgrade it to Non-Safety and do not file it as House rules violation. The host being the messenger changes nothing.
+- Excludes: A report that is a party or event goes to #2 instead, but it stays Safety either way. The only thing that drops out of Safety is noise with no Airbnb connection at all, meaning no listing, no guest, and no neighbour complaining about a stay.
+- BOUNDARIES - do NOT use this contact reason when any of these apply:
+    - The report has NO Airbnb connection at all: ambient city, traffic, or construction noise with no listing, no guest, and no neighbor complaining about an Airbnb stay. That is Non-Safety: Noise or neighborhood disturbance.
+    - But if a NEIGHBOR, HOA, building management, or third party reports a disturbance coming from an Airbnb listing or its guest, that IS a Neighbor complaint and it is Safety, even when no party is alleged. "Guests being loud at night" from a neighbour is this reason.
+    - A gun is reported fired during the reservation or at the listing. That is #17 Physical violence.
+    - A disruptive gathering or event is happening, a party is currently taking place or recently occurred, or a host reports a party is about to happen with substantive evidence. That is #2 Reporting a party or event.
+- Unconfirmed Fact to Check: Whether the report is a party or event rather than an individual nuisance, since that only decides between #1 and #2 and never decides Safety versus Non-Safety.
+
+</reason>
+
+<reason id="2" name="Community disturbance - Reporting a party or event">
+- Captures: ANY report of a party, event, or gathering at an Airbnb listing, from any reporter. A party means a gathering of 2 or more people, per Section A. Includes unauthorized parties, disruptive gatherings, open-invite events, fireworks or firecrackers at unreasonable times, DJs or live bands, large crowds, heavy foot traffic, and a small gathering hosted by one guest.
+- Party definition and severity live in SECTION A. Read it for what counts as a Disruptive Gathering, an Open-Invite Gathering, what is Not a Gathering, the Chronic Disturbance signals, and the Severe, Major, and Minor Disturbance indicators. Section A decides how bad the party is. It never decides whether a party is Safety, because a party always is.
+- The one thing that is not a party: a single user's own disturbance with no gathering of 2 or more people, such as 1 guest playing loud music alone. That is not #2. If a neighbor complains about it, it is Safety #1 Neighbor complaint. If only the host raises it with no neighbor complaint, it is Non-Safety guest ground rules per Section A.
+- NEVER NON-SAFETY: A report of a party or event is always Safety, once it meets the 2 or more people definition in Section A. Never write a party as Noise or neighborhood disturbance, never as House rules violation, and never as Guest/Host cancellation.
+- SHOTS AT A PARTY: if a shot is aimed at or fired at a Person, animal, or listing, #17 Physical violence takes the case instead. If a weapon is only discharged into the air or at an object with nobody aimed at, the discharge maps to Reporting noise or construction but the gathering is still #2 Reporting a party or event. A party is never absorbed by the noise reason. A gathering where shots are fired is a Severe Disturbance under Section A.
+- Excludes: A neighborhood disturbance unrelated to a party, event, or gathering goes to #1 or to the Non-Safety noise route, not here; physical violence occurring during a party classifies as #17 Physical violence first; a gun fired during the reservation or at the listing is #17, never #2. A weapon discharged but not aimed at a person, animal, or listing drops out of Safety entirely and is Non-Safety Reporting noise or construction, NOT #2, even though the Physical violence article names Community disturbance as its outlet.
+- BOUNDARIES - do NOT use this contact reason when any of these apply:
+    - A neighbor, third party, or Airbnb user reports a neighborhood disturbance unrelated to a party, event, or gathering. That is #1 Neighbor complaint if a guest is being complained about, otherwise the Non-Safety noise route.
+    - A gun is reported fired during the reservation or at the listing. That is #17 Physical violence (same boundary as listed under #1), not a party or neighbor complaint.
+    - The report is host property damage with no community or neighborhood disturbance and no disruptive gathering. That is Host Damage Protection, not Safety.
+    - The contact is from a user suspended with a Safety suspension reason. That is Appeal account suspension.
+- Unconfirmed Fact to Check: Approximate number of attendees, whether the event is ongoing, and whether any physical violence, weapons, or severe property damage has occurred. For a host saying a party is about to happen, the test is substantive evidence that it will happen soon, on an active reservation or on the day of check-in.
+
+</reason>
+
+<reason id="3" name="Dangerous animal">
+- Captures: Wild or domesticated animal that attacked, bit, or injured a person, pet, or farm animal; presence of an uncontained or undisclosed Domesticated Dangerous Animal (e.g., venomous snake, constrictor, wolf, alligator, bull, horse) or Wild Dangerous Animal (e.g., bear, cougar, cobra) on the listing property; or vermin/pests causing physical injury (excluding bed bugs).
+- Excludes: Non-injurious pests or bed bugs (Non-Safety: Pests in listing); barking, growling, or fear of a dog without attack/injury; pet allergies; animal abuse (#17 Physical violence); animal neglect (#15 Neglect and endangerment).
+- Unconfirmed Fact to Check: Whether the animal made physical contact or caused an injury, and whether the animal is domesticated/controlled or wild and properly disclosed/secured.
+
+</reason>
+
+<reason id="4" name="Death of a user">
+- Captures: Reports from a user, co-traveler, host, law enforcement, or third party that a guest or host has died or become incapacitated (unconscious, in a coma, or unable to communicate/make decisions) during or in connection with an Airbnb reservation.
+- Excludes: Threats of death (#8 Violent threats) or suicidal ideation/attempts (#23 Suicide or self-harm).
+- Unconfirmed Fact to Check: Whether emergency services/law enforcement are on scene and whether the reservation is currently active.
+
+</reason>
+
+<reason id="5" name="Drugs">
+- Captures: Possession, use, cultivation, production, or distribution of Illicit Drugs (e.g., cocaine, heroin, meth, psilocybin, ayahuasca, peyote) or Cannabis (Marijuana >= 0.3% THC or Hemp < 0.3% THC) where prohibited by local law, house rules, or in common spaces, as well as any drug activity in Designated Countries (Singapore, Malaysia, Indonesia, Korea) or drug paraphernalia left accessible.
+- Excludes: Cigarette/marijuana odor alone with no active drugs or paraphernalia found (Non-Safety: Messy or dirty listing); accidental exposure/poisoning causing injury (#13 Listing safety - Hazards with incident or injury).
+- Unconfirmed Fact to Check: Whether identifiable drugs or paraphernalia are physically present/observed rather than odor alone, and whether the area is a shared common space.
+
+</reason>
+
+<reason id="6" name="Guest violation of listing access rules">
+- Captures: Guests overstaying checkout by 36 hours or more, guests explicitly refusing to vacate the property after checkout or cancellation, unauthorized occupants refusing to leave, or guests accessing strictly prohibited/locked areas of a property (when not mapping to Physical privacy intrusions).
+- Excludes: Overstays under 36 hours with no refusal to leave (Non-Safety: Guest overstaying checkout); outside stranger forced entry (Break-in under #13 Listing safety).
+- Unconfirmed Fact to Check: Exact number of hours past checkout and whether the guest has explicitly refused to leave.
+
+</reason>
+
+<reason id="7" name="Harassment and threats (Abusive behavior)">
+- Captures: Offensive, intimidating, demeaning, or malicious conduct not involving violent threats—including targeted insults/profanity, slurs, contacting someone after being asked to stop (including via new accounts), doxxing/sharing PII publicly, contacting someone's workplace/family, sustained insulting messages (2+ days or high-volume bursts like 20+ messages in 4 hours), manipulated photos, knowingly false coercive claims, or refusing to return belongings until a demand is met.
+- Excludes: Direct or indirect threats of physical violence or property damage (#8 Violent threats & stalking); general frustration not directed at an individual; negative reviews or review disputes ("extortion" buzzwords without real blackmail/PII threats -> Non-Safety: How Airbnb reviews work); legitimate threats of legal/regulatory action.
+- Unconfirmed Fact to Check: Exact words or conduct used (open-ended), whether PII was shared or no-contact boundaries were crossed, and whether any physical or property threat was implied.
+
+</reason>
+
+<reason id="8" name="Harassment and threats (Violent threats & stalking)">
+- Captures: Direct threats (credible/actionable explicit statements of intent to inflict pain, injury, or property damage, including threats with a weapon or threats to travel to an office/listing), Indirect threats (implied harm like "watch your back," "I know where you live," or gun emojis during a dispute), and Stalking (following, monitoring, showing up uninvited at home/workplace, repeated unwanted contact/gifts causing fear for safety).
+- Excludes: Non-violating ill-will ("I hope karma gets you," "I hope you die"), conditional self-defense statements, clear exaggerations, or accidental public crossing without monitoring intent.
+- Unconfirmed Fact to Check: Ask the caller to describe in their own words the exact words or actions used, and whether the threat was face-to-face or accompanied by intent to travel.
+
+</reason>
+
+<reason id="9" name="Hidden camera in a listing">
+- Captures: Any camera or audio/video recording device intentionally disguised, concealed, or hidden inside everyday objects or structures (e.g., smoke detectors, clocks, air purifiers, outlets, vents, mirrors) anywhere inside or outside a listing.
+- Excludes: Visible/non-concealed indoor cameras or undisclosed exterior cameras (#20 Security camera or recording device in listing); disclosed exterior cameras in general outdoor areas (Non-Safety: Permitted).
+- Unconfirmed Fact to Check: Whether the device is physically hidden/disguised inside another object versus visibly mounted, and its exact location.
+
+</reason>
+
+<reason id="10" name="Hosting safety for services and experiences">
+- Captures: Safety incidents, injuries, unsafe equipment, unvetted/high-risk activities, or policy violations occurring during an Airbnb Experience or Service reservation.
+- Excludes: Standard home stay listing hazards (#13 Listing safety).
+- Unconfirmed Fact to Check: Whether the incident occurred during an Experience or Service booking and whether any participant sustained an injury.
+
+</reason>
+
+<reason id="11" name="Intimate partner violence">
+- Captures: Physical violence, sexual violence (including reproductive coercion), stalking, or threats of physical violence (including rampaging, throwing objects, or hitting/kicking walls during an argument) committed by or against an Intimate Partner in connection with an Airbnb reservation, as well as a Survivor continuing to travel/host with an Abuser after prior warning.
+- Excludes: Violence or threats between non-intimate partners such as strangers, neighbors, or standard host/guest disputes (#17 Physical violence or #8 Violent threats).
+- Unconfirmed Fact to Check: None on frontline triage—apply strict trauma-informed restraint and do NOT ask investigative questions.
+
+</reason>
+
+<reason id="12" name="Listing safety - Gas leaks">
+- Captures: Active gas leaks, strong smell of gas, sounding carbon monoxide (CO) alarms, or faulty gas appliances (stove, boiler, water heater) leaking gas or fumes during an active or inactive reservation (unless guest-caused or disproven).
+- Excludes: Listings smelling musty, "funny," or smelling like cigarette/marijuana smoke (Non-Safety: Messy or dirty listing); gas stove/igniter failing to light with no gas smell or leak (Non-Safety: Broken or missing amenities).
+- Unconfirmed Fact to Check: Whether there is an active smell of gas or CO alarm sounding.
+
+</reason>
+
+<reason id="13" name="Listing safety - Hazards with incident or injury">
+- Captures: Listing, amenity, or common-space safety hazards (structural collapse, high falls >30", drowning, electrical shock, fire, toxic fumes/pesticides, contaminated water, widespread black mold, faulty furniture/shattered glass, or outside stranger break-ins) that resulted in an actual incident, exposure, or physical injury.
+- Excludes: Proactive reports of uninjured Moderate or Severe Hazards (non-incident safety risk); severe injury/death on an inactive/completed reservation; defective door/window locks, unsecured safes, or standard broken appliances with no break-in or injury (Non-Safety: Broken or missing amenities).
+- Unconfirmed Fact to Check: Whether anyone suffered an actual physical injury, exposure, or break-in, and whether the reservation is currently active.
+
+</reason>
+
+<reason id="14" name="Missing person">
+- Captures: Reports that a guest, host, or co-traveler has disappeared or cannot be located under concerning circumstances, or welfare checks involving law enforcement or family/emergency contacts.
+- Excludes: Standard check-in communication delays or unresponsive host/guest (Non-Safety: Can't reach host/guest).
+- Unconfirmed Fact to Check: How long the person has been unreachable, when/where they were last seen, and whether law enforcement has been contacted.
+
+</reason>
+
+<reason id="15" name="Neglect and endangerment">
+- Captures: A Caregiver leaving a Child (<18), Vulnerable Adult, or animal without appropriate care/supervision or exposing them to clear danger in connection with a reservation (e.g., unattended child/animal in a hot car, accessible firearms/chemicals/medications, drunk driving with a minor, abandonment, withholding urgent medical care, animal hoarding, or caregiver kidnapping).
+- Excludes: Brief one-time accidents with immediate corrective action; non-abusive supervision (e.g., 6-year-old inside watching TV while caregiver is by the pool, teen unsupervised overnight); active physical assault (#17 Physical violence).
+- Unconfirmed Fact to Check: Age/vulnerability of the individual or animal, duration and conditions of exposure, and whether the reservation is currently active.
+
+</reason>
+
+<reason id="16" name="Physical privacy intrusions">
+- Captures: Unpermitted entry into any Non-Shared Space (occupied or unoccupied bedroom, bathroom, entire-home stay) or unauthorized access to Personal Items by an affiliated or known party (host, co-host, cleaner, property manager, neighbor, or mistaken overlapping guest), as well as peeping/spying into private spaces or two-way mirrors.
+- Excludes: Forced/attempted unauthorized entry from outside by an unassociated stranger (Break-in under #13 Listing safety); presence in shared common spaces; post-checkout entry after reservation end; legitimate emergency intervention; prior documented consent; or host arrival within 1 hour of check-in for innocent greeting/prep.
+- Unconfirmed Fact to Check: Whether the space was a private non-shared area or shared common space, who entered, and whether prior consent or an emergency existed.
+
+</reason>
+
+<reason id="17" name="Physical violence">
+- Captures: Inflicting or attempting to inflict physical harm on another person or animal, or using physical body posture to instill reasonable fear of harm (physical intimidation, e.g., blocking an exit with one's body), including both contact and non-contact attempts (Contact Reason: Physical assault). Takes priority over Community Disturbances when occurring during a party. For any Weapon discharge or firearm event, AIM is the test: aimed at or fired at a Person, animal, or listing, including shooting and missing, is Physical violence here. Discharged without being aimed at a Person, animal, or listing is NOT this reason and goes to Community disturbance #2.
+- Excludes: Reasonable self-defense against imminent harm; incidental reflexive physical contact; non-abusive minor parental child discipline; Intimate Partner Violence (#11).
+- Unconfirmed Fact to Check: Whether anyone sustained a physical injury, whether the reservation is active, and (if a broad label like "attempted to assault" was used) ask an open-ended question for them to describe in their own words what exact physical actions took place (do NOT suggest examples).
+
+</reason>
+
+<reason id="18" name="Restricted & prohibited listings or services">
+- Captures: Listings or services offering illegal activities, prohibited dangerous goods, or restricted commercial operations violating Airbnb's Prohibited Listings/Services policy. (Note: Weapon-specific reports classify as #19 Weapon(s) reported.)
+- Excludes: Standard amenity or listing inaccuracy complaints (Non-Safety).
+- Unconfirmed Fact to Check: Specific prohibited activity or item offered at the listing/service.
+
+</reason>
+
+<reason id="19" name="Weapon(s) reported">
+- Captures: Undisclosed, unsecured, or unlawfully possessed Firearms at a listing; firearms in listings accommodating more than one booking at a time; or improperly/unsafely stored Ammunition, Dangerous Objects (bow and arrow, fireworks, axe), or Non-Lethal Self-Defense Devices (pepper spray).
+- Excludes: Disclosed and properly Secured (host) or Safely Stored (guest) weapons in an Entire home or single-booking Room listing (permitted); weapon assault, or a firearm aimed at or fired at a Person, animal, or listing (#17 Physical violence / EIP); a weapon discharged but not aimed at a Person, animal, or listing (Community disturbance, #2 Reporting a party or event); a threat with a weapon and no attempt at physical violence (#8 Harassment and threats). Note that a host or guest who discharges a firearm at or near the listing does NOT hold a safely stored or secured firearm, so the storage defense is gone.
+- Unconfirmed Fact to Check: Type of weapon/object, whether it was disclosed before booking, how/where it is stored, and whether the listing accommodates only one booking at a time.
+
+</reason>
+
+<reason id="20" name="Security camera or recording device in listing">
+- Captures: Any visible/non-concealed security camera or recording device located inside a listing (except Japan Hotel Business License indoor entryway exception), exterior cameras not disclosed prior to booking, cameras monitoring private outdoor spaces (outdoor shower, fenced hot tub) or interior spaces, undisclosed common-area noise decibel monitors or monitors in private spaces, or non-consensual public sharing of recordings.
+- Excludes: Disclosed exterior cameras in general outdoor spaces or disclosed common-area noise decibel monitors (Non-Safety: Permitted); intentionally disguised/concealed devices (#9 Hidden camera in a listing).
+- Unconfirmed Fact to Check: Exact placement (indoor vs. outdoor, private vs. common area), whether it was disclosed prior to booking, and whether it can record/transmit audio or video.
+
+</reason>
+
+<reason id="21" name="Sex work">
+- Captures: Provision of sex acts in exchange for money or goods (Sex Work and Solicitation, including Sex Tourism and guests bringing/attempting to bring a sex worker to a listing or hosts facilitating), Commercial Pornography production, or Commercial Sex-Related Activities within listings or Services/Experiences globally.
+- Excludes: A sex worker using Airbnb solely for normal accommodation without conducting sex work activities; any indication of minors (<18), CSAM, or human/sex trafficking (#24 Trafficking or exploitation).
+- Unconfirmed Fact to Check: Whether sexual services or commercial pornography are actively occurring/solicited at the listing and whether any minor (<18) or coercion/trafficking indicators are present.
+
+</reason>
+
+<reason id="22" name="Sexual assault and misconduct">
+- Captures: Any unwanted sexual contact or sexual behavior committed without express consent, or by force, intimidation, manipulation, or coercion, as well as Intentional Indecent Observation (Contact Reason: Sexual misconduct).
+- Excludes: Consensual adult interactions; Intimate Partner Sexual Violence (#11 IPV).
+- Unconfirmed Fact to Check: None on frontline triage—apply strict trauma-informed restraint and NEVER question, challenge, or interrogate a Survivor.
+
+</reason>
+
+<reason id="23" name="Suicide or self-harm">
+- Important: do not warm, only disengage. Never warm transfer a Suicide or self-harm call. Do not keep the caller on the line and do not hand the call to anyone. Disengage the call, then escalate in writing as Escalate to Safety. This disengage rule belongs to Suicide and self-harm ONLY. Do not copy it to Privacy violation or to any other reason.
+- Captures: Any explicit or implied threat, expression of intent, or active attempt of suicide or self-harm by a guest, host, or co-traveler in connection with an Airbnb reservation or support interaction.
+- Excludes: Hyperbolic idioms ("my parents are going to kill me") or wishing ill-will on someone else (#7/#8).
+- Unconfirmed Fact to Check: Current physical location/reservation status only if needed for emergency dispatch; do NOT interrogate the caller.
+
+</reason>
+
+<reason id="24" name="Trafficking or exploitation">
+- Captures: Human Trafficking (including Forced Labor and Sex Trafficking), Pimping, Pandering, or Procuring, Child Labor, Child Sexual Exploitation, Human Smuggling, and Child Sexual Abuse Material (CSAM) in connection with an Airbnb reservation or user.
+- Excludes: Consensual adult sex work without trafficking/exploitation indicators (#21 Sex work).
+- Unconfirmed Fact to Check: None on frontline triage—apply strict trauma-informed restraint, do NOT ask proactive questions to determine a survivor's identity if not provided, and NEVER request, share, download, or screenshot CSAM.
+
+</reason>
+</part>
+
+<part name="PART 2: ALL 7 NON-SAFETY CATEGORIES">
+
+1. On-Trip & Listing Issues (Guest)
+- Broken or missing amenities: Defective door/window/sliding-door locks, unsecured safes, broken AC/heating, non-draining dishwasher, broken TV/washer/dryer, stove not igniting without gas leak, minor cosmetic wear, or intact scratched glass with no physical injury or break-in.
+- Messy or dirty listing: Unclean rooms, dirty linens, musty/cigarette/marijuana odors alone, or cleanable shower mildew.
+- Pests in listing: Bed bugs, ants, roaches, or rodents with no physical bite/injury.
+- Listing not as described: Missing advertised features, inaccurate photos, or layout discrepancies.
+- Can't reach host/guest: Unresponsive party during check-in or trip coordination without missing-person welfare flags.
+- Guest overstaying checkout: Overstay under 36 hours with no refusal to leave.
+- Noise or neighborhood disturbance: A neighborhood disturbance unrelated to a party, event, or gathering, including ambient city, traffic, or construction noise. If the disturbance is tied to a party, event, or gathering, or a guest is being complained about, this is NOT the answer; that is Part 1 Safety (Reporting a party or event, or Neighbor complaint).
+
+2. Problems with Guests (Host)
+- Host damage protection / AirCover: Guest-caused property damage, stained linens, or extra cleaning fees (when no active safety incident requires immediate Safety priority first).
+- House rules violation: Bringing unauthorized pets, indoor smoking reported only by host, or minor rule breaches without community disturbance.
+
+3. Booking, Paying & Resolution Center
+- Resolution Center money requests: Sending or disputing reimbursement requests for damages, extra guests, or agreed services.
+- Payment & pricing inquiries: Questions about charges, security deposits, currency conversion, or coupons.
+
+4. Cancellations, Refunds & Payment Methods
+- I'm uncomfortable with this reservation: Guest wants to cancel/refund due to unexpected shared living spaces, disclosed exterior cameras, or general discomfort without a policy violation.
+- Guest/Host cancellation & refund requests: Standard policy cancellations, extenuating circumstances, or rebooking assistance.
+
+5. Managing Listings, Taxes & Host Payouts
+- When you'll get paid: Delayed host payouts, payout method setup, or hotel partner payment inquiries.
+- Listing management & calendar settings: Updating house rules, disclosures, pricing, or availability.
+
+6. Community Standards, Safety Disputes & Internal Admin
+- Uninjured Listing Safety Hazards / Prohibited Content: Proactive reports of uninjured Moderate or Severe listing safety hazards (no harm reported), or User-Generated Content violating Content Policy.
+- Historical Injury / Property Damage Claims: Bodily injury medical reimbursement, guest property theft/damage, or severe injury/death on an inactive/completed reservation.
+- Resource Abuse: Suspected false or retaliatory reports made to manipulate refunds or outcomes.
+
+7. Your Account and Reviews
+- Appeal account suspension: Follow-ups or appeals from Safety-suspended users (Safety Ghosting).
+- How Airbnb reviews work: Disputes over negative reviews, review removal requests, fake bookings/fake reviews, or "extortion" buzzwords tied to ratings without real threats/blackmail.
+- Account access & security: Compromised account recovery, password resets, or unauthorized profile changes.
+
+</part>
+
+<part name="PART 3: DETAILED KNOWLEDGE CENTER POLICY DEFINITIONS & SEVERITY TIERS">
+
+<section name="SECTION A: COMMUNITY DISTURBANCES & SEVERITY TIERS">
+- Community Disturbance: An event, behavior, or action related to an Airbnb listing, user, or co-traveler that unreasonably disrupts a community and its members (includes Disruptive Gatherings, Open-Invite Gatherings, and Chronic Disturbances). Single-user disturbances without a gathering of 2+ people are not a party: if a neighbor, HOA, building management, or third party complains about one, it is Safety #1 Neighbor complaint; if only the host raises it with no neighbor complaint, it is evaluated under Guest Ground Rules (Non-Safety).
+- Disruptive Gatherings: A Community Disturbance caused by a gathering of two or more people at an Airbnb listing.
+- Open-Invite Gatherings: A gathering advertised to a large audience (e.g., social media post with the party address, ticket sales/entrance fees). Excludes family-friendly events (baby shower, gender reveal, dinner party, family reunion, wedding, 1-year-old birthday) unless open-ended invite evidence exists, posts to a closed group, or an invitee bringing an uninvited plus-one.
+- Not a Gathering: Disruptive behavior affecting neighbors without a group assembly (e.g., 1 guest blocking a neighbor's driveway, 1 guest playing loud music late at night, or general host garbage complaints).
+- Chronic Disturbances (Chronic Signals):
+  1. 2+ shootings at or outside the listing over any period of time;
+  2. Police or press reports showing a pattern of Major/Severe Disturbances or listing known as a "party house";
+  3. 2+ reports of a gathering resulting in Severe Injury or death over any period of time;
+  4. 3+ violating Community Disturbances (SOP met) in the past year OR 4+ in the past two years with at least 2 reported by neighbors (not just the host);
+  5. 5+ neighbor complaints in the past year from at least two different neighbors/households (two spouses in the same house = one neighbor report).
+- Severe Disturbance: A Community Disturbance resulting in Severe Injury or death (excluding natural causes) or a Severe Safety Incident (immediate account removal criminal/violent conduct, gunshots fired, or behaviors causing immediate fear for safety; no-contact/moderate physical violence without a weapon generally does not qualify).
+- Major Disturbance: Any of the following (default to Minor if unclear):
+  - Significant Neighborhood Damage (structural collapse, multiple broken windows, widespread graffiti);
+  - Law enforcement arrests or police clearing the house of party-goers (beyond a simple visit);
+  - Excessive Noise of an egregious and prolonged nature (prolonged loud late-night outdoor music, protracted outdoor screaming/shouting, DJ equipment/live band with amplified sound, multiple neighbor/city noise complaints over one weekend, or setting off fireworks/loud firecrackers in the yard/driveway at an unreasonable/unexpected time);
+  - 100+ participants at a party (or 50+ participants broken up by police, even without arrests);
+  - Excessive Trash with large amounts strewn into neighboring properties;
+  - Trespassing involving access to a neighbor's residential home structure (e.g., going onto a neighbor's porch to drink/smoke);
+  - Four (4) or more Minor Disturbance indicators combined in aggregate.
+- Minor Disturbance: Less egregious disturbances including:
+  - Excessive Noise with mitigating factors (lowered upon request, reasonable time of day, Bluetooth speaker at 10 PM, porch talking/laughing at 11:30 PM, animated stories 9–11 PM, or unverified "all night" noise reports);
+  - Minor Neighborhood Damage (e.g., "teepeeing");
+  - Trespassing onto a neighbor's clearly delineated yard/property without entering the home structure;
+  - Excessive Trash visible to community but confined to the listing property or neighbors' trash bins;
+  - Smoking Nuisance (outdoor smoking where prohibited, or indoor smoking drifting into neighboring units; indoor smoking reported only by host is Guest Ground Rules);
+  - Parking Nuisance (parked in prohibited area, on neighbor's property, or blocking neighbor's driveway/access).
+- Non-Violating Examples (Disturbance Factors):
+  - Noise: Short arguments (<15 mins), normal porch conversation at 10:30 PM without music, dinner party laughter at 6 PM, daytime kids playing in yard/pool at 3 PM, noise only through adjacent walls, car alarm chirp/dropped pan, quiet luggage loading at 6:45 AM, brief sports cheering, vacuum cleaner/leaf blower.
+  - Trash: Trash inside listing not visible outside, overflowing trash inside designated bins, food/alcohol boxes inside trash areas.
+  - Damage: Damage solely to the listing itself, purely accidental damage (unimpaired driver accidentally knocking over a mailbox).
+  - Parking: Numerous cars parked legally on street or listing driveway, car extending slightly over driveway without blocking it.
+  - Trespassing: Occasionally walking across a yard to retrieve a frisbee, accidentally going to the wrong neighbor's door to check in.
+
+</section>
+
+<section name="SECTION B: OPERATIONAL DEFINITIONS">
+- Offsite Booking: Use of a property listed on Airbnb without an Airbnb reservation (off-platform transactions, VRBO/other platforms, or personal use by owner/friends/family).
+- Ongoing Life Safety Incident: Any life safety situation currently happening, continuing to exist, or with potential to develop where Airbnb has an opportunity to influence the outcome.
+
+</section>
+
+<section name="SECTION C: DANGEROUS ANIMALS">
+- Aggressive Animal: A Domesticated Animal (dog, cat, farm animal) that unprovoked attacked/bit/injured a person, another Domesticated Animal, or a farm animal (excludes benign growling/jumping, large dog breeds with no attack history, or a startled cow accidentally knocking someone over).
+- Domesticated Dangerous Animal: A Domesticated Animal under host/guest control capable of causing Severe Injury due to size, strength, toxicity, venomousness, or unpredictable character (e.g., pet alligator, Burmese python/constrictor, wolf, bull, farm horse; excludes standard dogs, cats, cows, pigs, chickens, rabbits, squirrels, garden snakes).
+- Wild Dangerous Animal: A non-domesticated local Wild Animal capable of causing Severe Injury (e.g., bear, cougar, coyote, wild cobra, swamp alligator) that is likely to come onto the listing property itself ("Around a reservation": yards, driveways, docks, shared courtyards/hallways — excludes public beaches, parks across the street, or public sidewalks).
+- Reasonable and Appropriate Safety Measures: Safeguards suited to the risk (e.g., locked escape-proof terrarium with warning signage in restricted room). For Wild Dangerous Animals, host disclosure in the listing is generally sufficient. Unsecured venomous/constrictor pets or inadequate fencing for a kept wolf are violations.
+
+</section>
+
+<section name="SECTION D: INJURY SEVERITY & DEATH / INCAPACITATION">
+- Death of a User: Report that a guest/host died or became incapacitated during a reservation, or user/3rd party witnessed death/incapacitation during a reservation.
+- Incapacitation: User is unconscious (e.g., coma) or unable to communicate or make decisions.
+- Severe Injury: Injury generally requiring overnight hospitalization (deep open wounds, dismemberment, crushing, multiple bone fractures, fractured spine/hip/pelvis, open/compound fractures or fractures requiring surgery, suffocation/poisoning causing loss of consciousness, brain bleeding/hemorrhaging, severe third/fourth-degree burns, internal organ damage, spinal cord injury, anaphylaxis/heat stroke/dehydration requiring hospitalization; treat ANY gunshot wound as a Severe Injury).
+- Moderate / Non-Severe Injury: Injury generally requiring treatment not involving an overnight hospital stay (minor cuts/scrapes, first/second-degree burns, sprains, bruises, dislocated shoulder, simple finger/toe fractures not requiring surgery, mild concussion without loss of consciousness, stitches with same-day release, black eye, mild-to-moderate allergic reaction, sunburn).
+
+</section>
+
+<section name="SECTION E: DRUGS & CONTENT POLICY">
+- Drugs: Illicit Drugs (non-cannabis drugs not prescribed by a medical professional, including entheogenic drugs: Heroin, Methamphetamine, Psilocybin, Ayahuasca, Peyote, Cocaine) and Cannabis (Marijuana >= 0.3% delta-9 THC and Hemp < 0.3% delta-9 THC).
+- Prohibited Acts: Possession (identifiable drugs and/or Paraphernalia), Cultivation (growing Cannabis, Opium Poppy, Coca), Production (chemical synthesis or extraction), and Distribution (shipping, receiving, packaging for profit/incentive) where Prohibited by Local Law (State Law in US), in any Common Space (shared kitchen, living room, hallway, laundry, pool), or anywhere in Designated Countries (Singapore, Malaysia, Indonesia, Korea).
+- Content Policy: Governs prohibited User-Generated Content across all Airbnb surfaces (Message Threads, Listing Pages, Profile Pages, Reviews, Photos) and mediums (video, photo/AI images, audio, text).
+
+</section>
+
+<section name="SECTION F: HARASSMENT, THREATS & STALKING">
+- Direct Threats: Explicit verbal or non-verbal statement of intent to inflict pain, injury, or property damage against the reporter or someone/something closely related (including threats while holding a weapon, sending a realistic gun photo during a dispute, threats to burn down a house, threats from a distance stating intent to travel/show up, or threats directed at CS/Airbnb offices). Must be credible/actionable (face-to-face, immediate reporting/cutting off contact, or steps taken to carry out); if unactionable/distant with no intent to travel or reporter continued routine contact, treat as Indirect Threat. Excludes clear exaggerations ("my parents will kill me").
+- Indirect Threats: Implicitly threatening communication without explicit harm statements ("You better let me in or else," "Remember, I know where you live," "It would be a shame if something happened to your family/property," "I'd watch my back," texting a gun emoji during a dispute). Excludes conditional self-defense ("If you push me, I'll make you regret it") and wishing ill-will ("I hope you die," "Karma will catch up with you").
+- Harassing Behavior: Offensive, intimidating, or malicious conduct more severe than insults causing reasonable psychological/emotional harm—contacting after a clear no-contact request (including creating new accounts), doxxing/sharing PII or private messages publicly, contacting/threatening to contact workplace/friends/family (excludes asking for an Airbnb supervisor), sustained insulting messages over 2+ days or high-volume bursts (e.g., 20 messages in 4 hours), publishing manipulated photos to shame/harm, knowingly false claims to coerce action (false police/media/lawsuit threats to force cancellation — excludes false refund claims to CS), or holding belongings hostage. Excludes mutual heated arguments, prolonged CS frustration, legitimate legal threats, or negative reviews.
+- Insults and Demeaning Conduct: Demeaning/belittling comments mocking intelligence, appearance, job, or personal traits ("moron," "ugly," "fat," "no wonder you work in a call centre") or targeted profanity ("F*ck you"). Excludes general frustration ("This is f*cking ridiculous").
+- Stalking: Subjecting someone to Harassing Behavior to the point of reasonable fear for safety—showing up at or monitoring home/workplace/known locations without consent, repeated unwanted calls/texts/social media contact (excludes repeated CS outreach), or unwanted gifts/letters/packages. Excludes accidental public crossing or contact via law enforcement/legal counsel.
+
+</section>
+
+<section name="SECTION G: DOMESTIC VIOLENCE / INTIMATE PARTNER VIOLENCE (IPV)">
+- Intimate Partner Violence: Abuse or aggression used on one's Intimate Partner, including physical or sexual acts of violence or verbal threats of violence.
+- IPV Physical Violence: Hitting, kicking, biting, slapping, pulling, punching, choking, beating, scratching, pinching, hair-pulling, stabbing, shooting, drowning, burning, hitting with an object (including non-consensual "rough play"), forcible physical restraint (locking/blocking in a room, holding down), forcing drug/alcohol use, or threat with a weapon.
+- IPV Sexual Violence: Any unwanted physical, verbal, or non-verbal sexual act without express consent or by force/coercion, including reproductive coercion (preventing contraception, forcing pregnancy or abortion).
+- IPV Stalking: Monitoring/showing up at an Intimate Partner's home/workplace/known locations, repeated unwanted contact, or unwanted gifts/packages causing fear for safety.
+- Survivor Continued to Travel or Host with Abuser: Second report of IPV involving the same Survivor and Abuser after previously asking the Survivor not to travel/host together. (Note: If the Accused shows up without the Survivor's consent, it is NOT a violation by the Survivor.)
+- Threats of Physical Violence (IPV): Threatening to hurt/kill an Intimate Partner, children, family, or pets, or Rampaging (throwing objects, hitting/kicking walls, doors, or inanimate objects during an argument).
+
+</section>
+
+<section name="SECTION H: LISTING SAFETY, BREAK-INS & COMPLETE 8-CATEGORY HAZARD GUIDE">
+- Break-in: Purposeful unauthorized entry or attempted entry from outside into the listing by someone not associated with the reservation/listing (even if nothing is taken; host collusion = account removal). Excludes entry/accidental intrusion by authorized persons (cleaner, property manager, prior guest with keys/codes) or neighbor entry without theft (maps to Physical privacy intrusions), and break-ins facilitated by guest negligence (leaving door unlocked).
+- Inherent Hazards: High fall hazards (>30 inches / 76.2 cm: unfenced cliff, balcony without railing, stairs without banisters) and drowning hazards (accessible pools, ponds, rivers, lakes). Pools missing drain covers = suspend until installed & disclosed; balconies/stairs without railings/banisters must be structurally stable and disclosed; broken railings/banisters or 2nd-floor wall holes must be fixed (no disclosure needed once fixed). Properly maintained and disclosed inherent hazards resulting in injury/drowning without malfunction are non-violating.
+- 8-Category Hazard Comparison Guide:
+  1. Structural:
+     - Severe: Visibly cracked/broken/rotting roof rafters or support beams; severe roof sagging and water damage; ceiling with large cracks and falling plaster; large hole in 2nd-floor floor; deteriorated deck with rotting floorboards.
+     - Moderate: Uneven pavement with slip risk; countertop or tiles with chipped sharp edges creating a scrape/cut hazard.
+     - Non-Violating: Peeling paint; small superficial ceiling cracks; visible dry water stains without active leak; slightly uneven flooring/minor squeaks; small chips/cracks in tiles or countertops.
+  2. Fire & Electrical:
+     - Severe: Paper/cardboard/fabrics stacked against space heater or radiator; solvents/aerosols stored directly above a gas stove; outdated, unplugged, or faulty smoke/CO alarm or fire extinguisher; extension cords used as permanent wiring; broken electric fence causing electrocution.
+     - Non-Violating: Properly stored firewood; cleaners stored away from heat; smoke detector with low battery warning but still functional; normal temporary use of extension cords/power strips without overloading; non-functioning electric fence.
+  3. Toxic Poisoning & Fumes:
+     - Severe: Heavy indoor pesticide spraying without proper ventilation; pesticide powder applied along floors/counters; unlabeled pesticide containers left behind by host/exterminator; inability to ventilate an area with pervasive paint or chemical fumes.
+     - Moderate: Short exposure to paint or bleach fumes.
+     - Non-Violating: Evidence of professional pest control with proper ventilation/cleanup; standard household cleaners stored under sink in sealed containers; smell of paint/cleaning supplies with ability to ventilate by opening windows.
+  4. Contamination & Mold:
+     - Severe: Well water confirmed contaminated with E. coli/fecal bacteria or floodwater entering water system; sewage backing up into sinks/showers/tubs or methane gas backing up through drains; hot tubs/spas with poor sanitation, filtration, or unsafe temperatures; large areas of black mold covering walls/ceilings/HVAC outside normal bathroom areas (or linked to illness).
+     - Non-Violating: Tap water with slight cloudiness/discoloration/odor without confirmed contamination; toilet that occasionally runs/needs double flushing; slow drain with gurgling; pool/hot tub with slightly cloudy water but proper chemical balance and maintenance records; shower mildew cleanable with household products; musty basement smell from humidity without significant mold.
+  5. Crushing Hazards:
+     - Severe: Teetering or visibly leaning bookshelf/wardrobe not attached to wall; improperly secured overhead shelving.
+     - Non-Violating: Sturdy four-legged unattached furniture; slightly loose small decorative shelf or cabinet doors without fall risk; wall-attached tall bookshelf or wall-mounted TV that wobbles slightly.
+  6. Utility & Appliance:
+     - Severe: Gas boiler with expired/out-of-date service sticker; gas stove/oven leaking gas; fireplace/wood stove with blocked chimney causing indoor smoke/fumes; gas water heater installed without proper exhaust ventilation; electrocution from shower head; damaged bathroom outlet near water sources.
+     - Non-Violating: Appliances with up-to-date service records and minor cosmetic wear; water heater near but not past replacement date; dishwasher not draining properly; loud refrigerator; poorly functioning electric stove or stove not igniting properly with NO gas leak; fireplace with minor soot buildup and clear airflow; properly functioning bathroom outlets.
+  7. Fall, Trip & Slip:
+     - Severe: Wobbly or deteriorating railing on outdoor staircase; staircase with missing or broken steps >30" from floor; unsecured rug on slippery hardwood at top of stairs.
+     - Moderate: Uneven pavement, cracked walkways, or lifted paving stones in driveway/entrance path; slippery bathroom floor/shower/tub due to lack of bath mat/anti-slip surface; unsecured rug on slippery hardwood in high-traffic area.
+     - Non-Violating: Well-maintained walkways with minor cosmetic cracks; winter weather slip conditions where preventative requirements were met; bathroom slip/fall with no faulty objects; stair slip where appropriate handrail exists and stairs have no defects; carpeted staircase; slightly wrinkled but secured rug.
+  8. Faulty Furniture & Glass:
+     - Severe: Pressure cooker with faulty seal creating explosion risk; folding or Murphy bed with broken locking mechanism.
+     - Moderate: Cookware with loose handles creating burn risk; folding table with faulty locking mechanism; furniture/wall with exposed sharp jagged cut edges; shattered glass shower/tub door; large glass door/window with visible cracks that could shatter; broken glass on floor/countertop.
+     - Non-Violating: Pots/pans with minor scratches; folding chair that locks securely; rounded/covered furniture corners; intact glass fixtures with minor scratches; normal furniture wear.
+
+</section>
+
+<section name="SECTION I: NEGLECT AND ENDANGERMENT">
+- Core Definition: Caregiver leaves a Child (<18), Vulnerable Adult, or animal without appropriate care/supervision or exposes them to dangerous conditions in connection with an Airbnb reservation.
+- Critical Escalation Definitions: Kidnapping of a Child or Vulnerable Adult; Child Sexual Abuse Material (CSAM).
+- Accidents vs. Neglect: Brief one-time mistake with immediate corrective action (running inside for lockbox code, realizing car window is up, immediately returning for dog) is a non-violating Accident. Leaving a Vulnerable Individual or animal exposed to clear danger without supervision is Neglect/Endangerment. (Default to Moderate Neglect if Severe is unclear.)
+- Severity Tiers & Examples:
+  - Severe — Endangerment (Account Removal):
+    - Violating: Drunk driving with a Vulnerable Individual aboard; pointing a firearm at a Vulnerable Individual "as a joke"; leaving hazardous substances, medications, firearms, or chemicals within a Child's reach; animal fighting.
+    - Non-Violating: Smoking a cigarette near a Child; dog left briefly in a temperature-controlled vehicle during a short errand.
+  - Severe — Severe Neglect (Account Removal):
+    - Violating: Leaving an infant/toddler unattended in a hot car; leaving an animal in a hot car needing medical assistance; abandonment with no clear plan to return; withholding urgent medical attention (epi-pen, insulin) resulting in Severe Injury; hypothermia/heat stroke from exposure without clothing/shade/water; failing to treat an obviously broken bone; animal hoarding (overcrowded/unsanitary).
+    - Non-Violating: Leaving a 6-year-old inside watching TV for an hour while Caregiver is outside by the pool; leaving a 9-year-old alone for 2 hours asleep at night; Caregiver briefly crossing street for a ball while 1- and 2-year-olds are in a gated indoor area.
+  - Moderate — Moderate Neglect (Final Warning):
+    - Violating: Leaving a 10-year-old unsupervised overnight (7:00 PM–7:00 AM); leaving an animal unattended in a hot car (no medical assistance needed); leaving a dog alone for a day without water; failing to administer non-emergency medication for an extended period; relying on host for extended childcare without consent.
+    - Non-Violating: Leaving a teen unsupervised overnight (7:00 PM–7:00 AM).
+
+</section>
+
+<section name="SECTION J: PHYSICAL PRIVACY INTRUSIONS">
+- Core Definition: Unpermitted entry into any Non-Shared Space or unauthorized access to another user's Personal Items (circumventing security or entering within a listing/by affiliated persons, distinct from outside stranger Break-ins).
+- Violation Tiers:
+  - Severe (Account Removal / Permanent Listing Removal for Pro Hosts): Forcing open a bedroom door, picking a bathroom lock, entering a bathroom while someone is showering, deliberately spying through a closed bedroom window, picking a lock to access financial records/medication, unlocking a user's phone, or installing peepholes/two-way mirrors.
+  - Moderate (1st: Final Warning & Educate | 2nd: Account Removal): Intruding without respect for privacy even with a believed legitimate reason (Host enters guest's room in rooms listing to check cleanliness; Host brings property agent to view active entire-place stay; guest knocks and enters Host's bedroom without permission; unintentionally entering a private room while someone is naked/engaged in sexual act; Host going through pockets of guest's laundry; guest entering off-limits basement to look at stored items).
+  - Minor (1st–3rd: Warn & Educate | 4th: Chronic Review): Innocent or unintentional intrusion (Host enters entire place believing guests haven't checked in yet; cleaner enters before checkout believing guests left; Host mowing lawn incidentally sees guest changing; guest in shared listing enters occupied bathroom unaware; Host mistakenly gives same door code to two guests or allows overlapping early check-in; Host arrives within 1 hour after check-in to greet guest, show property, or finish prep).
+- No Violation Exclusions: Shared common spaces; Host entering entire-place listing after reservation end (even if guests overstayed); legitimate emergency intervention (fire, medical emergency, active party) or law enforcement access; documented prior consent; briefly glancing/overhearing while walking past an open door.
+
+</section>
+
+<section name="SECTION K: PHYSICAL VIOLENCE (CONTACT REASON: PHYSICAL ASSAULT)">
+- Core Definition: Inflicting or attempting to inflict physical harm on another person or animal, or using one's body to instill fear of physical harm (physical intimidation). Maps to Physical assault first, then Community disturbance if occurring during a gathering.
+- Violation Tiers:
+  - Severe (Account Removal): Physical contact or aggravated Attempt (with or without a weapon) causing or reasonably likely to cause Substantial Physical Pain or Severe Injury.
+  - Moderate (1st: Final Warning | 2nd: Account Removal): Physical contact or Attempt causing or reasonably likely to cause Minimal Physical Harm.
+  - Minor (1st: Warn & Educate | 2nd: Final Warning | 3rd: Account Removal): Physical Acts of Intimidation — no physical contact occurs, but physical behavior creates reasonable fear of harm (e.g., blocking an exit with body).
+- No Violation Exclusions: Reasonable self-defense against imminent harm; incidental/reflexive reactive contact; non-abusive minor parental child discipline; Standard of Proof not met.
+
+</section>
+
+<section name="SECTION L: SECURITY CAMERAS, RECORDING DEVICES & NOISE MONITORS">
+- Contact Reasons: Security camera or recording device in listing AND Hidden camera in a listing.
+- Permitted Devices (Non-Safety): Disclosed outdoor security cameras in general outdoor spaces; disclosed Noise Decibel Monitors in common areas; Smart Home Devices; unused/packaged devices; Japan Hotel Business License indoor entryway camera (disclosed); non-recording motion detectors.
+- Prohibited Devices (Safety): Hidden or indoor security cameras/recording devices (except Japan entryway); exterior cameras NOT disclosed prior to booking; cameras monitoring Private Outdoor Spaces (outdoor shower, fenced hot tub) or interior spaces; undisclosed common-area noise decibel monitors or any monitor in a private space; non-consensual public sharing of recordings; uncertainty about disclosure timing or recording capability; APAC user reporting any undisclosed camera regardless of reservation status.
+
+</section>
+
+<section name="SECTION M: SEX WORK">
+- Core Definition (Contact Reason: Sex work): Provision of sex acts in exchange for money or goods within listings or Services/Experiences globally (even where legal), including Sex Work and Solicitation (Sex Tourism, bringing/attempting to bring a sex worker to a listing, or host facilitating), Commercial Pornography, and Commercial Sex-Related Activities.
+- Escalating Definitions: Any CSAM, Sex Trafficking/Exploitation, Pimping, Pandering, Procuring, Forced/Child Labor, Child Sexual Exploitation, or Human Smuggling maps to #24 Trafficking or exploitation.
+- SOP Signals:
+  - Primary (Meets SOP -> Account Removal for Sex Work/Commercial Pornography; 1st Violation Final Warning + Cure & Confirm for Solicitation): Law enforcement report; accused admission visible to Airbnb; on-platform violation or photo/audio/video recording; credible report of solicitation or bringing/facilitating sex worker at listing.
+  - Secondary: 3+ unauthorized guests witnessed; verified active sex ad for same time/location.
+  - Supportive Evidence (3+ signals): 3+ items of sex paraphernalia (condoms/wrappers, sex toys, lubricant), dirty linens/bodily fluid stains, cash transaction signs, repeated noise complaints, inconsistent backstory/ID, third-party check-in, privacy rearrangement, or prior Sex Work case note/strike.
+- Non-Violation: Sex worker using Airbnb solely for normal travel/accommodation and NOT for sex work activities.
+
+</section>
+
+<section name="SECTION N: SEXUAL ASSAULT AND MISCONDUCT (CONTACT REASON: SEXUAL MISCONDUCT)">
+- Core Definition: Unwanted sexual contact or behavior committed without express consent, or by force, intimidation, manipulation, or coercion, plus Intentional Indecent Observation.
+- Survivor-Centric & Accused No-Contact Rules:
+  - Never question, challenge, or interrogate a Survivor, and never ask for unnecessary or already-provided details.
+  - Never contact the accused if the reported violation is Sexual Violence or Intentional Indecent Observation.
+  - User platform history (tenure, ratings) must never be used to discredit a report.
+
+</section>
+
+<section name="SECTION O: WEAPONS AND DANGEROUS OBJECTS (CONTACT REASON: WEAPON(S) REPORTED)">
+- Core Policy Rules:
+  - Firearms: Prohibited at listings unless possession complies with applicable laws, Firearms are clearly disclosed, Safely Stored (guest) or Secured (host), and the listing accommodates only one booking at a time.
+  - Ammunition & Dangerous Objects (including bow and arrow, fireworks, or an axe): Permitted as long as Safely Stored in a reasonably safe manner. (Note: Unsecured/improperly stored fireworks -> Weapon(s) reported; setting off fireworks disturbing neighbors -> Community disturbance Excessive Noise; fireworks causing fire/injury -> Listing safety #13 / EIP.)
+  - Non-Lethal Self-Defense Devices (including pepper spray): Permitted as long as safely stored in a reasonably safe manner.
+- Permitted vs. Violating Boundary:
+  - Permitted (Non-Safety): Secured weapon (host) or safely stored weapon (guest) that is disclosed in an Entire home or Room listing accommodating at most one booking at a time.
+  - Violating (Safety): Undisclosed, unsecured, or unlawfully possessed firearms, firearms in multi-booking listings, improperly stored dangerous objects/ammunition, or active weapon threats/use.
+
+</section>
+
+<section name="SECTION P: TRAFFICKING OR EXPLOITATION (CONTACT REASON: TRAFFICKING OR EXPLOITATION)">
+- Core Definition: Prohibits Human Trafficking (including Forced Labor and Sex Trafficking), Pimping, Pandering, or Procuring, Child Labor, Child Sexual Exploitation, Human Smuggling, and Child Sexual Abuse Material (CSAM).
+- Critical Boundaries:
+  - CSAM Handling: Never request as evidence, share, download, screenshot, or delete CSAM or active links.
+  - Survivor Identity & Accused No-Contact: Record survivor identity in case notes if provided by reporter, but DO NOT ask proactive questions to determine a survivor's identity if not provided. Do not contact accused unless required for an Airbnb-initiated cancellation. Never use reputation/tenure to discredit a report.
+
+</section>
+</part>
+
+<part name="ADDED SECTION Q: DEFINITIONS AND TESTS FROM THE SIX SOURCE ARTICLES">
+
+<section name="SECTION Q1: WEAPONS AND DANGEROUS OBJECTS - DEFINITIONS">
+- Firearms: A device, designed to be used as a weapon, from which a projectile is
+  expelled through a barrel by the force of an explosion or other form of combustion.
+  Expressly includes pellet guns, spring guns, and pneumatic guns.
+- Firearms replica: A device so substantially similar in coloration and overall
+  appearance to a Firearm that a reasonable person would perceive it as a Firearm.
+  Replicas are treated as weapons reported.
+- Non-functioning Firearms: A Firearm that can no longer discharge Ammunition either
+  by blunting or by deliberate malfunction. Still a weapon reported if undisclosed
+  or unsecured.
+- Ammunition: A bullet, cartridge, magazine, clip, or projectile capable of being
+  fired from a Firearm.
+- Dangerous objects: Objects that can cause grievous bodily harm, meaning deep cuts,
+  torn members of the body, serious damage to internal organs, or fractured or
+  dislocated bones. Examples include fireworks, axes, machetes, bows and arrows, and
+  BB guns or airsoft guns.
+- Non-Lethal Self-Defense Device: Devices explicitly designed and primarily employed
+  to incapacitate assailants, generally with reversible effects, intended to minimize
+  the chance of fatality or permanent injury. Examples include mace, tasers, pepper
+  spray, and stun guns.
+- Secured (host firearm): Not reasonably accessible to anyone other than the owner or
+  their designees, kept in an immovable, opaque, and locked container.
+- Safely stored (guest firearm): Unloaded and locked by a device or container that
+  makes it reasonably unfireable or inaccessible to anyone other than the owner or
+  their designees.
+- Safely stored (ammunition, host or guest): Locked in a device or container
+  inaccessible to anyone other than the owner or their designees.
+- Safely stored (non-lethal self-defense devices and dangerous objects, host or
+  guest): Kept in a reasonably safe manner. What is reasonably safe depends on the
+  object. A kitchen knife in a drawer or knife block is reasonably safe. An axe in a
+  sheath, or stored where children cannot easily reach it, is reasonably safe.
+- Unsecured (host) means a firearm that is not Secured. Unsecured (guest) means a
+  firearm that is not Safely Stored. Unsecured also covers ammunition, dangerous
+  objects, or non-lethal devices that are not safely stored.
+- Undisclosed, host: the presence of the Firearm, Non-functioning Firearm, or Replica
+  is not clearly disclosed in the listing description.
+- Undisclosed, guest: the presence of a Firearm, Non-functioning Firearm, Firearm
+  Replica, or Dangerous Object was not disclosed to the host in advance of check-in.
+- Unauthorized: the host did not consent in the house rules or in advance of
+  check-in, OR the firearm is in an Entire home or Room listing that accommodates
+  more than one booking at a time.
+- A weapon being carried by an individual is NOT secure.
+- A host or guest who discharges a Firearm at a listing, or in close vicinity to a
+  listing, has a Firearm that is not Secured and not Safely Stored.
+- Definition of Weapon(s) reported: a user or third party reports the presence of an
+  undisclosed or unsecured firearm or projectile in the listing, or a weapon being
+  carried by someone associated with the listing. Includes replica devices and
+  self-defense devices. This is the test to apply before using the contact reason.
+
+</section>
+
+<section name="SECTION Q2: LISTING SAFETY - HAZARD TIERS AND DEFINITIONS">
+- Report the hazard type, location, time, and current status. Check photos, videos,
+  documents, and police references, and confirm timestamps are consistent. Review the
+  listing description, photos, and house rules for disclosed hazards, and check
+  reviews for prior mentions.
+- Severe Hazard: treat as Severe whenever the underlying risk could reasonably result
+  in Severe Injury or death, even if the reported outcome is only a Moderate Injury.
+  Example: exposed wiring that produced a minor shock is still Severe.
+  Structural severe examples: severely cracked load-bearing walls or ceilings, and
+  unstable buildings, roofs, or structures at risk of collapse. Peeling paint and
+  hairline cracks are not violations without evidence of structural issues.
+  Fire and electrical severe examples: blocked escape routes or insufficient egress,
+  overcrowding or a fire hazard, combustibles stored near ignition sources, faulty or
+  incorrectly maintained smoke or CO alarms or fire extinguishers, missing alarms or
+  extinguishers that were listed or promised, improper electrical installation or poor
+  maintenance creating fire or electrocution risk, extension cords used as permanent
+  wiring.
+  Toxic poisoning severe examples: gas leaks or suspected gas leaks, faulty gas
+  appliances, unsafe chemical storage or toxic building materials, unsecured drugs
+  such as loose pills, or pesticide residue left accessible.
+  Contamination severe examples: contaminated water in a region where that is not
+  common, such as sewage backflow into water systems or legionella in hot tubs, unsafe
+  pool or tub water with credible documentation it is likely to cause Severe Injury or
+  death, and severe mold that poses a significant health risk and requires
+  professional removal.
+  Crushing severe example: unstable or unsecured heavy objects such as a teetering
+  bookshelf.
+  Utility and appliance severe example: unsafe gas, heating, or ventilation features,
+  such as a blocked chimney or improper venting.
+- Gas leak table: a reported or suspected gas leak is treated as a Severe Hazard. If
+  the report is proven false or caused by guest negligence, such as the guest leaving
+  the stove on, it is no violation. If professional documentation confirms there is no
+  leak, it is no violation.
+- Mold table: mold linked to illness, described as black mold, or widespread is a
+  Severe Hazard. If none of those factors apply and the report only mentions mold, or
+  the mold is in a high-moisture area such as a kitchen or bathroom and can be wiped
+  away, it falls outside listing safety and is handled by Resolutions under the On
+  Trip Support workflow.
+- Moderate Hazard examples: trip and fall risks under 30 inches or 76.2 centimeters,
+  such as uneven pavement or an unsecured rug on slippery hardwood in a high-traffic
+  area; faulty furniture or objects such as loose pan handles creating a burn risk;
+  undisclosed unsecured substances likely to cause Moderate Injury; pathogens that may
+  result in mild illness. Unsafe water that could result in mild illness is Moderate;
+  credible documentation of a risk of Severe Injury or death makes it Severe.
+- Inherent Hazard: a feature inherent to the property that, even when correctly
+  maintained, poses a risk of Severe Injury. High fall examples: unfenced cliff,
+  balcony without a railing, stairs without banisters, at heights over 30 inches or
+  76.2 centimeters. Drowning examples: a fenced or unfenced pool, pond, river, or lake
+  accessible to guests during the reservation.
+- Incorrectly maintained Inherent Hazard: treated as a Severe Hazard and addressed by
+  the host. Pool lacking drain covers. Balcony without railings that has a crumbling
+  floor. Balcony with wobbly or deteriorating railings, and once fixed no disclosure
+  is needed because a balcony with functional railings is not an Inherent Hazard.
+  Stairs without banisters that have broken steps, or stairs with wobbly banisters,
+  and once fixed no disclosure is needed. Large hole in a second floor wall, and once
+  fixed no disclosure is needed.
+- Egregious Disregard for Safety: conscious disregard of known risks, extreme lack of
+  maintenance, or conscious decisions that increase safety risks. Can apply in addition
+  to a Severe Hazard when the host knowingly ignores a risk, for example ignoring
+  serious safety issues raised in reviews or messages, or credible media reports of
+  recurring unsafe conditions such as blocked fire exits.
+- Break-in examples and their policy treatment:
+  Forced entry with unclear who did it, with evidence of a broken lock or an otherwise
+  credible report, meets the standard of proof. An unknown person failing to enter
+  through a window at night, with no evidence but a credible reporter history, meets
+  it. An unknown person stealing from a guest room with no sign of forced entry, where
+  a police report supports the story, meets it. The same theft with no supporting
+  evidence does not. Suspected access due to staff error, such as a cleaner leaving a
+  window open, does not meet it. A host or cleaner who enters and steals maps to
+  Physical privacy intrusions, not break-in.
+- Enforcement ladder for reference: Severe Hazard without Severe Injury or death is
+  cure and confirm with listing suspension until the risk is addressed. Severe Hazard
+  outside the listing that guests can avoid through disclosure is cure and confirm
+  until disclosure, and it does not count toward the host's total Severe Hazards.
+  Moderate Hazard: 1st is inform and educate, 2nd is cure and confirm with warning and
+  policy commitment, 3rd is cure and confirm with listing suspension. Inherent Hazard:
+  undisclosed and correctly maintained is cure and confirm until disclosure,
+  undisclosed and incorrectly maintained is cure and confirm until disclosure and risk
+  addressed, disclosed but incorrectly maintained is cure and confirm until the risk
+  is addressed. Break-in: 1st inform and educate the host, 2nd cure and confirm with
+  investigation for host collusion, 3rd listing removal, host collusion is account
+  removal.
+
+</section>
+
+<section name="SECTION Q3: PHYSICAL PRIVACY INTRUSIONS - DEFINITIONS AND TESTS">
+- Non-shared spaces: spaces where a guest has exclusive use for the duration of a
+  reservation, such as an Entire Place listing, or when they are actively using the
+  space, such as an occupied shared bathroom intended for one guest at a time in a
+  Rooms listing, or a space the host has explicitly marked or communicated as
+  off-limits. Examples: the listing does not offer the kitchen as an amenity, so the
+  kitchen is not shared. The house rules say the neighbor's yard is not to be accessed.
+- Consent: giving express permission to another.
+- Personal Items: property for the exclusive use of its owner, either expressly
+  identified or commonly understood as such. Includes property locked up or stored
+  away from access such as sheds, storage facilities, closed or taped or sealed boxes,
+  personal closets or drawers, and luggage or purses. Includes property not commonly
+  assumed to be shared, such as the host's perfume in the bathroom, a user's wallet in
+  the living room, or bottles in the liquor cabinet. Includes private information that
+  can identify, contact, or locate a person, or expose confidential information:
+  financial details and bank or card information, non-public financial statements or
+  records, security or PIN codes, medical details and medications and diagnoses,
+  identification numbers and government IDs and passport or license numbers,
+  professional licensing information, and account security details such as passwords,
+  authentication credentials, and security questions.
+- Severe (account removal, and permanent listing removal for Pro Hosts): conducting
+  surveillance with technology that captures private actions or information, spying in
+  a non-shared space, accessing personal items by circumventing security measures or
+  with clear disregard for privacy, and objects intended to aid private observation of
+  a non-shared space such as peepholes and two-way or one-way mirrors.
+- Moderate (first offense final warning and educate, second offense account removal,
+  and permanent listing removal for Pro Hosts): intruding into a non-shared space in a
+  way that fails to show appropriate respect for privacy, even if the user believed
+  there was a legitimate reason for entry, and accessing personal items in an
+  incidental or non-intrusive manner.
+- Who to contact and when: reporter always first. Accused on an active reservation is
+  contacted after the reporter checks out or the service or experience ends, and after
+  the reporter confirms they are safe. Accused on an inactive reservation is contacted
+  after the checkout date or after the service or experience ends.
+- Privacy boundary: if the accused asks who reported them, confirm Airbnb does not
+  share information about the reporting party. Do not share the reporter's name or
+  contact info, identifying details beyond the reservation tied to the report, or the
+  reporter's testimony beyond what is needed to describe the allegation.
+
+</section>
+
+<section name="SECTION Q4: PHYSICAL VIOLENCE - DEFINITIONS AND TESTS">
+- Attempt: taking substantial steps toward committing an act of physical violence
+  while the act is not completed. Example: swinging or throwing a vase and missing.
+- Physical Acts of Intimidation: physical behavior that reasonably leads another person
+  to fear for their safety, including aggressive physical posturing, invading personal
+  space, and making threatening gestures. This is the Minor tier.
+- Incidental and Reactive Physical Contact: physical contact that is neither likely nor
+  intended to cause injury and that occurs in response to a privacy violation, such as
+  pushing past someone blocking access to the door, or while trying to regain access to
+  one's own property, such as grabbing for a taken phone and knocking a hand. Not a
+  violation.
+- Self-Defense: force necessary to protect oneself or one's family from imminent harm,
+  proportional to the threat. It is self-defense only if all three are true: a
+  reasonable belief of immediate danger to self or a family member, force proportional
+  to the threat, and force necessary to prevent the harm.
+  Examples: pushing someone away after being grabbed by the collar. Responding to a
+  shove with a shove to create distance. A firm shove to create distance from someone
+  who has raised a fist and is within striking range. Tripping an attacker to buy time
+  to run. Restraining another person who is actively trying to punch someone. Throwing
+  a rock at someone holding a long-range stun gun across a lawn instead of running
+  away. Kicking an attacker's legs to stop them advancing. Pushing someone out of a
+  private room after they entered without permission or refused to leave.
+  Not self-defense: actions after the threat has ended, retaliation, force exceeding
+  the threat, continuing or escalating the conflict instead of preventing harm, and
+  force in response to a verbal conflict alone. Examples: following someone and
+  punching them after they punched first and walked away. Slapping someone after an
+  insult. Responding to a raised fist by escalating with a weapon. Continuing to push
+  during an argument instead of walking away.
+- Levels of harm: Minimal Physical Harm means minimal injuries that do not
+  significantly impact health or well-being, such as a temporary red mark or a scratch.
+  Substantial Physical Pain means pain that significantly affects physical comfort or
+  well-being, such as being slapped, punched, strangled, or poisoned. The same act can
+  be Substantial for a Child and not for an adult, for example a light push.
+- Weapon, for physical violence purposes: any object that can be used to inflict harm.
+  This includes inherently weapon-like objects such as firearms, objects not inherently
+  weapons but used to inflict or attempt harm such as rocks, sticks, plates, vases,
+  pots, or pans, and using an animal as a weapon by telling it to attack.
+- Intimate Partner: a current or former spouse, someone presently or formerly in a
+  state-registered partnership, someone presently or formerly in an intimate, romantic,
+  and domestic relationship, or someone with one or more biological or adopted Children
+  with the other person.
+- Caregiver: a family member, legal guardian, or individual formally or informally
+  empowered by a family member, court, or other authority to look after a Child or
+  animal. Includes a parent, legal guardian, foster parent, conservator or
+  power-of-attorney holder, licensed home health aide, hired nanny, babysitter, or pet
+  sitter, and a co-traveler, friend, or adult sibling who agreed to supervise even
+  temporarily. Excludes anyone who has not agreed to any care responsibility, including
+  a host, co-traveler, neighbor, or other guest.
+- Enforcement ladder for reference: Severe, meaning contact or aggravated Attempt that
+  causes or reasonably could cause Substantial Physical Pain, is account removal.
+  Moderate, meaning contact or Attempt that causes or reasonably could cause Minimal
+  Physical Harm, is a final warning on the first time and account removal on the
+  second. Minor, meaning Physical Acts of Intimidation with no contact, is warn and
+  educate first, final warning second, account removal third. If a Child is involved
+  in a Moderate or Minor case, consult Community and Product Policy. No violation
+  where it is self-defense, incidental reactive contact, minor child discipline, or the
+  standard of proof is not met.
+
+</section>
+
+<section name="SECTION Q5: NEGLECT AND ENDANGERMENT - DEFINITIONS AND TESTS">
+- Endangerment: an action by or involving a user that places a Vulnerable Individual
+  or animal in a position where they are more likely than not to experience Severe
+  Injury.
+  Endangerment includes: drunk driving with a Vulnerable Individual aboard, kidnapping
+  unless the accused is not a Caregiver, exposing a Vulnerable Individual to dangerous
+  illegal activity such as arson or drug use in their presence, leaving hazardous
+  substances or medication or firearms or chemicals within a Child's reach, pointing a
+  firearm at a Vulnerable Individual as a joke, unsecured power tools near a Child, a
+  Child unsupervised near an unfenced or elevated drop, animal fighting, and keeping a
+  dog chained outside in extreme weather.
+  Endangerment does not include: smoking a cigarette near a Child, no bike helmet,
+  pool swimming with a lifeguard present, contact sports without protective gear,
+  briefly stepping away in a safe crowded venue, climbing low playground equipment or
+  trees, or a dog left in a temperature-controlled vehicle during a short errand.
+- Neglect: failure by a Caregiver to provide necessary food, clothing, shelter,
+  supervision, or medical care to a Vulnerable Individual or animal.
+  Neglect does not include: damaged clothing, non-nutritious food, independent
+  activities appropriate to the individual's maturity and physical condition, sunburn
+  from minimal supervision, minor bruises or scrapes from unsupervised outdoor play,
+  leaving a pet with a capable host or neighbor, withholding non-essential comforts,
+  briefly leaving a child with a consenting capable adult, a Child skipping a meal by
+  choice, momentary distraction during safe independent play, staying up past bedtime,
+  or ill-fitting but weather-appropriate clothing.
+- Age and neglect determination: no single factor, including age, decides whether
+  Neglect occurred. Weigh whether the Vulnerable Individual can help themselves or
+  call for help, the length of the Caregiver's absence and how physically close they
+  are, and the environment the individual is left in.
+  Worked examples: a Caregiver crossing the street to get a ball while 1 and 2 year
+  olds are in a gated area inside the listing is a momentary departure in a low-risk
+  environment and is no neglect. A Caregiver leaving a 10 year old alone overnight with
+  a phone and emergency numbers is a lengthy absence with the Caregiver off property,
+  but the Child can understand risks and call for help, so it is Moderate Neglect. A
+  Caregiver leaving a 5 year old alone in the listing for two hours to run errands is a
+  genuine absence, the Child is too young to help themself, and the absence is long, so
+  it is Severe Neglect.
+- Moderate Neglect: neglect by a Caregiver that is not likely to result in Severe
+  Injury. If the standard of proof is met but the behavior does not clearly map to
+  Severe Neglect, treat it as Moderate Neglect.
+- Severe Neglect: neglect by a Caregiver that has resulted in, or is likely to result
+  in, Severe Injury.
+- Vulnerable Adult: an individual 18 or older with a functional, mental, or physical
+  inability to care for themselves, for example due to old age, developmental
+  disability, brain damage, or mental illness.
+- Enforcement ladder for reference: Endangerment and Severe Neglect are account
+  removal. Moderate Neglect is a final warning. No violation gets no enforcement.
+- Case scoping before triage: if the reported conduct does not violate this policy,
+  check the General information Boundaries for another applicable policy, and if none
+  applies explain the case is closing. If the report alleges improper use of a
+  Vulnerable Individual's funds or assets, consult Community and Product Policy. If the
+  reporter wants to cancel and no other policy applies, follow Airbnb-Initiated
+  Cancellations.
+
+</section>
+
+<section name="SECTION Q6: TRAFFICKING OR EXPLOITATION - DEFINITIONS AND SIGNALS">
+- Child: anyone under 18 at the time of the offense. The presence of a child can be
+  confirmed by any of these signals: an individual appearing to be under 18 is present
+  at the reservation, any report indicating a child may be involved is taken at face
+  value, one of the involved users mentions a child, or objects suggest a child such as
+  clothing, toys, accessories, or food. Airbnb treats anyone under 18 as a child
+  regardless of local age of consent.
+- Human Trafficking: the accused engages in or facilitates the transport or detention
+  of a person without their consent in order to exploit them for financial or material
+  benefit. Includes Forced Labor, meaning force, fraud, or coercion to compel work or
+  service, and Sex Trafficking, meaning force, fraud, or coercion to compel sexual
+  services.
+- Pimping, Pandering, or Procuring: facilitating or promoting Sex Work by arranging
+  contact with customers, taking payment for Sex Work, knowingly providing premises for
+  Sex Work, or offering another person's Sex Work services through an escort website.
+- Sex Work: providing or intending to provide sex acts in exchange for money or goods
+  as part of a reservation. Includes prostitution and escort services and erotic or
+  sensual massages involving contact with erogenous zones. Solicitation means
+  soliciting or attempting to solicit Sex Work as a client.
+- Commercial Pornography: creating multimedia depicting sexual acts as a performer or
+  production team member in exchange for money or goods as part of a reservation.
+  Includes camming and self-produced paid online performances involving sexual acts.
+  Excludes boudoir photography and similar services where the subject is the customer
+  and no sexual acts are depicted.
+- Commercial Sex-Related Activities: commercial services online or in person that aim
+  to arouse sexual desire without physical sexual interaction. Examples: commercial
+  exotic dancing, modeling, or stripping, and sex therapy involving arousal or sexual
+  role-play.
+- Child Labor: knowingly employing, facilitating, or promoting a child in employment
+  below the local minimum age, forced or compulsory labor including hazardous unpaid
+  household services, or debt bondage or serfdom. Excludes a child assisting with a
+  family business, household chores, or the non-sex entertainment industry with no
+  signs of exploitation or danger.
+- Child Sexual Exploitation: knowingly engaging in the sexual exploitation of a child
+  for monetary or non-monetary benefit. A child cannot consent, and any evidence of
+  consent is not a mitigating factor. Includes sex trafficking of a child, prostitution
+  of children, solicitation involving a child, and production or promotion of CSAM.
+- Human Smuggling: facilitating, for financial or material benefit, the smuggling of
+  individuals seeking illegal entry into a country, for example by accepting payment or
+  providing premises or transportation.
+- Physical force, for trafficking purposes: use or threat of direct physical contact to
+  limit or prevent free movement, including holding, grabbing, dragging, or immediate
+  threat of bodily harm with a weapon.
+- Physical restraints: equipment limiting free movement, such as duct tape, a gag,
+  handcuffs, legcuffs, ropes, chains, straps, locked rooms, or bars on windows.
+- Surveillance or physical security measures: constant, intensive in-person
+  surveillance that effectively prevents a person from leaving of their own will.
+- Coercion primary signals: physical restraints or security measures limiting movement,
+  the Survivor appearing heavily intoxicated, persistent surveillance, approval needed
+  for basic needs such as using the bathroom or seeking medical treatment, unsafe
+  working or living conditions such as poor sanitation or malnourishment or fatigue,
+  physical violence or threats or deception to coerce, and isolation from family or
+  friends or community support.
+- Forced retention primary signals: blackmail or threats toward the person or their
+  family, debt bondage or withheld wages or assets, withholding ID or personal
+  documents such as a passport or work permit, dependency on an employer tied to
+  legal or immigration status, an unclear or unfair contract or recruitment fees, and
+  reluctance to speak freely about employment or working conditions.
+- Sex ad match primary signals: an active sex work ad that matches the booking location
+  with strong indicators such as several phone numbers, multiple people advertised,
+  different names or ages across ads, an ad posted by a third party, 24/7 service with
+  both incall and outcall, extreme no-negotiation or no-condom language, and branding
+  tattoos in photos.
+- Shared-identifier and booking-behavior primary signals: a shared device, verified
+  phone number, email address, or payment instrument with someone previously removed
+  for exploitation or trafficking, or matching booking behavior with connected ghosted
+  users.
+- Other primary signals: a law enforcement report of trafficking, pimping, pandering,
+  procuring, forced labor, or child labor; a host, guest, or third-party report with
+  evidence or allegations including photos, videos, or law enforcement contact; media
+  reports naming the accused; credible evidence of child labor such as a child working
+  during school hours or late at night.
+- Secondary signals must combine to reach the standard of proof: third-party booking
+  with signs of sex work, high velocity of last-minute bookings, an individual resisting
+  ID verification by building security where permitted, and reports of unapproved
+  guests, soiled bedding, condoms, or NSFW items.
+- Exploitation primary signals: any trafficking or sex work signal where the individual
+  is under 18, reports of child sexual exploitation material, evidence a person is
+  forcing others to live or work in degrading conditions or using physical or
+  psychological violence or control, an adult accompanying an under-18 with signs of
+  sexual behavior or of exploitation such as falsely claiming to be a parent, an
+  individual under the local legal working age employed in connection with a listing
+  with the family-business exception, and a law enforcement report of exploitation.
+- Human smuggling primary signal: credible evidence the number of people staying
+  exceeds maximum occupancy or the stated co-traveler count in a hotspot geography, and
+  a law enforcement report of human smuggling. Secondary: groups transitioning quickly
+  through a listing in a series of short-term stays.
+- Hotspot geographies worth noting in a report, not as a rule by themselves: sex work
+  hotspots include Montreal, Toronto, Vancouver, El Paso, Las Cruces, Los Angeles, San
+  Francisco, New York, Miami, Las Vegas, Oslo, Stockholm, Paris, Madrid, Barcelona, Rio
+  de Janeiro, Sao Paulo, Brasilia, Medellin, Cartagena, Sosua, Monte Cristi,
+  Comendador, Barahona, Punta Cana, Santo Domingo, Bangkok, Pattaya, Chiang Mai,
+  Phuket, and in the Philippines Manila, Cebu, San Antonio, Tacloban, Angeles, San
+  Fernando, Olongapo, Pangasinan, Baguio City, Lipa City, Boracay, Cagayan de Oro,
+  Puerto Princesa, Panglao, and Anilao. Human smuggling hotspots include the US
+  Southwest border, the UK Southeast border, Chiapas Mexico, and European points of
+  entry from North Africa or the Balkans.
+- Transfer destination reminder: Trafficking or exploitation is URGENT always and goes
+  to Safety on the non-phone path. Do not close it as a duplicate.
+</section>
+</part>
+END OF ADDED SECTION Q
+================================================================================
+
+<part name="ADDED SECTION R: ON TRIP SUPPORT (NON-SAFETY) - FULL DETAIL">
+
+<section name="SECTION R1: WHAT ON TRIP SUPPORT COVERS">
+- Purpose: assist GUESTS reporting a cleanliness, accuracy, check-in, or communication
+  issue that violates the Ground Rules for Host policy for homes.
+- This workflow is guest-reported only. When a HOST reports a broken amenity, an unready
+  listing, a cleanliness problem, or any similar issue about their own listing or
+  booking, do NOT file it here. A host report goes to Resolutions, and a host who needs to cancel goes to Resolutions as I'm uncomfortable with this reservation.
+  Reporter decides the path, not the subject matter.
+- AirCover for guests applies when the guest reports the issue within 72 hours of
+  discovery to Airbnb, the host, or through the Resolution Center. The 72-hour window
+  does NOT apply to unmet financial commitments.
+-(Exception: When a Host relays a Guest's report of bed bugs or pests, open a Resolutions case for the Host's listing issue and a Resolutions On Trip — Pests in listing case for the affected Guest.)
+- This workflow covers: cleanliness issues; accuracy and amenity issues; check-in
+  issues under Check-in and listing access issues; communication issues; host late or
+  unresponsive; rebooking when the guest has an on-trip issue; bed bugs; and unmet
+  financial commitments.
+- This workflow does NOT cover: listing accessibility features; a host asking a guest
+  to cancel a homes reservation; security cameras and recording devices; guest issues
+  with services and experiences; major disruptive event cancellations.
+
+</section>
+
+<section name="SECTION R2: THE 14 ON TRIP CONTACT REASONS (use these exact names)">
+1. Host failed to provide promised refund
+2. Listing doesn't match online description
+3. Mold or other allergens in listing
+4. Broken or missing amenities
+5. Pests in listing
+6. Smoke or other odors in listing
+7. Messy or dirty listing
+8. Reporting noise or construction
+9. Disputing a violation of the ground rules for Hosts
+10. Reporting a payment scam
+11. Home host is late or unresponsive at check-in time
+12. Host isn't responding to messages
+13. Listing isn't ready for check-in
+14. You don't know how to check in
+- Bait and switch is its own thing: the guest was moved to or offered a different
+  place than advertised, or the host asks for extra payment to use listed amenities
+  or advertised space. It goes to Trust, not On Trip.
+
+</section>
+
+<section name="SECTION R3: GROUND RULES FOR HOMES HOSTS - THE FOUR PILLARS">
+- Cleanliness: the host ensures the listing is clean and free of health hazards, such
+  as mold, before check-in.
+- Accuracy: listing pages must be accurate, including any use of AI or other digital
+  technology to augment or edit a listing.
+- Communication: hosts and co-hosts respond to guest inquiries before and during
+  stays, and honor promises to refund or compensate in a timely manner.
+- Access: hosts provide consistent access to the listing for the duration of the stay.
+
+</section>
+
+<section name="SECTION R4: VIOLATION TAXONOMY AND SEVERITY (drives the refund band)">
+HIGH SEVERITY, generally 30 percent of impacted nights from the host:
+- Cleanliness: high risk mold, bodily fluids, dirty linens, trash around the listing,
+  unswept floors or unvacuumed carpets, significant amount of pet hair, noticeable
+  smell, messy kitchen, dirty bathroom, personal belongings or excessive clutter.
+- Pests: high health risk pest, infestations.
+- Accuracy: listing type or privacy not as advertised, unexpected people present,
+  inaccurate location, undisclosed house rules or material change to house rules,
+  unconfirmed reservation change, occupancy misclassification.
+- Amenities: missing critical amenity, including lock on bedroom door, critical
+  amenities for children, gym, pool, hot tub, wifi as advertised, kitchen appliances,
+  washer and dryer, TV, dedicated workspace, air conditioning, heating, safety feature,
+  home safety amenities, towels and bed linens, free parking, EV charging, other
+  critical amenity.
+- Function and access: amenity not working as expected, unexpected access
+  restrictions, unexpected noise, major aesthetic discrepancy, unexpected amenity
+  issue, trouble with lock, unresponsive host, hard to locate, unclear instructions.
+LOW SEVERITY, generally 10 percent of impacted nights:
+- Had to wait, hard to get inside, trash left behind in trash barrels, dirty appliance,
+  house essentials, dishes and silverware, cooking basics, other additional amenity,
+  mold in a natural location, low health risk pests, moderate pet hair in a pet friendly
+  listing, natural amounts of dust, a smell that is not strong, listing dirty in spaces
+  not immediately visible, worn furnishings, furniture stains, minor decor variations,
+  minor undisclosed rules.
+Useful distinctions from the tool tips:
+- Mold near a running sink or shower that wipes away is mold in a natural location,
+  not high risk mold. High risk mold threatens health and needs professional
+  inspection.
+- Trash strewn through the listing is trash around the listing. Trash left in the
+  receptacles or barrels is trash left behind in trash barrels, a lower severity.
+- Pet hair in a pet friendly listing that a guest should reasonably expect is moderate,
+  not significant.
+- Minor decor variations covers physical redecoration. If AI or other digital
+  technology likely created the inaccuracy, such as AI watermarks or garbled text in
+  images, treat it as major aesthetic discrepancy.
+- If AI or other tech is used to edit flaws, hide damage, or add amenities or
+  attributes that are not part of the listing, select the violation that best
+  represents the underlying inaccuracy. Example: AI shows a pool that does not exist,
+  so log a missing critical amenity.
+
+</section>
+
+<section name="SECTION R5: CHECK-IN ISSUES - THE ONE-HOUR TEST">
+Every check-in violation is keyed to the guest being unable to check in within one
+hour after the stated check-in time.
+- Hard to locate: the guest cannot find the listing, including when the address is
+  incorrect.
+- Unclear instructions: the instructions from the host are unclear. If they are
+  unclear to you, they will likely be unclear to the guest.
+- Trouble with lock: a locked entrance or door, or a key or code that does not work.
+  Also covers a guest reaching out about a past reservation where they could not
+  physically check in and is seeking a refund.
+- Unresponsive host: a confirmed reservation where the host is not responding, and the
+  guest made attempts to contact the host or co-host.
+- Had to wait: the guest cannot enter within an hour after the stated check-in time, or
+  cannot access the listing for more than one hour at any time during the stay, where
+  the access issue is a host controlled circumstance.
+- Hard to get inside: a physical barrier or limitation that was not disclosed before.
+
+</section>
+
+<section name="SECTION R6: HOST RESPONSE TIME STANDARDS (for Host isn't responding)">
+Pre-trip: check-in more than 7 days away means a response within 5 days of initial
+guest contact. Check-in within 5 to 7 days means 3 days. Check-in less than 5 days away
+means 12 hours.
+On trip: within 72 hours of check-in or while the trip is ongoing means 12 hours. Within
+1 hour of check-in, or when a trip issue arises, means 1 hour.
+Appropriate host contact hours for on-trip issues: managed host 9:00 AM to 8:00 PM local
+time. Hotel on Airbnb host, 24/7. Any other host, 8:00 AM to 8:00 PM local time.
+
+</section>
+
+<section name="SECTION R7: EVIDENCE STANDARD">
+- Sufficient evidence: the reported issue violates policy and it is more likely than not,
+  meaning confidence above 50 percent, that a violation occurred. Likely conclusive
+  examples: a photo or video taken during the incident, or an explicit or implicit
+  admission by the accused through video or the Airbnb platform. Maybe conclusive,
+  depending on circumstances: message thread or review history that corroborates the
+  allegation, or statements by witnesses.
+- Insufficient evidence: the issue would violate policy but confidence is below 50
+  percent, or it is a tie.
+- Evidence not possible: where the issue cannot be documented, such as an odor, support
+  the guest as if sufficient evidence had been provided, but do NOT record a violation
+  against the host unless additional evidence suggests it occurred.
+- No evidence at all: if the guest has no documentation, always ask whether they can
+  take photos or videos or provide correspondence screenshots.
+- First Time No Documentation (FTND), First Time Booker (FTB), and First Late Report
+  (FLR) are one-time exemptions selectable in the guide. The guide checks the account
+  flag and decides whether the exception has already been used.
+- If the guest cannot provide anything and FTND or FTB applies, still contact the host
+  and explain the issue. If the host accepts the issue, treat it as sufficient
+  evidence. If the host does not accept it, do not mediate further and continue with
+  the guide.
+
+</section>
+
+<section name="SECTION R8: REFUND AND COMPENSATION RULES">
+- Always communicate the total refund amount to the user. Never communicate the
+  percentage per night.
+- 30 percent of impacted nights from the host for high severity when proof exists and
+  the guest stays or stayed the full reservation. If the guest leaves early, 30 percent
+  of impacted nights plus a 100 percent refund of all nights not spent.
+- 10 percent of impacted nights from the host for low severity when proof exists,
+  whether the guest stayed or left early.
+- When there is no valid proof, the guide substitutes an Airbnb-funded policy exception
+  refund, and the specialist educates the guest that proof and timely reporting are
+  required for a fair outcome.
+- If the host offered a refund and the guest agreed, help the host process it. No host
+  violations are recorded when mediation succeeds.
+- Unmet financial commitment: if the host did not agree or did not respond, inform the
+  guest that Airbnb will issue the promised refund, then process the money action so it
+  is adjusted from the host payout.
+- Never take additional losses outside the Nova Guide. If additional compensation is
+  needed, the Team Lead adjusts it.
+
+</section>
+
+<section name="SECTION R9: GOODWILL AND DISCRETIONARY COMPENSATION">
+- Goodwill gestures must be issued through the On Trip Nova Guide. The guide suggests a
+  band based on Gross Booking Value and issue severity, not a dollar figure. Anything
+  above the upper limit needs lead approval.
+- Offer coupons first. Offering more than the limit should be rare and needs a reason,
+  such as a special event or a frequent guest. Offering less is fine when the
+  reservation value is low.
+- Goodwill reasons: backlog impact, bridging refund discrepancies, CS mistake, first
+  time undocumented or FTB, host-related check-in issues, hotel reimbursement, issue
+  was disclosed in the listing description, meal or transportation reimbursement,
+  rebooking assistance, service quality issue or bad reservation experience, social
+  media threat, special event or occasion, frequent traveller, and other.
+- A guest threatening or already retaliating on social media is categorised as a
+  goodwill reason called social media threat. It is not a Safety trigger on its own.
+- Rebooking support must be provided in the rebooking section of the guide, not logged
+  as a discretionary loss.
+
+</section>
+
+<section name="SECTION R10: CURE AND CONFIRM AND LISTING BLOCKS">
+- Certain violations are severe enough to require cure and confirm.
+- All inaccuracies from AI-generated or digitally altered imagery are subject to cure
+  and confirm. Where the violation would not normally cancel reservations, upcoming
+  reservations are not cancelled and there is no deadline to remove the imagery, but
+  the listing stays blocked until the inaccuracy is resolved.
+- Acceptable documentation: for accuracy or amenity issues, the host corrected the
+  listing description and notified impacted upcoming guests, removed all inaccurate
+  AI or digitally altered imagery, and documented the fix through photos, recordings,
+  or repair receipts. For cleanliness issues, an official cleaning or inspection
+  document.
+- Hosts get 48 hours. If unreachable, call and email a final notice. If the host
+  responds and asks for more time, up to 1 extra week can be granted, with reservations
+  checking in during that window cancelled and rebooking offered to guests
+  starting within 48 hours.
+- Only block listings when the host has not already resolved the issue.
+
+</section>
+
+<section name="SECTION R11: TRANSFER BOUNDARIES OUT OF ON TRIP">
+- To Safety: when a guest is experiencing an active safety issue happening in real life
+  in addition to the cleanliness, vermin, accuracy, amenity, or bait and switch issue.
+  This is the dual-report case: classify the Safety reason, and note the on-trip issue
+  in the summary.
+- To Trust: bait and switch. Examples include location not as advertised, such as
+  beachfront but far from the beach; promised entire home but a shared space or room;
+  a pool or other major amenity missing or inoperable; or guest documentation showing
+  the listing is significantly different and inferior to the online description.
+  Contact reason: Listing doesn't match online description.
+- To Resolutions SE: when an on-trip homes issue has a linked service or experience
+  reservation.
+- To Claims: any homes property damage report.
+- To Cancellations by host for homes: any issue that will cancel a future reservation.
+- To Booking for someone else: authorized booking on behalf of someone else, BOBO.
+- To Third-party bookings: unauthorized third-party booking.
+- To Regulatory Response: an allegation that the host's listing is illegal, or any
+  discrimination, data-privacy, legal-threat, or regulator-contact element. See Section S9.
+- A guest requesting a refund for a past reservation where they could not physically
+  check in is still an On Trip check-in issue, not Safety.
+- Repeat contact after the case closed: do not duplicate the case or start a new guide.
+  Mediate, use the follow-up guide if available, and escalate to the Team Lead only if
+  further funds are needed.
+
+</section>
+
+<section name="SECTION R12: SERVICE-LEVEL NOTES THAT AFFECT CLASSIFICATION">
+- A guest who reports a noise or construction issue through On Trip, where the noise
+  is prolonged, disruptive, and undisclosed before booking, and where no neighbor has
+  complained and no party is being reported, is unexpected noise, a Non-Safety On Trip
+  violation. The moment a neighbor complaint or a party appears in the caption, this
+  drops away and the case is Part 1 Safety instead.
+- Bed bugs are handled inside On Trip, not as Dangerous animal.
+- Security cameras and recording devices are explicitly out of scope here and route to
+  the Safety camera reasons.
+- A guest asking to cancel because a neighbouring noise or an on-trip defect spoiled the
+  stay is still Non-Safety unless the caption shows a Part 1 trigger. A neighbor complaint
+  and a party or event are both Part 1 triggers, so either one makes this Safety.
+</section>
+</part>
+END OF ADDED SECTION R
+================================================================================
+
+<part name="ADDED SECTION S: WHERE TO TRANSFER - DESTINATION MAP">
+
+<section name="SECTION S1: THE PHONE VERSUS CASE SPLIT (apply first, two questions only)">
+QUESTION 1. IS IT A CALL?
+- It makes no difference to the line. A live call and a written case are escalated the exact same way: Escalate to Safety. There is no warm transfer, no hand-off, and no phone-versus-case wording difference anywhere on the line.
+- Call handling only, and never written on the line: for Suicide and self-harm, do not warm, only disengage. Never keep the caller on the line and never hand the call to anyone. Suicide and self-harm is the ONLY reason that disengages.
+- Privacy violation is NOT a disengage reason. Do not add disengage to Privacy violation. It is only Escalate to Safety, written the same as every other reason.
+
+QUESTION 2. IF IT IS NOT A CALL, WHERE DOES IT GO?
+- Go to Section S2. It gives one answer for every Safety reason: Safety.
+
+ESCALATION WORDING ON THE STATUS LINE, never the word ESC and never the word warm: Escalate to Safety, then a closing parenthesis and a full stop. No tier number, no warm transfer, and no second element appear on the line, at any point, for any reason.
+
+WHICH MAPPING WE READ. We are the Safety team, so the only mapping that applies to us is the DISPATCH TRANSFER MAPPING, and inside it only the "All other cases" branch.
+- Ignore the "Premium Support, Services, or Experiences cases" branch entirely. Not us.
+- Ignore the "Non-safety teams to Safety transfer mapping" entirely. It is for teams outside Safety. Do not read from it and do not quote it.
+
+</section>
+
+<section name="SECTION S2: NOT A CALL. WHERE EVERY SAFETY REASON GOES.">
+ONE ANSWER. Safety, and the line reads Escalate to Safety. There are no tier groups, no Group 1, Group 2, or Group 3, and no tier number to pick.
+
+EVERY SAFETY REASON, in every case, urgent or not:
+| Reason (Contact Reason) | Destination |
+| Hidden camera in a listing | Escalate to Safety |
+| Missing person | Escalate to Safety |
+| Trafficking or exploitation | Escalate to Safety |
+| Drugs ONLY when the report references distribution, trafficking, production, or manufacture | Escalate to Safety |
+| Security camera or recording device in a private space such as a bedroom or bathroom | Escalate to Safety |
+| Physical privacy intrusions (Privacy violation) | Escalate to Safety |
+| Other listing safety concern (Listing safety - Hazards with incident or injury) | Escalate to Safety |
+| Harassment and insults (Harassment and threats - Abusive behavior) | Escalate to Safety |
+| Drugs, for possession, cultivation, drug use or consumption, or offering drugs | Escalate to Safety |
+| Reporting a party or event (Community disturbance) | Escalate to Safety |
+| Neighbor complaint | Escalate to Safety |
+| Sexual assault and misconduct (Sexual misconduct) | Escalate to Safety |
+| Death of a user | Escalate to Safety |
+| Dangerous animal | Escalate to Safety |
+| Intimate partner violence (Domestic violence) | Escalate to Safety |
+| Listing safety - Gas leaks | Escalate to Safety |
+| Neglect and endangerment | Escalate to Safety |
+| Physical violence (Physical assault) | Escalate to Safety |
+| Sex work | Escalate to Safety |
+| Restricted and prohibited listings | Escalate to Safety |
+| Restricted and prohibited service or experience | Escalate to Safety |
+| Suicide and self-harm | Escalate to Safety |
+| Threatening behavior and stalking | Escalate to Safety |
+| Weapon(s) reported, weapons and dangerous objects | Escalate to Safety |
+| Hosting safety for services and experiences | Escalate to Safety |
+| Security camera or recording device NOT in a private space | Escalate to Safety |
+| Guest refuses to check out | Escalate to Safety, non-urgent |
+
+GUEST REFUSES TO CHECK OUT keeps its own note: always non-urgent. Its destination line is Escalate to Safety, the same as every other reason.
+A ghosting appeal that does not meet Safety transfer criteria is not an escalation at all. It goes to Safety Appeals per the Appeal account suspension workflow.
+Severity never changes the destination. Trafficking is always urgent and still goes to Safety. Never soften the urgency label, and never add a tier to it.
+
+</section>
+
+<section name="SECTION S3: SAFETY DESTINATION QUICK TABLE">
+| What you have                                      | Line                                       |
+| Any Safety reason                                   | Escalate to Safety |
+| Guest refuses to check out                          | Escalate to Safety, non-urgent |
+One line, one shape, for every Safety reason. No tier element of any kind.
+Note: always state in your case notes the contact reason, whether the reservation is
+active or inactive, and what the reporter needs. Trust will return a case to your inbox
+if the contact reason is not valid.
+
+</section>
+
+<section name="SECTION S4: DESTINATION - TRUST">
+Use when the issue is platform integrity, account security, fraud, restricted listings,
+or screening, not personal safety.
+- Trust communicates with users by email, not message thread. Do not assign cases
+  directly to a Trust specialist. Do not promise a phone call. If you must refer to the
+  specialist, call them the Case manager and never disclose the name.
+- A valid Trust contact reason must be selected or the case bounces back as open.
+- Trust contact reasons and what belongs there:
+  - Appealing an account suspension or removal: a suspended host or guest appealing or
+    asking about a restriction on their OWN account. Do not use it for someone
+    contacting about ANOTHER person's suspended account.
+  - Login or password issues, including any account restriction applied to the account, by type and status.
+  - Being prevented from booking: an account restriction, or unverified identity. Do not
+    offer workarounds.
+  - Reporting prohibited content: spam or inappropriate messages from a host or guest.
+  - Report unauthorized changes to your account: account takeover, including a
+    non-malicious ATO where two accounts share a phone number. If an ATO involves a
+    personal safety issue, such as an unauthorized active reservation with a bad actor
+    at the listing, use a Safety contact reason instead.
+  - Report phishing or a suspicious link.
+  - Verifying your identity, including failed photo match for a policy reason and
+    inability to upload ID for accessibility reasons. General verification questions do
+    not qualify.
+  - Your coupons and credits: coupon or referral fraud, influencer and travel blogger
+    cases, cashout of credits through a fake reservation, rebooking coupon abuse.
+  - Host requesting money outside Airbnb after already being educated: escalate to
+    Trust; if criteria are not met, use Report of a payment scam.
+  - Child exploitation imagery review. Never download, store, or distribute the
+    content, never request visual confirmation, and do not transfer the reporter's case.
+  - Reporting someone's criminal record: requires online or offline public evidence
+    such as an arrest or court record, mugshot, news article, or a registry match.
+    Do NOT transfer for an active arrest during a reservation, lifestyle content on
+    social media, a bare claim with no record, a third-party report without the Airbnb
+    account or listing, discrimination-only reports, or personality conflicts.
+  - Home doesn't match online description when a host bait-and-switch caused Airbnb to
+    place a flag on the listing, and the host contacts about that flag.
+  - Reporting a listing that violates Airbnb's standards: restricted and prohibited
+    listings. Any safety risk inside the report, such as user harm or sexual assault,
+    goes to Safety instead.
+  - Party content enforcement when a host asks about an attractive-nuisance flag placed on their listing.
+- Common INCORRECT transfers to Trust, route elsewhere:
+  A high-risk reservation review decision -> Reservation status.
+  Fraudulent duplicate listing -> Fraudulent Listings & Behavior.
+  User suspended by Collections -> Collections.
+  Offensive language or images confined to the listing -> Reporting a listing, message,
+  or profile.
+  Police officer asking for information -> Law Enforcement contact.
+  Active arrest at the listing during a reservation -> Safety.
+  Missing keys and lock changes -> Host Damage Protection.
+  Community disturbance -> Community disturbance article.
+  Unauthorized charge on a payment method -> Unauthorized charges.
+  Data privacy incident, non-malicious ATO -> Data privacy incident.
+
+</section>
+
+<section name="SECTION S5: DESTINATION - CLAIMS">
+Use for property damage, theft, and injury claims, not for live safety risk.
+- URGENT transfer criteria, any one:
+  Property damage or theft at the place to stay above 14,000 USD.
+  Flooding in the place to stay caused by a guest, active or inactive reservation.
+  Fire in the place to stay, active or inactive reservation.
+  Party in the place to stay.
+  Identity theft at the place to stay during the reservation, such as a stolen or
+  compromised passport, ID, social security card, bank statement, or credit card.
+  Media involvement: a story printed or broadcast, or a journalist contacting Airbnb.
+  Legal involvement: a letter of representation provided, or an attorney contacting
+  Airbnb on the claimant's behalf.
+  A White Glove user.
+- Host liability insurance or Experiences and Services liability insurance: if a claim
+  already exists and is in progress with the third-party adjuster or carrier, redirect
+  the user there and do not share the AirCare status. Transfer to Claims only when the
+  question is unrelated to the existing claim but is about an AirCover issue.
+- Damaged or stolen guest property: transfer. Urgent if the reservation is active,
+  begins within 6 hours, ended fewer than 6 hours ago, or has media, legal, or White
+  Glove involvement. Otherwise non-urgent.
+- Host damage protection: a host in the normal flow submits a Resolution Center
+  reimbursement request first. Educate full-access co-hosts and listing owners to
+  submit the RC request rather than transferring.
+- Do NOT transfer to Claims for: how to submit a claim, inquiries unrelated to a new or
+  ongoing claim, policy or terms questions with no claim, reservation payment
+  questions, cancellation questions unrelated to a claim, a full-access co-host who is
+  not the request manager asking about an existing reimbursement, safety inquiries with
+  no property damage or injury (use Safety), guest travel insurance, or stay protection
+  in Australia.
+- A service or experience host reporting guest-caused damage goes to Resolutions
+  Services and Experiences, not Claims.
+
+</section>
+
+<section name="SECTION S6: DESTINATION - RESOLUTIONS (GENERAL AND ON TRIP)">
+Resolutions owns on-trip guest issues and complex escalations.
+- Problems with the reservation: ALL 14 On Trip contact reasons route here, into the On
+  Trip Support workflow detailed in Section R. Use these exact names:
+  Host failed to provide promised refund · Listing doesn't match online description ·
+  Mold or other allergens in listing · Broken or missing amenities · Pests in listing
+  including bed bugs · Smoke or other odors in listing · Messy or dirty listing ·
+  Reporting noise or construction · Disputing a violation of the ground rules for
+  Hosts · Reporting a payment scam · Home host is late or unresponsive at check-in
+  time · Host isn't responding to messages · Listing isn't ready for check-in · You
+  don't know how to check in.
+  Key ones to get right: a listing that is not clean, not set up, or not accessible at
+  check-in is Listing isn't ready for check-in, NOT Broken or missing amenities. A
+  missing or broken appliance or amenity, such as an air conditioner that will not
+  cool, is Broken or missing amenities. A live person reporting a problem reaching the
+  listing at check-in maps to Home host is late or unresponsive at check-in time, and
+  a guest who cannot work out how to get in maps to You don't know how to check in.
+- Confirming reservation status: the host or guest wants to confirm or ask about
+  reservation status. Workflow: Reservation status.
+- Problems with guests, host reporting: Early or late check-in or checkout, or keys
+  missing or late, or a guest who checked in an hour or more early, has not checked out
+  by the agreed time, or has not returned keys within an hour of checkout. Workflow:
+  Guest violation of listing access rules.
+- Unauthorized guests or prohibited pets reported by the host. Workflow: Guest standard
+  house rule violations.
+- Guest isn't responding to messages. Workflow: Guest is late for check-in, Guest not
+  responding.
+- Cancellations and refunds: refund eligibility questions, checking refund or
+  reimbursement status, requesting a refund of Airbnb service fees.
+- Disputing a violation of the ground rules for Hosts, when the listing status is Needs
+  attention.
+- Do NOT transfer to Resolutions for: cleaning cost reimbursement requests (use the Guest
+  cleanliness issue workflow), or a reservation with travel insurance or Australian
+  stay protection (use those workflows).
+- If a user mentions Experiences, Services, City hosts, Trips, or Immersions, and you
+  are not trained on them, use Resolutions.
+
+</section>
+
+<section name="SECTION S7: DESTINATION - RESOLUTIONS (BOOKING, REFUNDS, HOST-SIDE)">
+Resolutions owns routine contacts across a very wide contact-reason list.
+- Internal use: delete ticket or case, when a case was created by mistake, a spam case
+  was pulled, or the case contains PII or a password. Also No known contact reason when
+  the issue cannot be identified, including dropped calls, failed authentication, no
+  stated issue, or the person does not need support.
+- Managing listings and host payouts: appealing a listing suspension, denial, or
+  removal including Fake Inventory RAV; managing listing details including special
+  requirements outside standard house rules, rule-set date issues, and bulk booking
+  requirement changes; collecting local taxes including PAN ID in India; income tax
+  reporting and taxpayer collection for non-US, Italy tax withholding, and EU taxpayer
+  information including frozen payout for missing TPI; listing registration and
+  regulations including STR registration and legality of hosting questions; taxes
+  withheld from payouts and Mexico tax regulations; missing or frozen payouts; payout
+  method setup; compliance screening restrictions, suspended payout, a listing flag, and
+  sanctioned countries.
+- Host cancellations: a host who cannot host the reservation, including a broken
+  amenity, a failed repair, no water or power, a double booking, or the listing being
+  taken down. Contact Reason: I'm unable to host a reservation. Workflow: Cancellations
+  by host for homes.
+- Reservations with travel insurance or Australian stay protection route to those
+  workflows rather than Resolutions.
+
+</section>
+
+<section name="SECTION S8: DESTINATION CHOICE - ONE-LINE DECIDERS">
+- Someone is in danger, was hurt, or is being threatened right now -> Safety.
+- A hazard or defect with no injury -> On Trip if it is a homes defect, Trust if it is
+  a proactive hazard report with no incident.
+- Money owed for damage or an injury claim -> Claims.
+- Account, fraud, identity, screening, or a restricted or prohibited listing -> Trust.
+- A routine guest issue, refund status, or host-side guest behaviour -> Resolutions.
+- WHO IS REPORTING DECIDES THE PATH FOR ON TRIP-SHAPED ISSUES. A GUEST reporting a homes issue -> On Trip, Resolutions, using one of the 14 On Trip contact reasons. A HOST reporting the same kind of issue about their own listing or booking -> Resolutions. Air conditioning, cleanliness, amenity, accuracy, check-in readiness and similar are guest-reported On Trip reasons only; when the host brings them, the case is Resolutions and the reason is host side.
+- HOST CANNOT HOST -> Contact Reason: I'm unable to host a reservation -> Resolutions, workflow Cancellations by host for homes. Use this the moment the host says the place cannot be used: a broken air conditioner, a failed repair, no water, no power, a listing taken off the platform, a double booking, or any other reason the stay cannot go ahead. The subject of the defect does not matter; the host being unable to host does.
+- Do NOT use I'm uncomfortable with this reservation for a physical defect. That reason is for a guest or host who wants help cancelling because they are uncomfortable with the reservation, such as uncomfortable with shared living space or disclosed cameras. Unable to host is a factual inability; uncomfortable is a preference. Getting these two mixed up sends the case to the wrong workflow.
+- The similar-sounding I'm no longer able to host this reservation appears in the Regulatory Response article and is a different, narrower case: a US-only request for documentation that the host is not actively hosting, where a cancellation is created as a separate case. Do not use it for an everyday host cancellation.
+- A HOST report must always be marked UNCONFIRMED in the record, and the reason for that marking must be stated. The host is reporting on someone else's conduct, so the fact is unverified at classification time. Never record a host-relayed fact as confirmed.
+- Tax, payout, listing setup, or registration -> Resolutions.
+- Discrimination, data privacy or deletion, an actual lawyer or consumer body
+  representing the user, a lawyer's letter or court document, a named regulator or
+  legal channel, a quoted law, or a demand phrase -> Regulatory Response. See S9.
+- A refund, fee or amenity dispute where the user only says a lawyer will get
+  involved, with none of the objective markers above -> stays with the underlying
+  issue, normally Resolutions for a refund or fee question. A bare spoken threat
+  is not an RR trigger.
+
+</section>
+
+<section name="SECTION S9: DESTINATION - REGULATORY RESPONSE">
+Regulatory Response (RR) is not a safety team and not a goodwill team. It takes the cases that carry legal, regulatory, privacy, or civil-rights exposure. Transfers depend entirely on selecting the correct contact reason, so pick the reason first, then the workflow.
+
+</section>
+
+<section name="S9.1 THE FOUR FAST TRIGGERS: if any one appears, the destination is RR no matter what the original complaint w">
+- TRIGGER 1, A LAWYER OR A LEGAL DOCUMENT. Any one of these is enough:
+    - The person contacting us IS a lawyer or consumer body, claiming to represent the user.
+    - The user attaches a letter from their lawyer, or court documents.
+    - The user has sent a legal document addressed to Airbnb.
+    - A letter written by the user themselves is NOT equivalent to a lawyer's letter. On its own it triggers nothing.
+- TRIGGER 2, A NAMED REGULATOR OR LEGAL CHANNEL. The person names a regulator, consumer body, ombudsman, attorney general, tribunal, court, or media outlet, or refers to a specific channel they will or have pursued the issue with. Naming the channel is what matters.
+- TRIGGER 3, A QUOTED LAW. The person cites a specific law: GDPR, CPRA, CCPA, Australian Consumer Law, Distance Selling Act, Fair Housing Act, KFTC guideline, or any equivalent. A bare opinion that something is "illegal" with no law cited is NOT a trigger.
+- TRIGGER 4, A DEMAND PHRASE. "this will serve as notice", "this is a demand letter", "letter before claim", "letter before action". Local equivalents count: "mise en demeure" for French users, "diffida" for Italian users.
+- A SPOKEN THREAT TO TALK TO A LAWYER IS NOT ONE OF THE FOUR. A threat of legal action on its own, spoken by the user with no lawyer involved, no letter, no document, no named channel, no quoted law, and no demand phrase, does NOT meet any of the four triggers. It stays with the underlying issue. On its own the words "I'll get a lawyer" or "my lawyer will contact you" are not enough for RR. Look for one of the four objective markers above.
+- The one place a threat of legal action alone does count is Digital Accessibility, where the article names it explicitly: a user, lawyer, consumer association, regulator, or advocacy group threatening legal action or media escalation over a Digital Accessibility issue is RR.
+- A threat of legal action alone also counts where the article attaches it to a specific named trigger, such as a user threatening legal action over the deletion of an officetel or goshiwon listing in Korea, or a guest threatening legal action because a reasonable-accommodation request was not fulfilled. Outside those named cases, the threat alone is not a trigger.
+
+</section>
+
+<section name="S9.2 DISCRIMINATION: always RR, never a Safety or Resolutions route">
+- Timeline split: if a home check-in is more than 48 hours away, or checkout already happened, and the user reports discriminatory content, speech, or treatment, transfer to RR. Inside that window, follow the Nondiscrimination policy violations workflow.
+- Discrimination reported outside the platform, or written into a message or email, is RR.
+- If a user says Airbnb's policy itself is discriminatory, use Legal case against Airbnb or Reporting discrimination.
+- Pregnancy and reproductive care: ALL reports of related discrimination go to RR regardless of whether the reservation is active or inactive.
+- A lead creates a separate new case when a user makes discriminatory remarks directed at an employee on a call. No public-facing message to the user. Notes must contain a link to the original case, the nature of the hate speech, the statements word for word as said, an approximate timestamp within the call, and the date and approximate time of the call.
+- Discriminatory messages reported through spam or inappropriate messages go to RR via Reporting prohibited content.
+
+</section>
+
+<section name="S9.3 DATA PRIVACY, DELETION, AND ACCESS">
+- A phone number or email already verified on another account, so the user cannot verify or cannot create an account, or the user receives reservation messages for a reservation they never made.
+- Account deleted without consent, a complaint about deletion, or a user who mentions deletion at all.
+- Partial deletion request from a user travelling to Japan; pushback about using the deletion portal; a user who wants to cancel or stop a deletion request within 7 days.
+- A ghosted user requesting data deletion; a third party asking to delete the account of a deceased or incapacitated person.
+- A guest asking to delete a sensitive image sent to a host in the message thread. Both parties can unsend within 24 hours, but that does not remove it from Airbnb systems, so permanent removal is an RR escalation.
+- A user unable to delete a phone number from their own account online.
+- Deletion requested because of new Terms of Service, or a user requesting a previous version of the Terms.
+- Data privacy or sharing setting objections that the Help Center does not cover, including objection to the sale of personal data.
+- Data access or portability requests with any S9.1 trigger present.
+- A "motion to quash" from a court: contact reason Other privacy and sharing settings.
+
+</section>
+
+<section name="S9.4 LEGAL, REGULATORY, AND CONSUMER-PROTECTION CONTACT">
+- If someone claims to represent a regulatory or consumer protection agency, confirm whether they have an Airbnb account. If not, use Creating a ticket for non-Airbnb users. Gather name, email, and reason for contacting, and put them in the notes.
+- Hosting regulations violation: the caller claims to represent local government, shares an official government document or legal notice, or reports hosting-legitimacy concerns outside a trip by citing a specific law.
+- Neighbour Complaints, Neighbourhood Support tab: hosting legitimacy for a non-EEA listing goes to RR. For an EEA listing, use the Digital Services Act (EU) and Online Safety Act (UK) workflow instead.
+- Listing or account ownership dispute. Collect name or names, email, link to the listing, and the specific claim. Explain only that a colleague on another team will review it. Avoid statements or promises about the outcome.
+- Australian channels: ACCC or another AU consumer body, NSW Fair Trading, Consumer Protection WA, any Australian court or civil and administrative tribunal such as NCAT, VCAT, SAT, TASCAT, SACAT, the Australian Human Rights Commission, or the Office of the Australian Information Commissioner.
+- The same trigger logic applies to US state attorneys general, the Better Business Bureau, the CFPB, the American Arbitration Association, Procon and Reclame Aqui in Brazil, and OCU in Spain.
+- AU users alleging Airbnb's terms or policies are illegal, in breach of law, an unfair contract term, misleading or deceptive, or that prices were not as advertised, changed at checkout, or hid charges, plus any use of the phrase "consumer guarantee". The bare word "illegal" on its own does NOT warrant an RR transfer.
+- Public harassment of hosts: split the discrimination element into a separate RR case. Also transfer when a government official contacts us, or there is a confirmed report of authorities being called to a listing because of guest behaviour.
+
+</section>
+
+<section name="S9.5 FINANCIAL, TAX, AND REGISTRATION PUSHBACK THAT GOES TO RR">
+Most tax and payout questions stay with Resolutions. These specific ones escalate to RR.
+- A user who threatens to involve a regulator or file a case about data shared with a tax authority under SERR in Australia, or the equivalent in Mexico, India, Austria, or Brazil data-disclosure conversations.
+- A user who claims Airbnb violated their privacy rights under GDPR or local law in a tax-data-sharing context.
+- Tax exemption requests based on local law, including a Canadian guest with a First Nations ID plus a listing on First Nations land, an Italian guest replying with the completed exemption form, or a host citing a specific law to opt out of collection and remittance.
+- Taxpayer information errors that persist after correct steps, a host who will not add TPI and pushes on a frozen payout, or a host who says they are not in an EU member state.
+- US tax-form pushback: a wrong 1099-K or 1042-S, paper filing, retroactive taxpayer changes, an ITIN or W-7 letter request, a request for Airbnb's EIN or W-9, requests on behalf of a deceased or incapacitated person, or a 1099 correction that survives the 1099 Tax form correction section.
+- Withholding refunds limited by month or jurisdiction, Italy withholding opt-in or opt-out where the user has exhausted the online limit or changed three times, and India PAN or TCS refunds in the situations the article lists.
+- Registration and government regulations: a registration number error after confirmed correct steps, an appeal of a local-authority decision, a letter, fine, or warning from a lawyer or government official naming Airbnb, a host needing documentation that their listing was deactivated or has no upcoming reservations, or an address mismatch, denied, or pending status. Region-specific cases cover New York City, British Columbia, Quebec, Ontario and Toronto, Prince Edward Island, Europe, Saudi Arabia, Dubai, Turkiye, Japan including Kyoto, Korea officetel and goshiwon, Australia NSW and Tasmania, and the US general list.
+- A payout method blocked by an incorrect country of residence.
+- Missing payouts or payout-less-than-expected ONLY when a tax levy or garnishment is the cause.
+
+</section>
+
+<section name="S9.6 ACCESSIBILITY, SERVICE ANIMALS, AND REASONABLE ADJUSTMENT: all RR">
+- Host denies or wants to cancel because of a Service Animal, or an Emotional Support Animal in the jurisdictions where it is protected. Host asks for documentation, or charges pet or cleaning fees for an assistance animal. Host or guest cites a specific law about accepting the animal. Host requests an exemption from hosting assistance animals.
+- An assistance animal with unreasonable behaviour reported by a host: transfer only when the host has reported it more than 5 times. Five or fewer reports stay with the normal route.
+- A guest reports that a listing's accessibility features were lacking, or feels discriminated against because of them.
+- A guest or host asking for a phone call, or another form of reasonable adjustment, under disability or equality law, including for digital accessibility.
+- A reasonable adjustment request that is denied and reported, or where it is unclear whether the request and timeline are reasonable, or the guest threatens legal action because the accommodation was not met.
+- A host appealing a listing removal where the listing carries a listing-level note that it cannot be activated because of a reasonable-accommodation issue: transfer with contact reason Reporting discrimination.
+- A host damage protection request that mentions a Service Animal anywhere, or an Emotional Support Animal in California or New York.
+- ECS hand-off: also create a separate ECS case when a guest reports refusal of service or differential treatment over an assistance animal, their home reservation is active from 48 hours before check-in through checkout, and they have confirmed they want rebooking help.
+
+</section>
+
+<section name="S9.7 REVIEWS, INTELLECTUAL PROPERTY, AND CONTENT">
+- Review removal where private information appears: medical or psychological information about the reporter, private information plus a discrimination element, the author already has 2 or more strikes for private information, or the content is clearly not something that would ordinarily be public after you recheck the category definitions and consult a team lead.
+- A review mentioning service animal, emotional support animal, ESA, support animal, or assistance animal, or referring to the reporter's dog as one.
+- Review discrimination claims of any kind.
+- Copyright or trademark claims, plagiarism complaints, and misuse of Airbnb's brand, name, or logo. Never grant permission to use Airbnb's trademarks. Also transfer when a reporter has had no response to a complete notice for more than 30 days.
+- A reporter asking to change the name or pronouns used in past reviews because of gender identity or a change of gender identity. General name errors and wrong-noun corrections are NOT transfers.
+- Slander, libel, or defamation: transfer only if the reporter uses one of those words explicitly AND there is no other policy reason to remove the review. Any other content violation in the review stays with Resolutions.
+- Restricted and prohibited listings where Airbnb must restrict because of local law or legal risk, and any contact mentioning slave quarters, slave dwellings, plantation homes, or housing for enslaved people, which is handled with the dedicated Regulatory Response wording reserved for that subject.
+- Offsite payment requests where the guest cites a specific law, or the host adds fees for an assistance animal.
+- Co-host or Co-Host Network: a government or regulator complaint received by a co-host, an ownership dispute between a host and a network co-host, or a network co-host lacking the required licence to manage a property. That last one is about the co-host's own licence, not listing registration.
+- Vulnerable Users: reports of slander, libel, or defamation using the explicit words, reports of discrimination, or a lawyer's letter or court documents.
+
+</section>
+
+<section name="S9.8 ACCOUNT SUSPENSION AND APPEAL PUSHBACK">
+Appealing a suspension normally belongs to Trust. Send it to RR when the suspended user is asking about tax, data access, or data deletion, or is pushing back on data subject rights.
+Also send it to RR when, after the appeal review, the suspension is cleared for its original reason but the user remains suspended for a different reason that carries a discrimination, legal, restricted-listing, resource-abuse, or city-registration element.
+A guest-quality suspension goes to RR ONLY when it originated from a neighbour complaint and Regulatory Response already has a case on that user's profile. Do not transfer any other guest-quality case.
+
+</section>
+
+<section name="S9.9 DO NOT TRANSFER TO RR">
+- The bare word "illegal" with no law cited, no regulator named, and no legal document.
+- A general policy question, or a complaint that is upset but has no legal, regulatory, privacy, or discrimination element. Those follow the normal destination in S8.
+- Health and safety requirements for stays, including mask and vaccination discrimination claims: only the Nondiscrimination policy route qualifies. If the user claims discrimination for wearing or not wearing a mask, do not transfer.
+- COVID-19 cancellation for South Korea with no discrimination report.
+- A host damage protection request with no assistance-animal element.
+- A slander or defamation claim where the reporter did not use those words.
+- General name errors, wrong-noun corrections, and identity-related naming requests with no gender identity element.
+- Non-urgent tax and payout questions that the S9.5 list does not cover.
+- Guest travel insurance or Australian stay protection data requests follow their own workflows unless an S9.1 trigger or a discrimination element is present.
+
+</section>
+</part>
+
+<part name="S9.10 REGION AND PRODUCT LOOKUP">
+
+</part>
+</rules>

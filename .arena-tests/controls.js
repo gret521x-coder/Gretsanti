@@ -339,6 +339,44 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(d.querySelectorAll('.touch-controls').length, 0, 'no button pad anywhere');
   });
 
+  t('the boards fill a 490x500 window and follow a resize', () => {
+    const row = d.getElementById('tableRow');
+    const rival = d.getElementById('rivalCol');
+    const meter = d.querySelector('.power-wrap');
+    const ih = w.innerHeight;
+    Object.defineProperty(row, 'clientWidth', { value: 352, configurable: true });
+    Object.defineProperty(row, 'getBoundingClientRect', { value: () => ({ top: 108, bottom: 999 }), configurable: true });
+    Object.defineProperty(meter, 'offsetHeight', { value: 30, configurable: true });
+    w.innerHeight = 500;
+    ev('resizeBoard()');
+    eq(d.getElementById('playerBoardWrapper').style.width, '175px', 'my board takes the room left');
+    eq(rival.style.width, '127px', 'the rival board takes its share');
+    delete row.clientWidth;
+    delete row.getBoundingClientRect;
+    delete meter.offsetHeight;
+    w.innerHeight = ih;
+    ev('resizeBoard()');
+    eq(d.getElementById('playerBoardWrapper').style.width !== '', true, 'and it re-sizes clean in the normal state');
+  });
+
+  t('a fight stands the lobby chrome down, an idle lobby brings it back', () => {
+    roomReady();
+    ev('keySchemeChoice = keySchemeChoice || "arrows"');
+    ev('beginBattle({ players: [myId, "P9"], mode: "1v1", battleId: "D4" })');
+    eq(d.body.classList.contains('fighting'), true, 'the fight class is on');
+    eq(w.getComputedStyle(d.querySelector('.settings-bar')).display, 'none', 'settings stand down');
+    eq(w.getComputedStyle(d.querySelector('.move-bar')).display, 'none', 'glide stands down');
+    eq(w.getComputedStyle(d.querySelector('.play-bar')).display, 'none', 'the mode row stands down');
+    eq(w.getComputedStyle(d.querySelector('footer')).display, 'none', 'the key help stands down');
+    ev('closeLobby()');
+    eq(d.body.classList.contains('fighting'), true, 'peeking at the lobby mid-fight keeps it down');
+    ev('gameRunning = false');
+    ev('closeLobby()');
+    eq(d.body.classList.contains('fighting'), false, 'an idle lobby brings the chrome back');
+    eq(w.getComputedStyle(d.querySelector('.settings-bar')).display, 'flex', 'settings are back');
+    eq(w.getComputedStyle(d.querySelector('.play-bar')).display, 'grid', 'the mode row is back');
+  });
+
   t('the page never threw on the way through', () => {
     eq(errs.filter(e => !/not implemented/i.test(e)), [], errs.join(' | '));
   });

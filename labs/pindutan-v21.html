@@ -585,7 +585,7 @@
     .power-meter {
       position: relative;
       flex: 1;
-      height: 26px;
+      height: 20px;
       border-radius: 9px;
       background: #0a0f18;
       border: 1px solid var(--line);
@@ -681,7 +681,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 6px 10px;
+      padding: 4px 8px;
       border-radius: 12px;
       background: linear-gradient(165deg, #131a28, #0b101a);
       border: 1px solid var(--line);
@@ -707,18 +707,25 @@
       text-shadow: 0 0 8px rgba(255, 176, 32, 0.5);
     }
 
+    /* while a fight runs only the fight matters: the lobby chrome stands down */
+    body.fighting h1,
+    body.fighting .play-bar,
+    body.fighting .settings-bar,
+    body.fighting .move-bar,
+    body.fighting footer { display: none; }
+
     /* the fight is a player POV: Hold with the stats rail on the left, the board
        in the middle, the tall Next queue on its right, the rival beyond that —
        one shape at every window size, no phone layout */
     .battle-stage {
       width: 100%;
       display: grid;
-      grid-template-columns: minmax(92px, 118px) minmax(0, 1fr) minmax(58px, 74px);
+      grid-template-columns: minmax(62px, 76px) minmax(0, 1fr) minmax(46px, 58px);
       grid-template-rows: auto auto;
       grid-template-areas:
         "hold board next"
         "stats board next";
-      gap: 6px 10px;
+      gap: 5px 8px;
       align-items: start;
     }
     .battle-stage .pods { display: contents; }
@@ -726,14 +733,14 @@
       flex-direction: column;
       align-items: stretch;
       text-align: center;
-      gap: 5px;
-      padding: 7px;
+      gap: 3px;
+      padding: 5px;
       margin: 0;
     }
     .battle-stage #playerLeftStats { grid-area: hold; }
     .battle-stage #playerRightStats { grid-area: next; }
     .battle-stage .pods .pod h3 { writing-mode: horizontal-tb; transform: none; }
-    .battle-stage #holdCanvas { width: 100%; max-width: 76px; height: auto; margin: 0 auto; }
+    .battle-stage #holdCanvas { width: 100%; max-width: 54px; height: auto; margin: 0 auto; }
     .battle-stage #nextCanvas { width: 100%; height: auto; }
     .battle-stage .hud-strip {
       grid-area: stats;
@@ -750,10 +757,10 @@
       flex: none;
       min-width: 0;
       width: auto;
-      padding: 3px 8px;
+      padding: 2px 7px;
     }
-    .battle-stage .hud-strip .chip h3 { font-size: 0.5rem; letter-spacing: 0.1em; }
-    .battle-stage .hud-strip .chip .val { font-size: 0.8rem; }
+    .battle-stage .hud-strip .chip h3 { font-size: 0.44rem; letter-spacing: 0.1em; }
+    .battle-stage .hud-strip .chip .val { font-size: 0.68rem; }
     .battle-stage .table-row { grid-area: board; position: relative; }
 
     /* neon frames: cyan for your well, magenta for theirs */
@@ -1927,9 +1934,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v53</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v54</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v53 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v54 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <button id="keysPickBtn" class="build-line games" title="Pick your keys again">⌨ Keys</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
@@ -2277,7 +2284,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v53";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v54";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -3230,16 +3237,32 @@
     /* ---------- responsive canvas ---------- */
     function resizeBoard() {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      /* the board must fit the screen: it is half again as tall as it is wide,
-         so the width gives way when the window cannot hold the height — a PC
-         at 100% zoom sees the whole fight at once, no scrolling */
+      /* the boards own the window: my board and the rival's take all the room
+         the rails leave, capped by the height the fight actually has — a
+         490x500 window still shows two big boards, and resizing the browser
+         follows along */
+      const row = document.getElementById("tableRow");
+      const rival = document.getElementById("rivalCol");
       let availH = window.innerHeight || 640;
       try {
-        const top = boardWrapper.getBoundingClientRect().top;
-        availH = Math.max(280, availH - top - 74);
+        availH -= row.getBoundingClientRect().top;
+        const meter = document.querySelector(".power-wrap");
+        if (meter) availH -= meter.offsetHeight || 30;
+        availH -= 12;
       } catch (e) { }
-      try { boardWrapper.style.maxWidth = Math.floor(availH / 2) + "px"; } catch (e) { }
-      const w = Math.max(120, Math.min(boardWrapper.clientWidth, Math.floor(availH / 2)));
+      availH = Math.max(260, availH);
+      let colW = 0;
+      try { colW = row.clientWidth || 0; } catch (e) { }
+      if (row.classList.contains("rival-wide")) {
+        colW = 0;   /* spectating: the opponents grid owns the row */
+        if (rival) rival.style.width = "";
+      } else if (colW > 0 && rival) {
+        const rivalW = Math.round(Math.min(132, Math.max(84, colW * 0.36)));
+        rival.style.width = rivalW + "px";
+        colW -= rivalW + 8;
+      }
+      const w = Math.max(120, Math.min(colW || 300, Math.floor(availH / 2)));
+      boardWrapper.style.width = w + "px";
       const h = w * 2;
       mainCanvas.width = Math.round(w * dpr);
       mainCanvas.height = Math.round(h * dpr);
@@ -5296,6 +5319,8 @@
       if (data.battleId && battleId === data.battleId && gameRunning && !battleOver) return;   /* already on this board */
       const ids = data.players || [];
       if (!ids.includes(myId)) return;
+      document.body.classList.add("fighting");   /* the lobby chrome stands down */
+      resizeBoard();                             /* the boards take the room left */
       battleReported = false;
       battlePlayers = {};
       battleNames = {};
@@ -6012,7 +6037,8 @@
           "The <b>invitee picks keys too</b>: tapping JOIN pops the same picker before the join goes out, and nobody reaches the board without keys — once the last player picks, both sides land on the battle at once.",
           "Two fixes from the floor: the crown <b>survives a reload</b> of the same tab (K and I work again without re-proving the mark, and the K / I keys themselves now toggle the pilot), and a 1v1 <b>starts the instant the join lands</b> — no more waiting on a phone that is face-down on the table.",
           "Played on a PC now: the on-screen button pad is <b>gone</b> — the keyboard and the top bar carry hold, pause and leaving, the board always fits the screen at 100% zoom with nothing to scroll, and the mode row and chips run smaller.",
-          "The fight screen is a proper <b>player POV</b>: Hold sits top-left with the stats running down a slim rail under it, the <b>Next queue stands tall</b> on the right of your board, the rival keeps the far right — and the fat stat blocks that used to sit above the playfield are gone. One layout at every window size; nothing looks like a phone app anymore."
+          "The fight screen is a proper <b>player POV</b>: Hold sits top-left with the stats running down a slim rail under it, the <b>Next queue stands tall</b> on the right of your board, the rival keeps the far right — and the fat stat blocks that used to sit above the playfield are gone. One layout at every window size; nothing looks like a phone app anymore.",
+          "The boards run the show: my board and the rival's <b>fill the window</b> — resize the browser and they follow, staying big all the way down to a 490×500 window. While a fight runs the lobby chrome (the big title, the mode row, settings, glide, the key help) <b>stands down</b>, the rails go slim, and only the boards, the fight bar and the charge meter stay."
         ]
       },
       {
@@ -6152,6 +6178,10 @@
     }
 
     function closeLobby() {
+      if (!gameRunning) {
+        document.body.classList.remove("fighting");   /* idle lobby: chrome back up */
+        resizeBoard();
+      }
       mrLobbyOpen = false;
       mrOpen = false;
       mrSync();

@@ -904,7 +904,7 @@
 
     /* v48 — the keys picker: two clickable options, keycaps drawn in CSS */
     #keysModal {
-      display: none; position: fixed; inset: 0; z-index: 60;
+      display: none; position: fixed; inset: 0; z-index: 96;
       background: rgba(3, 6, 12, 0.72);
       align-items: center; justify-content: center; padding: 14px;
     }
@@ -1935,10 +1935,11 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v48</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v49</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v48 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v49 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
+            <button id="keysPickBtn" class="build-line games" title="Pick your keys again">⌨ Keys</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
           <div id="creatorLine" style="font-size:0.5rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--mut);margin-top:3px;">created by KDL</div>
@@ -2295,7 +2296,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v48";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v49";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -5996,7 +5997,8 @@
       {
         day: "Dec 17", items: [
           "Watching a battle got a <b>real live view</b>: in a 1v1 the two wells sit side by side like the fight itself, and a group packs every board inside the view, sized to fit — no more stretched blobs, no scrolling. The stray “Waiting for players” line no longer hangs over a live game.",
-          "Before you challenge anyone, the game asks once: <b>arrow keys or WASD</b>. It keeps your pick until the next login, and <b>Space</b>, <b>E / T</b> and <b>P</b> stay the same in both."
+          "Before you challenge anyone, the game asks once: <b>arrow keys or WASD</b>. It keeps your pick until the next login, and <b>Space</b>, <b>E / T</b> and <b>P</b> stay the same in both.",
+          "Fix: the picker was opening <b>underneath the lobby</b> — invisible, holding your challenge back. It sits on top now, and a ⌨ Keys button beside ☰ Games opens it any time."
         ]
       },
       {
@@ -8757,10 +8759,12 @@
     } catch (e) { /* private mode */ }
     let keysPending = null;
 
-    function keysAsk(then) {
-      if (keySchemeChoice) { then(); return; }
+    function keysAsk(then, force) {
+      if (!force && keySchemeChoice) { then(); return; }
       keysPending = then;
-      document.getElementById("keysModal").style.display = "flex";
+      const modal = document.getElementById("keysModal");
+      if (!modal) { keysPending = null; then(); return; }   /* a missing picker never eats the challenge */
+      modal.style.display = "flex";
     }
 
     function keysPick(scheme) {
@@ -8771,12 +8775,17 @@
       if (fn) fn();
     }
 
-    document.getElementById("keysArrows").addEventListener("click", () => keysPick("arrows"));
-    document.getElementById("keysWasd").addEventListener("click", () => keysPick("wasd"));
-    document.getElementById("keysCancel").addEventListener("click", () => {
+    const keysOptA = document.getElementById("keysArrows");
+    const keysOptW = document.getElementById("keysWasd");
+    const keysOptX = document.getElementById("keysCancel");
+    if (keysOptA) keysOptA.addEventListener("click", () => keysPick("arrows"));
+    if (keysOptW) keysOptW.addEventListener("click", () => keysPick("wasd"));
+    if (keysOptX) keysOptX.addEventListener("click", () => {
       document.getElementById("keysModal").style.display = "none";
       keysPending = null;
     });
+    const keysBtn = document.getElementById("keysPickBtn");
+    if (keysBtn) keysBtn.addEventListener("click", () => keysAsk(() => { }, true));
 
     document.addEventListener("keydown", e => {
       if (lockScreen.style.display !== "none") return;

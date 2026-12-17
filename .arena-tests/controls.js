@@ -194,6 +194,32 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(ev('keySchemeChoice'), null, 'and so is the picked one');
   });
 
+  t('the picker sits ABOVE the lobby sheet, not underneath it', () => {
+    const modalZ = Number(w.getComputedStyle(d.getElementById('keysModal')).zIndex);
+    const lobbyZ = Number(w.getComputedStyle(d.getElementById('lobbySheet')).zIndex);
+    ok(modalZ > lobbyZ, 'picker z ' + modalZ + ' must beat the lobby sheet z ' + lobbyZ);
+  });
+
+  t('the keys button in the lobby re-opens the picker even after a pick was saved', () => {
+    ev('localStorage.setItem("pindutan_keyscheme", "arrows"); keySchemeChoice = "arrows";');
+    d.getElementById('keysPickBtn').click();
+    eq(d.getElementById('keysModal').style.display, 'flex', 'forced open');
+    d.getElementById('keysWasd').click();
+    eq(stored(), 'wasd', 'and the new pick took over');
+    eq(ev('keySchemeChoice'), 'wasd', 'in memory too');
+    roomReady();
+    ev('challenge("P9")');
+    eq(d.getElementById('keysModal').style.display, 'none', 'and challenges stop asking again');
+  });
+
+  t('a broken picker never eats the invite', () => {
+    freshScheme(); roomReady();
+    d.getElementById('keysModal').remove();
+    ev('challenge("P9")');
+    eq(sent().filter(i => i.kind === 'duel').length, 1, 'the invite went out without the picker');
+    d.getElementById('keysModal') || ev('document.body.insertAdjacentHTML("beforeend", "<div id=keysModal style=display:none></div>")');
+  });
+
   t('the page never threw on the way through', () => {
     eq(errs.filter(e => !/not implemented/i.test(e)), [], errs.join(' | '));
   });

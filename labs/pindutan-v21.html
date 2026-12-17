@@ -707,42 +707,53 @@
       text-shadow: 0 0 8px rgba(255, 176, 32, 0.5);
     }
 
-    /* stats stand on the left like a card, the boards take the middle */
+    /* the fight is a player POV: Hold with the stats rail on the left, the board
+       in the middle, the tall Next queue on its right, the rival beyond that —
+       one shape at every window size, no phone layout */
     .battle-stage {
       width: 100%;
       display: grid;
-      grid-template-columns: minmax(104px, 148px) minmax(0, 1fr);
-      grid-template-areas: "stats board" "pods board";
-      gap: 8px 10px;
+      grid-template-columns: minmax(92px, 118px) minmax(0, 1fr) minmax(58px, 74px);
+      grid-template-rows: auto auto;
+      grid-template-areas:
+        "hold board next"
+        "stats board next";
+      gap: 6px 10px;
       align-items: start;
     }
-    .battle-stage .hud-strip {
-      grid-area: stats;
-      width: auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
-      overflow: visible;
-    }
-    .battle-stage .hud-strip .chip { min-width: 0; width: auto; padding: 4px 5px; }
-    .battle-stage .hud-strip .chip:last-child { grid-column: 1 / -1; }
-    .battle-stage .hud-strip .chip h3 { font-size: 0.46rem; letter-spacing: 0.1em; }
-    .battle-stage .hud-strip .chip .val { font-size: 0.78rem; }
-    .battle-stage .pods {
-      grid-area: pods;
-      width: auto;
-      flex-direction: column;
-    }
+    .battle-stage .pods { display: contents; }
     .battle-stage .pods .pod {
       flex-direction: column;
       align-items: stretch;
       text-align: center;
       gap: 5px;
       padding: 7px;
+      margin: 0;
     }
+    .battle-stage #playerLeftStats { grid-area: hold; }
+    .battle-stage #playerRightStats { grid-area: next; }
     .battle-stage .pods .pod h3 { writing-mode: horizontal-tb; transform: none; }
     .battle-stage #holdCanvas { width: 100%; max-width: 76px; height: auto; margin: 0 auto; }
     .battle-stage #nextCanvas { width: 100%; height: auto; }
+    .battle-stage .hud-strip {
+      grid-area: stats;
+      width: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow: visible;
+    }
+    .battle-stage .hud-strip .chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex: none;
+      min-width: 0;
+      width: auto;
+      padding: 3px 8px;
+    }
+    .battle-stage .hud-strip .chip h3 { font-size: 0.5rem; letter-spacing: 0.1em; }
+    .battle-stage .hud-strip .chip .val { font-size: 0.8rem; }
     .battle-stage .table-row { grid-area: board; position: relative; }
 
     /* neon frames: cyan for your well, magenta for theirs */
@@ -768,20 +779,6 @@
       letter-spacing: 0.16em;
     }
     .touch-controls button.abandonb small { color: rgba(255, 255, 255, 0.85); }
-
-    /* a phone keeps the cards in one column; the board takes the width */
-    @media (max-width: 560px) {
-      .battle-stage {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "stats" "board" "pods";
-      }
-      .battle-stage .pods { flex-direction: row; }
-      .battle-stage .pods .pod { flex-direction: row; align-items: center; text-align: left; gap: 8px; }
-      .battle-stage .pods .pod h3 { writing-mode: vertical-rl; transform: rotate(180deg); }
-      .battle-stage #holdCanvas { width: 48px; height: 48px; }
-      .battle-stage #nextCanvas { width: 150px; height: 50px; }
-      .bt-nick { max-width: 22vw; }
-    }
 
     footer {
       padding: 10px 14px 16px;
@@ -1930,9 +1927,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v52</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v53</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v52 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v53 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <button id="keysPickBtn" class="build-line games" title="Pick your keys again">⌨ Keys</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
@@ -2191,7 +2188,7 @@
       </div>
       <div class="pod" id="playerRightStats">
         <h3>Next</h3>
-        <canvas id="nextCanvas" width="288" height="96"></canvas>
+        <canvas id="nextCanvas" width="96" height="288"></canvas>
       </div>
     </div>
 
@@ -2280,7 +2277,7 @@
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v52";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v53";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -3210,15 +3207,15 @@
       const w = nextCtx.canvas.width;
       const h = nextCtx.canvas.height;
       nextCtx.clearRect(0, 0, w, h);
-      const slot = w / MAX_QUEUE;
+      const slot = h / MAX_QUEUE;   /* the queue is a vertical column now */
       const order = queue.slice(0, MAX_QUEUE);
       if (current && order.length < MAX_QUEUE) order.unshift(current.type);
       order.slice(0, MAX_QUEUE).forEach((type, i) => {
         const mat = SHAPES[type];
         const cells = mat.length;
-        const size = Math.min((slot - 10) / cells, (h - 10) / cells);
-        const offX = i * slot + (slot - cells * size) / 2;
-        const offY = (h - cells * size) / 2;
+        const size = Math.min((slot - 10) / cells, (w - 10) / cells);
+        const offX = (w - cells * size) / 2;
+        const offY = i * slot + (slot - cells * size) / 2;
         nextCtx.save();
         if (i > 0) nextCtx.globalAlpha = 0.62;
         for (let r = 0; r < cells; r++) {
@@ -6014,7 +6011,8 @@
           "Fix: the picker was opening <b>underneath the lobby</b> — invisible, holding your challenge back. It sits on top now, and a ⌨ Keys button beside ☰ Games opens it any time.",
           "The <b>invitee picks keys too</b>: tapping JOIN pops the same picker before the join goes out, and nobody reaches the board without keys — once the last player picks, both sides land on the battle at once.",
           "Two fixes from the floor: the crown <b>survives a reload</b> of the same tab (K and I work again without re-proving the mark, and the K / I keys themselves now toggle the pilot), and a 1v1 <b>starts the instant the join lands</b> — no more waiting on a phone that is face-down on the table.",
-          "Played on a PC now: the on-screen button pad is <b>gone</b> — the keyboard and the top bar carry hold, pause and leaving, the board always fits the screen at 100% zoom with nothing to scroll, and the mode row and chips run smaller."
+          "Played on a PC now: the on-screen button pad is <b>gone</b> — the keyboard and the top bar carry hold, pause and leaving, the board always fits the screen at 100% zoom with nothing to scroll, and the mode row and chips run smaller.",
+          "The fight screen is a proper <b>player POV</b>: Hold sits top-left with the stats running down a slim rail under it, the <b>Next queue stands tall</b> on the right of your board, the rival keeps the far right — and the fat stat blocks that used to sit above the playfield are gone. One layout at every window size; nothing looks like a phone app anymore."
         ]
       },
       {

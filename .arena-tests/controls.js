@@ -327,6 +327,18 @@ const wait = (ms) => new Promise(r => setTimeout(r, ms));
     eq(d.getElementById('inviteBar').style.display, 'none', 'invite bar cleared');
   });
 
+  t('the fight screen is a player POV stage, not a phone sheet', () => {
+    const stage = d.querySelector('.battle-stage');
+    eq(!!stage, true, 'the stage exists');
+    const next = d.getElementById('nextCanvas');
+    eq(parseInt(next.getAttribute('height'), 10), 288, 'the Next queue stands tall (288)');
+    eq(parseInt(next.getAttribute('width'), 10), 96, 'and stays slim (96)');
+    eq(stage.querySelectorAll('.hud-strip .chip').length, 7, 'all seven stat chips in the rail');
+    eq(!!d.getElementById('playerLeftStats'), true, 'Hold pod present for the left rail');
+    eq(!!d.getElementById('playerRightStats'), true, 'Next pod present for the right rail');
+    eq(d.querySelectorAll('.touch-controls').length, 0, 'no button pad anywhere');
+  });
+
   t('the page never threw on the way through', () => {
     eq(errs.filter(e => !/not implemented/i.test(e)), [], errs.join(' | '));
   });

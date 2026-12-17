@@ -1897,9 +1897,9 @@
       <div class="sheet-head">
         <div class="wordmark-wrap">
           <canvas id="logoCanvasBig" width="240" height="52" role="img" aria-label="Pindutan"></canvas>
-          <div class="hero-sub">neon block arena · one lobby for everyone · v45</div>
+          <div class="hero-sub">neon block arena · one lobby for everyone · v46</div>
           <div class="build-row">
-            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v45 · checking…</button>
+            <button id="buildLine" class="build-line busy" title="This copy — tap to look for a newer one">v46 · checking…</button>
             <button id="gamesBtn" class="build-line games" title="The other chairs">☰ Games</button>
             <a id="runnerLink" class="build-runner" href="#" hidden>open the runner ↗</a>
           </div>
@@ -2228,14 +2228,14 @@
 
   <footer>
     <b>← →</b> move · <b>↑ / X</b> rotate · <b>Z</b> rotate back · <b>↓</b> soft drop ·
-    <b>Space</b> hard drop · <b>C</b> hold · <b>E</b> Pindutan burst · <b>P</b> pause
+    <b>Space</b> hard drop · <b>C</b> hold · <b>E / T</b> Pindutan burst · <b>P</b> pause
   </footer>
 
 <script>
     /* the few long-lived timers this page sets. An update that writes a newer
        copy over this one stops them first, so the old page cannot keep talking
        to the lobby behind the new one. */
-    const BUILD_TAG = "v45";     /* first, because the update log reads it on the way in */
+    const BUILD_TAG = "v46";     /* first, because the update log reads it on the way in */
     const DECK_URL = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/pindutan.html";
     const DECK_FEED = "https://raw.githubusercontent.com/gret521x-coder/Gretsanti/main/labs/pindutan-build.json";
     const pageTimers = [];
@@ -5833,6 +5833,11 @@
     const NOTES_OFF = "pindutan_notes_off";
     const CHANGES = [
       {
+        day: "Dec 10", items: [
+          "Pressing <b>T</b> now fires the Pindutan burst too — same as <b>E</b>. The gauge still has to be full before anything happens."
+        ]
+      },
+      {
         day: "Dec 9", items: [
           "The <b>VS</b> seal between the boards is gone — it sat on the edge of your well and covered the cells under it. The two boards keep their neon frames; nothing else moved.",
           "The match window lists <b>one pill per match</b> now — who vs who, who won, and the day on every stamp — instead of one card per player. Nothing recorded changed; only how it reads."
@@ -8605,7 +8610,8 @@
         case "KeyC":
         case "ShiftLeft":
         case "ShiftRight": holdCurrent(); break;
-        case "KeyE": tryBurst(); break;
+        case "KeyE":
+        case "KeyT": tryBurst(); break;
       }
       drawBoard();
     });
